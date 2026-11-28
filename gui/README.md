@@ -94,18 +94,12 @@ the bash launcher's grouping.
 
 ## Download (macOS)
 
-Signed, notarized, stapled — [`ParanoidBar-0.1.0.dmg`](https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.0/ParanoidBar-0.1.0.dmg)
-(`gui-v0.1.0`, sha256 `da80707bb0e63a9deb3a05a0387ef64b75db6b6d2c28c25a5170d293b445b00a`). Open it,
+Signed, notarized, stapled — [`ParanoidBar-0.1.1.dmg`](https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.1/ParanoidBar-0.1.1.dmg)
+(`gui-v0.1.1`, sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`). Open it,
 drag the app onto `/Applications`. It drives the five CLIs, so install those first — see the
 [root README](../README.md#install). Building it yourself is below. The Windows tray has no
 release of its own: `windows\install.cmd` copies it from the clone into `lib\` next to the
 launcher, and `paranoid` starts it — see [the tray](../README.md#the-tray) in the root README.
-
-**That `.dmg` is 0.1.0 and the source has moved past it.** It was cut on 2026-08-10; since then
-the menu bar gained the update announcement, one "Delete the vault" item in place of Reset and
-Destroy, and the `vault create --open` wiring described above. Until `gui-v0.1.1` is cut — it
-needs the machine that holds the `Developer ID` certificate — the signed download is the older
-build, and `./build.sh --bundle` from this clone is what has the newer menu.
 
 ## Build / run
 

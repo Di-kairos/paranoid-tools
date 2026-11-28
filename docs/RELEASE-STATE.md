@@ -11,7 +11,7 @@
 
 - **Версионирование остаётся независимым**, per tool. Схема тегов —
   `<tool>-vX.Y.Z` (`securetrash-v0.5.7`, …); голые `vX.Y.Z` в монорепо не живут,
-  единственное исключение — уже существующий `gui-v0.1.0`.
+  единственное исключение — GUI-теги `gui-vX.Y.Z` (`gui-v0.1.0`, `gui-v0.1.1`).
 - **Схема ассетов и URL (принята s37, вторая волна).** Релиз привязан к тегу,
   ассеты сохраняют ПЛОСКИЕ имена (`<tool>`, `install.sh`, `<tool>.ps1`,
   `install.ps1`, `SHA256SUMS`, `SHA256SUMS.sig`) — коллизий между тулами нет,
@@ -293,6 +293,14 @@ DiskArbitration, а `hdiutil attach` возвращается раньше — �
 несёт все размеры 16…1024 (@1x + @2x), каждый отрисован из вектора, а не даунскейлом с 1024 —
 на 16px иначе исчезает линия (в генераторе стоит пол в 1.25px). Проверено не тем, что лежит в
 `Resources`, а тем, что отдаёт LaunchServices (`NSWorkspace.icon(forFile:)`).
+
+**`gui-v0.1.1` — 2026-11-28, s58.** Нарезан с MacBook Pro M5 Max (Developer ID есть только
+там). Тот же `build.sh --bundle --sign … --notarize paranoid-notary --dmg --version 0.1.1`;
+submission образа `2c675a40-3580-44b4-9b52-6d050d78fb10`, Accepted. `ParanoidBar-0.1.1.dmg`,
+sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Проверено отдельно от
+вывода скрипта: `spctl` на образе и на `.app` из смонтированного образа → `Notarized Developer ID`,
+`stapler validate` ok, `CFBundleShortVersionString` = 0.1.1, `--selftest` OK. Дефолт `VERSION`
+в `build.sh` поднят до 0.1.1.
 
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,

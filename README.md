@@ -161,13 +161,13 @@ them in one place.
 
 `ParanoidBar.app` is a menu-bar front end for the five CLIs — it runs them, it does not
 replace them, and it is useless without them, so install the tools above first. Download
-the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.0),
+the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.1),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.0/ParanoidBar-0.1.0.dmg
-shasum -a 256 ParanoidBar-0.1.0.dmg
-# da80707bb0e63a9deb3a05a0387ef64b75db6b6d2c28c25a5170d293b445b00a
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.1/ParanoidBar-0.1.1.dmg
+shasum -a 256 ParanoidBar-0.1.1.dmg
+# 90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so
@@ -175,9 +175,9 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.0.dmg
+spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.1.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.0.dmg
+xcrun stapler validate ParanoidBar-0.1.1.dmg
 ```
 
 Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
@@ -186,12 +186,6 @@ signing key. Apple's signature and the stapled ticket are the chain you verify h
 plus the checksum above, and the source, which builds the same image with
 `gui/macos/build.sh`. The app is a menu-bar agent: no Dock icon, a glyph appears at the
 right of the menu bar. macOS 13+.
-
-That image is 0.1.0, cut on 2026-08-10, and the source has moved past it: the menu bar has
-since gained the update announcement, one "Delete the vault" item in place of Reset and
-Destroy, and the `vault create --open` wiring. Until `gui-v0.1.1` is cut — it needs the
-machine that holds the `Developer ID` certificate — the signed download is the older build,
-and `./build.sh --bundle` from this clone is what has the newer menu.
 
 **Windows tray:** `windows\install.cmd` installs it next to the launcher and `paranoid`
 starts it, so there is nothing extra to run — see **[The tray](#the-tray)** below. It is not
