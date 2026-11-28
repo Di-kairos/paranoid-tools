@@ -515,7 +515,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let deleteItem = item(L("vault_delete"), #selector(doVaultDelete))
         deleteItem.isEnabled = hasVault
         vault.addItem(deleteItem)
-        let vaultItem = NSMenuItem(title: L("vault_menu") + " ▸", action: nil, keyEquivalent: "")
+        let vaultItem = NSMenuItem(title: L("vault_menu"), action: nil, keyEquivalent: "")
         vaultItem.submenu = vault
         menu.addItem(vaultItem)
 
@@ -538,7 +538,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     vw.addItem(toolItem(L(key), "vaultwatch start --ttl \(ttl) " + mount))
                 }
                 vw.addItem(toolItem(L("ttl_none"), "vaultwatch start " + mount))
-                let vwItem = NSMenuItem(title: L("vw_start") + " ▸", action: nil, keyEquivalent: "")
+                let vwItem = NSMenuItem(title: L("vw_start"), action: nil, keyEquivalent: "")
                 vwItem.submenu = vw
                 menu.addItem(vwItem)
             }
@@ -547,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let g = NSMenu()
             g.addItem(toolItem(L("ghost_note"), "ghostdraft new --clipboard"))
             g.addItem(toolItem(L("ghost_pipe"), "ghostdraft pipe"))
-            let gi = NSMenuItem(title: L("notepad_menu") + " ▸", action: nil, keyEquivalent: "")
+            let gi = NSMenuItem(title: L("notepad_menu"), action: nil, keyEquivalent: "")
             gi.submenu = g
             menu.addItem(gi)
         }
@@ -555,7 +555,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let sec = NSMenu()
             sec.addItem(toolItem(L("split_item"), "seedsplit split"))
             sec.addItem(toolItem(L("combine_item"), "seedsplit combine"))
-            let si = NSMenuItem(title: L("secrets_menu") + " ▸", action: nil, keyEquivalent: "")
+            let si = NSMenuItem(title: L("secrets_menu"), action: nil, keyEquivalent: "")
             si.submenu = sec
             menu.addItem(si)
         }
