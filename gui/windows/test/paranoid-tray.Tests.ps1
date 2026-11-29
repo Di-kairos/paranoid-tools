@@ -934,6 +934,11 @@ Describe 'Cross-platform l10n parity' {
                      'press_enter_close', 'hint_combine', 'hint_pipe', 'hint_split', 'notif_hotkey_moved',
                      'ob_icon_line', 'ob_show_btn', 'ob_howto', 'set_vol_auto')
         foreach ($k in $winOnly) { $swiftKeys | Should -Not -Contain $k }
+        # macOS-only keys: the section header of the macOS 14+ menu; a WinForms context menu has
+        # no section headers to put it in.
+        $macOnly = @('tools_header')
+        foreach ($k in $macOnly) { $PtStrings.en.Keys | Should -Not -Contain $k }
+        $swiftKeys = $swiftKeys | Where-Object { $_ -notin $macOnly }
         $psKeys = $PtStrings.en.Keys | Where-Object { $_ -notin $winOnly } | Sort-Object -Unique
         ($psKeys -join ',') | Should -Be ($swiftKeys -join ',')
     }
@@ -951,7 +956,7 @@ Describe 'Cross-platform l10n parity' {
         $swift = Get-Content -LiteralPath $swiftPath -Raw
         # no_such_key is the Swift selftest sentinel for the L() fallback; it must not be in the table.
         $swiftRefs = [regex]::Matches($swift, 'L\("([a-z0-9_]+)"') |
-            ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne 'no_such_key' } | Sort-Object -Unique
+            ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notin @('no_such_key', 'tools_header') } | Sort-Object -Unique
         $swiftRefs | Should -Not -BeNullOrEmpty
         @($swiftRefs | Where-Object { $_ -notin $table }) | Should -BeNullOrEmpty
     }

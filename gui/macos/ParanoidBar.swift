@@ -116,6 +116,7 @@ private let strings: [String: (en: String, ru: String)] = [
                          "Секреты — разбить на доли / собрать (seedsplit)"),
     "split_item":       ("Split a secret into shares", "Разбить секрет на доли"),
     "combine_item":     ("Combine shares back into the secret", "Собрать секрет из долей"),
+    "tools_header":     ("Tools", "Инструменты"),
     "launcher_item":    ("Open the full launcher (paranoid)", "Открыть полный лаунчер (paranoid)"),
     "settings_item":    ("Settings…", "Настройки…"),
     "login_item":       ("Start at login", "Запускать при входе"),
@@ -278,6 +279,15 @@ func hotkeyPreset() -> String {
 func checklistLine(ok: Bool, okKey: String, missKey: String, lang: String? = nil) -> String {
     (ok ? "✅ " + L(okKey, lang: lang) : "❌ " + L(missKey, lang: lang))
 }
+
+// Menu wording is shared with the Windows tray as one line, "Title — detail". The macOS menu
+// splits it into a title and a subtitle — pure, for selftest.
+func menuTitleParts(_ s: String) -> (String, String?) {
+    guard let r = s.range(of: " — ") else { return (s, nil) }
+    return (String(s[..<r.lowerBound]), String(s[r.upperBound...]))
+}
+func statusLabel(_ s: String) -> String { s.hasSuffix(":") ? String(s.dropLast()) : s }
+func capitalizedFirst(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -474,28 +484,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildMenu(open: Bool, sessions: [VWSession], update: String, updOn: Bool) {
         let menu = NSMenu()
         let mountState = vaultMountState()
-        let vaultStatusText: String
+        // Status block: label, value, a symbol. The value carries the colour AND the word,
+        // so the state never rests on colour alone.
+        let vaultStatusText: String, vaultSym: String, vaultColor: NSColor
         switch vaultLabelState(verdict: mountState, containerExists: vaultExists()) {
-        case "open":    vaultStatusText = L("vault_open_risk")
-        case "unknown": vaultStatusText = L("vault_unknown")
-        case "closed":  vaultStatusText = L("vault_closed")
-        default:        vaultStatusText = L("vault_not_setup")
+        case "open":    (vaultStatusText, vaultSym, vaultColor) = (L("vault_open_risk"), "lock.open.fill", .systemRed)
+        case "unknown": (vaultStatusText, vaultSym, vaultColor) = (L("vault_unknown"), "questionmark.circle", .systemOrange)
+        case "closed":  (vaultStatusText, vaultSym, vaultColor) = (L("vault_closed"), "lock.fill", .systemGreen)
+        default:        (vaultStatusText, vaultSym, vaultColor) = (L("vault_not_setup"), "lock.slash", .secondaryLabelColor)
         }
-        menu.addItem(header(L("vault_label") + "      " + vaultStatusText))
-        menu.addItem(header(L("fv_label") + "  " + (fileVaultOn() ? L("fv_on") : L("fv_off"))))
+        menu.addItem(statusRow(L("vault_label"), vaultStatusText, vaultSym, vaultColor))
+        let fv = fileVaultOn()
+        menu.addItem(statusRow(L("fv_label"), fv ? L("fv_on") : L("fv_off"),
+                               fv ? "checkmark.shield.fill" : "exclamationmark.shield", fv ? .systemGreen : .systemOrange))
         // Active vaultwatch sessions: mount point + TTL countdown (or "no TTL").
         for s in sessions {
             let name = (s.mount as NSString).lastPathComponent
             let detail: String
             if let r = s.remaining { detail = r == 0 ? L("ttl_expired") : L("auto_exit_in") + " " + fmtDuration(r) }
             else { detail = L("watching_no_ttl") }
-            menu.addItem(header("vaultwatch: " + name + " — " + detail))
+            menu.addItem(statusRow("vaultwatch", name + " · " + detail, "eye", .labelColor))
         }
         menu.addItem(.separator())
 
-        menu.addItem(item(L("status_item"), #selector(doStatus)))
-        menu.addItem(item("🔒  " + L("panic_item"), #selector(doPanic)))
+        // PANIC sits alone, red, with its hotkey in the subtitle: the one action that has to be
+        // found without reading. No keyEquivalent — the real hotkey is a global double press,
+        // a single-press menu shortcut would teach the wrong gesture.
+        let panic = sym(titled(item(L("panic_item"), #selector(doPanic))), "exclamationmark.octagon.fill", tint: .systemRed)
+        tintTitle(panic, .systemRed)
+        let hk = hotkeyPreset()
+        if hk != "off", hotkeyRegistered, #available(macOS 14.4, *) {
+            panic.subtitle = (panic.subtitle ?? "") + "  ·  " + (hk == "ctrl-opt-shift-l" ? "⌃⌥⇧L" : "⌃⌥⇧P") + " ×2"
+        }
+        menu.addItem(panic)
         menu.addItem(.separator())
+
+        if #available(macOS 14, *) { menu.addItem(.sectionHeader(title: L("tools_header"))) }
 
         // The "Vault" submenu — a mirror of the bash launcher's grouping. autoenablesItems=false,
         // otherwise AppKit enables items itself by target presence (our disable would not hold).
@@ -503,19 +527,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         vault.autoenablesItems = false
         // With unknown the item promises no action: opening/closing blindly is guessing.
         let hasVault = vaultExists() && mountState != "unknown"
-        let toggleLabel: String
-        if mountState == "open" { toggleLabel = L("vault_close") }
-        else if mountState == "unknown" { toggleLabel = L("vault_ask") }
-        else { toggleLabel = vaultExists() ? L("vault_open") : L("vault_create") }
-        vault.addItem(item(toggleLabel, #selector(doVaultToggle)))
+        let toggle: (String, String)
+        if mountState == "open" { toggle = (L("vault_close"), "lock") }
+        else if mountState == "unknown" { toggle = (L("vault_ask"), "questionmark.circle") }
+        else { toggle = vaultExists() ? (L("vault_open"), "lock.open") : (L("vault_create"), "plus.circle") }
+        vault.addItem(sym(item(toggle.0, #selector(doVaultToggle)), toggle.1))
         // Delete only makes sense with an existing container AND a known state —
         // otherwise grey-out, so that a destructive action is not live "into the void" (P2-7)
         // and does not run on top of a state we do not know. One item, not Reset + Destroy:
         // those led to the same place; the launcher asks whether a new vault takes its place.
-        let deleteItem = item(L("vault_delete"), #selector(doVaultDelete))
+        vault.addItem(.separator())
+        let deleteItem = sym(item(L("vault_delete"), #selector(doVaultDelete)), "trash", tint: .systemRed)
         deleteItem.isEnabled = hasVault
+        if hasVault { tintTitle(deleteItem, .systemRed) }
         vault.addItem(deleteItem)
-        let vaultItem = NSMenuItem(title: L("vault_menu"), action: nil, keyEquivalent: "")
+        let vaultItem = sym(NSMenuItem(title: L("vault_menu"), action: nil, keyEquivalent: ""), "externaldrive")
         vaultItem.submenu = vault
         menu.addItem(vaultItem)
 
@@ -529,56 +555,97 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !open {
                 // Visible but dead, not absent: a missing item teaches nothing, a greyed one
                 // teaches the order (open the vault first).
-                menu.addItem(header(L("vw_needs_open")))
+                menu.addItem(sym(titled(header(L("vw_needs_open"))), "timer"))
             } else if !sessions.isEmpty {
-                menu.addItem(toolItem(L("vw_stop"), "vaultwatch stop " + mount))
+                menu.addItem(sym(titled(toolItem(L("vw_stop"), "vaultwatch stop " + mount)), "stop.circle"))
             } else {
                 let vw = NSMenu()
                 for (key, ttl) in [("ttl_30m", "30m"), ("ttl_1h", "1h"), ("ttl_2h", "2h"), ("ttl_4h", "4h")] {
                     vw.addItem(toolItem(L(key), "vaultwatch start --ttl \(ttl) " + mount))
                 }
+                vw.addItem(.separator())
                 vw.addItem(toolItem(L("ttl_none"), "vaultwatch start " + mount))
-                let vwItem = NSMenuItem(title: L("vw_start"), action: nil, keyEquivalent: "")
+                let vwItem = sym(titled(NSMenuItem(title: L("vw_start"), action: nil, keyEquivalent: "")), "timer")
                 vwItem.submenu = vw
                 menu.addItem(vwItem)
             }
         }
         if toolInstalled("ghostdraft") {
             let g = NSMenu()
-            g.addItem(toolItem(L("ghost_note"), "ghostdraft new --clipboard"))
-            g.addItem(toolItem(L("ghost_pipe"), "ghostdraft pipe"))
-            let gi = NSMenuItem(title: L("notepad_menu"), action: nil, keyEquivalent: "")
+            g.addItem(sym(titled(toolItem(L("ghost_note"), "ghostdraft new --clipboard")), "square.and.pencil"))
+            g.addItem(sym(titled(toolItem(L("ghost_pipe"), "ghostdraft pipe")), "doc.on.clipboard"))
+            let gi = sym(titled(NSMenuItem(title: L("notepad_menu"), action: nil, keyEquivalent: "")), "note.text")
             gi.submenu = g
             menu.addItem(gi)
         }
         if toolInstalled("seedsplit") {
             let sec = NSMenu()
-            sec.addItem(toolItem(L("split_item"), "seedsplit split"))
-            sec.addItem(toolItem(L("combine_item"), "seedsplit combine"))
-            let si = NSMenuItem(title: L("secrets_menu"), action: nil, keyEquivalent: "")
+            sec.addItem(sym(toolItem(L("split_item"), "seedsplit split"), "square.split.2x2"))
+            sec.addItem(sym(toolItem(L("combine_item"), "seedsplit combine"), "square.grid.2x2.fill"))
+            let si = sym(titled(NSMenuItem(title: L("secrets_menu"), action: nil, keyEquivalent: "")), "key")
             si.submenu = sec
             menu.addItem(si)
         }
-        menu.addItem(.separator())
-
-        menu.addItem(item(L("launcher_item"), #selector(doLauncher)))
+        menu.addItem(sym(titled(item(L("status_item"), #selector(doStatus))), "checklist"))
+        menu.addItem(sym(titled(item(L("launcher_item"), #selector(doLauncher))), "terminal"))
         if !update.isEmpty {
-            menu.addItem(item(L("upd_item").replacingOccurrences(of: "{0}", with: update), #selector(doUpdate)))
+            menu.addItem(sym(item(L("upd_item").replacingOccurrences(of: "{0}", with: update), #selector(doUpdate)),
+                             "arrow.down.circle.fill", tint: .controlAccentColor))
         }
         menu.addItem(.separator())
 
-        let updItem = item(L("upd_check_item"), #selector(doToggleUpdateCheck))
+        let settings = sym(item(L("settings_item"), #selector(doSettings)), "gearshape")
+        settings.keyEquivalent = ","
+        menu.addItem(settings)
+        menu.addItem(sym(item(L("setup_item"), #selector(doWelcome)), "questionmark.circle"))
+        let updItem = sym(item(L("upd_check_item"), #selector(doToggleUpdateCheck)), "arrow.triangle.2.circlepath")
         updItem.state = updOn ? .on : .off
         menu.addItem(updItem)
-        menu.addItem(item(L("settings_item"), #selector(doSettings)))
-        menu.addItem(item(L("setup_item"), #selector(doWelcome)))
         // Start at login — the checkmark reflects the current LaunchAgent state.
-        let loginItem = item(L("login_item"), #selector(doToggleLogin))
+        let loginItem = sym(item(L("login_item"), #selector(doToggleLogin)), "person.crop.circle")
         loginItem.state = loginEnabled() ? .on : .off
         menu.addItem(loginItem)
         menu.addItem(.separator())
-        menu.addItem(item(L("quit_item"), #selector(doQuit)))
+        let quit = sym(item(L("quit_item"), #selector(doQuit)), "power")
+        quit.keyEquivalent = "q"
+        menu.addItem(quit)
         statusItem.menu = menu
+    }
+
+    // --- menu styling: SF Symbols, subtitles, the status rows ---
+    private func sym(_ it: NSMenuItem, _ name: String, tint: NSColor? = nil) -> NSMenuItem {
+        guard let img = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return it }
+        if let t = tint { it.image = img.withSymbolConfiguration(.init(paletteColors: [t])) ?? img }
+        else { it.image = img }
+        return it
+    }
+    // "Title — detail" becomes title + subtitle where AppKit has subtitles (14.4+); before that
+    // the item keeps its one-line wording, the same text the Windows tray shows.
+    private func titled(_ it: NSMenuItem) -> NSMenuItem {
+        if #available(macOS 14.4, *) {
+            let (t, sub) = menuTitleParts(it.title)
+            it.title = t
+            if let sub = sub { it.subtitle = sub }
+        }
+        return it
+    }
+    private func tintTitle(_ it: NSMenuItem, _ c: NSColor) {
+        it.attributedTitle = NSAttributedString(string: it.title,
+            attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: c])
+    }
+    // A disabled row with its own colours: AppKit does not grey an attributed title, so the
+    // label reads secondary and the value keeps its state colour.
+    private func statusRow(_ label: String, _ value: String, _ symbol: String, _ color: NSColor) -> NSMenuItem {
+        let it = header("")
+        let p = NSMutableParagraphStyle()
+        p.tabStops = [NSTextTab(textAlignment: .left, location: 96)]
+        let font = NSFont.menuFont(ofSize: 0)
+        let s = NSMutableAttributedString(string: statusLabel(label) + "\t",
+            attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: p])
+        s.append(NSAttributedString(string: capitalizedFirst(value),
+            attributes: [.font: font, .foregroundColor: color, .paragraphStyle: p]))
+        it.attributedTitle = s
+        return sym(it, symbol, tint: color)
     }
 
     // A tool is listed only when it is actually installed: a menu item that ends in
@@ -1001,6 +1068,11 @@ private func runSelfTests() -> Never {
     expect(shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.20", lastAnnounced: ""), "announce: first")
     expect(!shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.20", lastAnnounced: "panic 0.1.19→0.1.20"), "announce: once")
     expect(shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.21", lastAnnounced: "panic 0.1.19→0.1.20"), "announce: newer")
+    expect(menuTitleParts("PANIC NOW — hide & lock") == ("PANIC NOW", "hide & lock"), "menu: title + subtitle")
+    expect(menuTitleParts("Settings…") == ("Settings…", nil), "menu: no dash, no subtitle")
+    expect(menuTitleParts("A — b — c") == ("A", "b — c"), "menu: split on the first dash only")
+    expect(statusLabel("Vault:") == "Vault" && statusLabel("vaultwatch") == "vaultwatch", "menu: status label")
+    expect(capitalizedFirst("закрыт") == "Закрыт" && capitalizedFirst("") == "", "menu: capitalized value")
     expect(cliSearchDirs(path: "/usr/bin", home: "/Users/x").contains("/Users/x/.local/bin"), "cli dirs: ~/.local/bin")
     // R5-attached-not-usable: this adapter cannot see a locked or plaintext attachment, and the
     // rule only forbids calling such a thing open. A mount point absent from the table is not open.
