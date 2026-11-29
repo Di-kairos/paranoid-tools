@@ -510,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // PANIC sits alone, red, with its hotkey in the subtitle: the one action that has to be
         // found without reading. No keyEquivalent — the real hotkey is a global double press,
         // a single-press menu shortcut would teach the wrong gesture.
-        let panic = sym(titled(item(L("panic_item"), #selector(doPanic))), "exclamationmark.octagon.fill", tint: .systemRed)
+        let panic = sym(titled(item(L("panic_item"), #selector(doPanic))), "exclamationmark.octagon.fill", tint: .systemRed, always: true)
         tintTitle(panic, .systemRed)
         let hk = hotkeyPreset()
         if hk != "off", hotkeyRegistered, #available(macOS 14.4, *) {
@@ -537,7 +537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // and does not run on top of a state we do not know. One item, not Reset + Destroy:
         // those led to the same place; the launcher asks whether a new vault takes its place.
         vault.addItem(.separator())
-        let deleteItem = sym(item(L("vault_delete"), #selector(doVaultDelete)), "trash", tint: .systemRed)
+        let deleteItem = sym(item(L("vault_delete"), #selector(doVaultDelete)), "trash", tint: .systemRed, always: true)
         deleteItem.isEnabled = hasVault
         if hasVault { tintTitle(deleteItem, .systemRed) }
         vault.addItem(deleteItem)
@@ -613,10 +613,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // --- menu styling: SF Symbols, subtitles, the status rows ---
-    private func sym(_ it: NSMenuItem, _ name: String, tint: NSColor? = nil) -> NSMenuItem {
+    // macOS 27 hides menu-item images by default ("AppKit determines the visibility"), and the
+    // plain icons follow the system. `always` is for the few that carry meaning — state and
+    // danger — set through KVC because preferredImageVisibility exists only in the 27 SDK and
+    // CI builds with an older one.
+    private func sym(_ it: NSMenuItem, _ name: String, tint: NSColor? = nil, always: Bool = false) -> NSMenuItem {
         guard let img = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return it }
         if let t = tint { it.image = img.withSymbolConfiguration(.init(paletteColors: [t])) ?? img }
         else { it.image = img }
+        if always, it.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
+            it.setValue(1, forKey: "preferredImageVisibility")   // .visible
+        }
         return it
     }
     // "Title — detail" becomes title + subtitle where AppKit has subtitles (14.4+); before that
@@ -633,10 +640,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         it.attributedTitle = NSAttributedString(string: it.title,
             attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: c])
     }
-    // A disabled row with its own colours: AppKit does not grey an attributed title, so the
-    // label reads secondary and the value keeps its state colour.
+    // A status row is live — a click runs the full Status check — because a disabled row is
+    // dimmed by AppKit, attributed colours included, and the state colour washed out.
     private func statusRow(_ label: String, _ value: String, _ symbol: String, _ color: NSColor) -> NSMenuItem {
-        let it = header("")
+        let it = item("", #selector(doStatus))
         let p = NSMutableParagraphStyle()
         p.tabStops = [NSTextTab(textAlignment: .left, location: 96)]
         let font = NSFont.menuFont(ofSize: 0)
@@ -645,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         s.append(NSAttributedString(string: capitalizedFirst(value),
             attributes: [.font: font, .foregroundColor: color, .paragraphStyle: p]))
         it.attributedTitle = s
-        return sym(it, symbol, tint: color)
+        return sym(it, symbol, tint: color, always: true)
     }
 
     // A tool is listed only when it is actually installed: a menu item that ends in
