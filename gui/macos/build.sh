@@ -56,7 +56,9 @@ if [[ -n "$NOTARY_PROFILE" && -z "$SIGN_ID" ]]; then
 fi
 
 # --- 1. compilation ---
-swiftc -O -o "$APP" "$APP.swift"
+# Explicit deployment target: without it swiftc stamps the build host's OS as the minimum
+# (0.1.0 and 0.1.1 shipped with minos 26.0 / 27.0 while promising macOS 13+).
+swiftc -O -target arm64-apple-macos13.0 -o "$APP" "$APP.swift"
 echo "Built ./$APP"
 [[ "$DO_BUNDLE" == "0" ]] && exit 0
 

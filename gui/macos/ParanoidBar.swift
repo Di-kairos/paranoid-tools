@@ -511,11 +511,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // found without reading. No keyEquivalent — the real hotkey is a global double press,
         // a single-press menu shortcut would teach the wrong gesture.
         let panic = sym(titled(item(L("panic_item"), #selector(doPanic))), "exclamationmark.octagon.fill", tint: .systemRed, always: true)
-        tintTitle(panic, .systemRed)
         let hk = hotkeyPreset()
         if hk != "off", hotkeyRegistered, #available(macOS 14.4, *) {
             panic.subtitle = (panic.subtitle ?? "") + "  ·  " + (hk == "ctrl-opt-shift-l" ? "⌃⌥⇧L" : "⌃⌥⇧P") + " ×2"
         }
+        tintTitle(panic, .systemRed)   // after the subtitle is final: on macOS 14 it folds it into the title
         menu.addItem(panic)
         menu.addItem(.separator())
 
@@ -636,7 +636,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return it
     }
+    // On macOS 14 an item with an attributed title does not show its subtitle (NSMenuItem.h;
+    // shown from 15), so there the subtitle goes back into the one-line title.
     private func tintTitle(_ it: NSMenuItem, _ c: NSColor) {
+        if #unavailable(macOS 15) {
+            if #available(macOS 14.4, *), let sub = it.subtitle {
+                it.title += " — " + sub
+                it.subtitle = nil
+            }
+        }
         it.attributedTitle = NSAttributedString(string: it.title,
             attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: c])
     }
