@@ -94,8 +94,8 @@ the bash launcher's grouping.
 
 ## Download (macOS)
 
-Signed, notarized, stapled — [`ParanoidBar-0.1.1.dmg`](https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.1/ParanoidBar-0.1.1.dmg)
-(`gui-v0.1.1`, sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`). Open it,
+Signed, notarized, stapled — [`ParanoidBar-0.1.2.dmg`](https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.2/ParanoidBar-0.1.2.dmg)
+(`gui-v0.1.2`, sha256 `f7f0120157ca699545059069c34d58ec26f19633cb9edd4d25f1a32a514c5376`). Open it,
 drag the app onto `/Applications`. It drives the five CLIs, so install those first — see the
 [root README](../README.md#install). Building it yourself is below. The Windows tray has no
 release of its own: `windows\install.cmd` copies it from the clone into `lib\` next to the
