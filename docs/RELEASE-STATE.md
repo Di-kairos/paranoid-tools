@@ -304,11 +304,13 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 
 **`gui-v0.1.2` — 2026-11-30, s60.** С MacBook Pro M5 Max тем же
 `build.sh --bundle --sign … --notarize paranoid-notary --dmg --version 0.1.2`; submission образа
-`517dc41f-fa0d-4050-b548-64da83d31dd5`, Accepted. `ParanoidBar-0.1.2.dmg`, sha256
-`a4b2c11c96bd917e446de7fadbea57f57d2aece604bfa4fc794405192ddbad4f`. Проверено отдельно от вывода
+`643212ff-0809-4fa6-a896-ae27a01a4171`, Accepted. `ParanoidBar-0.1.2.dmg`, sha256
+`f7f0120157ca699545059069c34d58ec26f19633cb9edd4d25f1a32a514c5376`. Проверено отдельно от вывода
 скрипта: `spctl` на образе и на `.app` из смонтированного образа → `Notarized Developer ID`,
-`stapler validate` ok, `CFBundleShortVersionString` = 0.1.2, `--selftest` OK. Внутри — `992c562`,
-`4cc79e3`, `a27cb76` (меню в системном стиле, цвета статуса, иконки на macOS 27). Дефолт
+`stapler validate` ok, `CFBundleShortVersionString` = 0.1.2, `minos 13.0`, `--selftest` OK. Внутри — `992c562`,
+`4cc79e3`, `a27cb76` (меню в системном стиле, цвета статуса, иконки на macOS 27) и `31245cb`: явный
+`-target arm64-apple-macos13.0` — 0.1.0 и 0.1.1 ушли с `minos 26.0` / `27.0` и ниже этих ОС не
+запускаются, хотя обещают 13+; `test.sh` теперь валит CI при дрейфе `minos`. Нашёл аудит Codex. Дефолт
 `VERSION` в `build.sh` поднят до 0.1.2.
 
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
