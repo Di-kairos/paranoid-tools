@@ -213,9 +213,15 @@ if ($env:LOCALAPPDATA) {
     # `git` saying "not a git repository" — the exact case this notice exists for — landed in the
     # catch above and was reported as "could not record the source", over a file that had just
     # been written (live VM run, s59).
-    if (Get-Command git -ErrorAction SilentlyContinue) {
+    # -CommandType Application: only a real git.exe. A `git` function or git.ps1 on the path
+    # would throw instead of exiting, and `Continue` does not swallow a throw — parity with
+    # paranoid.ps1's Test-PnGitClone.
+    if (Get-Command git -CommandType Application -ErrorAction SilentlyContinue) {
         $isClone = & {
             $ErrorActionPreference = 'Continue'
+            # Sentinel first: if git never starts, $LASTEXITCODE still holds whatever ran before
+            # this installer, and a stale 0 would read as "this is a clone".
+            $global:LASTEXITCODE = 1
             & git -C $Root rev-parse --git-dir 2>&1 | Out-Null
             $LASTEXITCODE -eq 0
         }

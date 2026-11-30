@@ -145,9 +145,13 @@ Describe 'windows/install.ps1 (umbrella)' {
             $ps51 = Get-Command powershell.exe -CommandType Application -ErrorAction SilentlyContinue |
                 Select-Object -First 1
             if ($ps51) {
+                Remove-Item -LiteralPath (Join-Path $store 'paranoid-tools\source') -Force -ErrorAction SilentlyContinue
                 $out51 = (& $ps51.Source -NoProfile -File $umbrella 2>&1 | Out-String)
+                $LASTEXITCODE | Should -Be 0
                 $out51 | Should -Match 'is not a git clone'
                 $out51 | Should -Not -Match 'Could not record the source directory'
+                # The notice is about Update, not a refusal: the file is there, written by THIS run.
+                Test-Path -LiteralPath (Join-Path $store 'paranoid-tools\source') | Should -BeTrue
             }
         } finally {
             $env:LOCALAPPDATA = $prev
