@@ -139,6 +139,16 @@ Describe 'windows/install.ps1 (umbrella)' {
             $out | Should -Match 'is not a git clone'
             # Still recorded: the notice is about what Update can bring, not a refusal.
             Test-Path -LiteralPath (Join-Path $store 'paranoid-tools\source') | Should -BeTrue
+            # And under Windows PowerShell 5.1, where `git` writing to stderr used to be a
+            # terminating error: the notice came out as "could not record the source directory"
+            # over a file that had just been written (live VM run, s59). pwsh alone never saw it.
+            $ps51 = Get-Command powershell.exe -CommandType Application -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+            if ($ps51) {
+                $out51 = (& $ps51.Source -NoProfile -File $umbrella 2>&1 | Out-String)
+                $out51 | Should -Match 'is not a git clone'
+                $out51 | Should -Not -Match 'Could not record the source directory'
+            }
         } finally {
             $env:LOCALAPPDATA = $prev
         }
