@@ -302,6 +302,15 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 `stapler validate` ok, `CFBundleShortVersionString` = 0.1.1, `--selftest` OK. Дефолт `VERSION`
 в `build.sh` поднят до 0.1.1.
 
+**`gui-v0.1.2` — 2026-11-30, s60.** С MacBook Pro M5 Max тем же
+`build.sh --bundle --sign … --notarize paranoid-notary --dmg --version 0.1.2`; submission образа
+`517dc41f-fa0d-4050-b548-64da83d31dd5`, Accepted. `ParanoidBar-0.1.2.dmg`, sha256
+`a4b2c11c96bd917e446de7fadbea57f57d2aece604bfa4fc794405192ddbad4f`. Проверено отдельно от вывода
+скрипта: `spctl` на образе и на `.app` из смонтированного образа → `Notarized Developer ID`,
+`stapler validate` ok, `CFBundleShortVersionString` = 0.1.2, `--selftest` OK. Внутри — `992c562`,
+`4cc79e3`, `a27cb76` (меню в системном стиле, цвета статуса, иконки на macOS 27). Дефолт
+`VERSION` в `build.sh` поднят до 0.1.2.
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).
