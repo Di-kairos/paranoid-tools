@@ -165,13 +165,13 @@ securetrash, vaultwatch, panic и ghostdraft построены на прими�
 
 `ParanoidBar.app` — обёртка над теми же пятью CLI: она их запускает, а не заменяет, и без них
 бесполезна, так что сначала поставь инструменты командой выше. Образ лежит в
-[GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.2): открой его и
+[GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.3): открой его и
 перетащи приложение на `/Applications`.
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.2/ParanoidBar-0.1.2.dmg
-shasum -a 256 ParanoidBar-0.1.2.dmg
-# f7f0120157ca699545059069c34d58ec26f19633cb9edd4d25f1a32a514c5376
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.3/ParanoidBar-0.1.3.dmg
+shasum -a 256 ParanoidBar-0.1.3.dmg
+# 12f78941450968dcc4f3a3da2758ed864396d1340af4a6b8880b8db5af9f2770
 ```
 
 Приложение подписано сертификатом Developer ID и нотаризовано Apple, тикет вшит в образ —
@@ -179,16 +179,16 @@ Gatekeeper пропускает его без плясок с «неустано
 машине, которая видит его впервые. Не верь на слово — проверь до запуска:
 
 ```bash
-spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.2.dmg
+spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.2.dmg
+xcrun stapler validate ParanoidBar-0.1.3.dmg
 ```
 
 Честная оговорка: Ed25519-подписи `SHA256SUMS`, как у релизов CLI, у образа нет. Тем ключом
 подписывается то, что собирает CI, а образ обязан собираться там, где хранится ключ Apple.
 Цепочка доверия здесь — подпись Apple, вшитый тикет, контрольная сумма выше и открытый исходник:
 `gui/macos/build.sh` собирает тот же образ. Значка в Dock у приложения нет — это агент
-меню-бара, иконка появляется справа сверху. Нужна macOS 13+ на Apple silicon.
+меню-бара, иконка появляется справа сверху. Нужна macOS 13+, Intel или Apple silicon.
 
 **Трей для Windows** ставит `windows\install.cmd` рядом с лаунчером, а `paranoid` его
 запускает — отдельно ничего делать не нужно, см. **[Трей](#трей)** ниже. Подписи Authenticode

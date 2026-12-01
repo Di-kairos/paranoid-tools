@@ -161,13 +161,13 @@ them in one place.
 
 `ParanoidBar.app` is a menu-bar front end for the five CLIs — it runs them, it does not
 replace them, and it is useless without them, so install the tools above first. Download
-the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.2),
+the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.3),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.2/ParanoidBar-0.1.2.dmg
-shasum -a 256 ParanoidBar-0.1.2.dmg
-# f7f0120157ca699545059069c34d58ec26f19633cb9edd4d25f1a32a514c5376
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.3/ParanoidBar-0.1.3.dmg
+shasum -a 256 ParanoidBar-0.1.3.dmg
+# 12f78941450968dcc4f3a3da2758ed864396d1340af4a6b8880b8db5af9f2770
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so
@@ -175,9 +175,9 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.2.dmg
+spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.2.dmg
+xcrun stapler validate ParanoidBar-0.1.3.dmg
 ```
 
 Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
@@ -185,7 +185,7 @@ artifacts built in CI, and this one has to be built on the machine holding the A
 signing key. Apple's signature and the stapled ticket are the chain you verify here —
 plus the checksum above, and the source, which builds the same image with
 `gui/macos/build.sh`. The app is a menu-bar agent: no Dock icon, a glyph appears at the
-right of the menu bar. macOS 13+, Apple silicon.
+right of the menu bar. macOS 13+, Intel and Apple silicon.
 
 **Windows tray:** `windows\install.cmd` installs it next to the launcher and `paranoid`
 starts it, so there is nothing extra to run — see **[The tray](#the-tray)** below. It is not

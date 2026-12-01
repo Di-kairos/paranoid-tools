@@ -313,6 +313,15 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 запускаются, хотя обещают 13+; `test.sh` теперь валит CI при дрейфе `minos`. Нашёл аудит Codex. Дефолт
 `VERSION` в `build.sh` поднят до 0.1.2.
 
+**`gui-v0.1.3` — 2026-12-01, s62.** С MacBook Pro M5 Max тем же
+`build.sh --bundle --sign … --notarize paranoid-notary --dmg --version 0.1.3`; тег на `5c176fc`, submission
+образа `f5ca8d58-100f-405a-9e13-2bdf76c26154`, Accepted. `ParanoidBar-0.1.3.dmg`, sha256
+`12f78941450968dcc4f3a3da2758ed864396d1340af4a6b8880b8db5af9f2770` (совпадает со скачанным с GitHub).
+Единственное изменение — `3b61cb6`: universal-бинарь (arm64 + x86_64). Проверено на `.app` из смонтированного
+образа: `spctl` → `Notarized Developer ID`, `stapler validate` ok, `lipo -archs` = `x86_64 arm64`, `minos 13.0`
+на обеих долях, `--selftest` OK нативно и под `arch -x86_64`. Живого Intel нет — x86_64 проверен Rosetta.
+`0.1.2` помечен Superseded; README EN/RU → «Intel and Apple silicon».
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).
