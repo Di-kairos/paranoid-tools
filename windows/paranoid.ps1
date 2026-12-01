@@ -802,6 +802,11 @@ function ConvertTo-PnConsoleText {
 function Read-PnLine { param([string]$Prompt) return (Read-Host -Prompt $Prompt) }
 function Invoke-PnPause { Read-PnLine "  $(T 'press_enter')" | Out-Null }
 
+# Clear-Host moves the cursor through RawUI; with stdout redirected (`paranoid | tee`) there is
+# no console buffer and every redraw threw SetValueInvocationException into stderr (s57).
+$script:PN_REDIRECTED = [Console]::IsOutputRedirected
+function Clear-PnScreen { if (-not $script:PN_REDIRECTED) { Clear-Host } }
+
 # --- actions ---
 function Invoke-PnActStatus {
     Invoke-PnTool 'securetrash' @('check')
@@ -1141,7 +1146,7 @@ function Invoke-PnSecretsDispatch {
 # --- submenu loops (render + read + dispatch until "back"/EOF) ---
 function Invoke-PnMenuVault {
     while ($true) {
-        Clear-Host
+        Clear-PnScreen
         Write-PnScreen (Get-PnVaultMenu)
         $c = Read-PnLine "  $(T 'choose')"
         if ($null -eq $c) { break }
@@ -1150,7 +1155,7 @@ function Invoke-PnMenuVault {
 }
 function Invoke-PnMenuNotepad {
     while ($true) {
-        Clear-Host
+        Clear-PnScreen
         Write-PnScreen (Get-PnNotepadMenu)
         $c = Read-PnLine "  $(T 'choose')"
         if ($null -eq $c) { break }
@@ -1159,7 +1164,7 @@ function Invoke-PnMenuNotepad {
 }
 function Invoke-PnMenuSecrets {
     while ($true) {
-        Clear-Host
+        Clear-PnScreen
         Write-PnScreen (Get-PnSecretsMenu)
         $c = Read-PnLine "  $(T 'choose')"
         if ($null -eq $c) { break }
@@ -1563,7 +1568,7 @@ function Invoke-PnMain {
     # it had not happened (live Windows run, s53). When our own file changes, start it afresh.
     $stamp = Get-PnFileStamp $PSCommandPath
     while ($true) {
-        Clear-Host
+        Clear-PnScreen
         Write-PnScreen (Get-PnDashboard)
         $choice = Read-PnLine "  $(T 'choose')"
         if ($null -eq $choice) { break }   # EOF/closed stdin → clean exit, do not spin

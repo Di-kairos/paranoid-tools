@@ -1369,3 +1369,22 @@ Describe 'Invoke-PnMain - restarts itself when its own file changes' {
         Should -Invoke Restart-PnLauncher -Times 0 -Exactly
     }
 }
+
+# --- `paranoid | tee`: Clear-Host has no console buffer under a redirect and threw into stderr
+# on every redraw (s57). The screen is cleared only on a real console. ---
+Describe 'Clear-PnScreen skips Clear-Host when stdout is redirected' {
+    BeforeEach { Mock Clear-Host { } }
+    AfterEach { $script:PN_REDIRECTED = [Console]::IsOutputRedirected }
+
+    It 'clears on a console' {
+        $script:PN_REDIRECTED = $false
+        Clear-PnScreen
+        Should -Invoke Clear-Host -Times 1 -Exactly
+    }
+
+    It 'leaves the cursor alone under a redirect' {
+        $script:PN_REDIRECTED = $true
+        Clear-PnScreen
+        Should -Invoke Clear-Host -Times 0 -Exactly
+    }
+}
