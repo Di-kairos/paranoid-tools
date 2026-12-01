@@ -132,7 +132,7 @@ Drop-folder workflow — for everyday deletion:
 securetrash setup          # creates ~/SecureTrash, the sectrash alias, checks FileVault
 securetrash check          # honest audit: FileVault + drive type + snapshots + verdict
 # drag the files you want gone into ~/SecureTrash
-securetrash empty          # empty the folder (overwrite on HDD; on SSD see below)
+securetrash empty          # empty the folder (ordinary deletion; see below)
 ```
 
 Encrypted container workflow — for secrets (a real guarantee on SSD):
@@ -153,7 +153,7 @@ securetrash vault destroy   # destroy the container + key (crypto-shred, irrever
 |---|---|
 | `securetrash check` | Audits FileVault, drive type and local snapshots, gives an honest verdict on guarantees |
 | `securetrash setup` | Creates `~/SecureTrash`, installs the `sectrash` alias, warns if FileVault is off |
-| `securetrash empty` | Empties `~/SecureTrash` — the plain drop folder, best-effort overwrite; on SSD **not** a guarantee. Not the same as the launcher's "Empty", which is `vault reset` (crypto-shred of the encrypted container) |
+| `securetrash empty` | Empties `~/SecureTrash` — the plain drop folder, ordinary deletion — **not** an erasure guarantee. Not the same as the launcher's "Empty", which is `vault reset` (crypto-shred of the encrypted container) |
 | `securetrash shred <path>...` | Deletes a file or folder (best-effort; on SSD **not** a guarantee — see `check`) |
 | `securetrash vault create\|open\|close\|destroy\|status` | Encrypted container (AES-256) for crypto-shred |
 | `securetrash vault reset [size]` | Empty the vault for real: crypto-shred its contents, then recreate it empty (keeps the container) |
@@ -196,9 +196,10 @@ Destroying one tiny key renders the entire body of data meaningless at once.
 ## FAQ
 
 **Can a file be recovered after `shred`?**
-On an HDD, `shred`/`empty` makes overwrite passes — best-effort, and it usually
-helps, but it is still **not a guarantee** (no control over bad/remapped sectors).
-On an SSD it is **not a guarantee** either (wear leveling, COW, TRIM). For secrets,
+Yes, it can. `shred`/`empty` is an ordinary deletion: current macOS `rm` no longer
+overwrites (`rm -P` is documented as doing nothing), so on an HDD the blocks stay
+readable until something reuses them. On an SSD there is **no guarantee** either
+(wear leveling, COW, TRIM). For secrets,
 rely on FileVault + `vault` instead of `shred`.
 
 **Why `vault` instead of overwriting?**
@@ -236,8 +237,8 @@ Honesty is the whole point of this tool, so here is exactly what it does **not**
 - **Mounted-vault contents can leak.** While the vault is open, its plaintext contents
   can be indexed or copied by **Spotlight**, written to **swap**, captured by **Time
   Machine**, or pushed by **cloud sync**. SecureTrash does not wipe those locations.
-- **Overwriting is best-effort, not a guarantee.** On SSD/APFS it gives no erasure
-  guarantee (wear leveling, COW, TRIM); even on HDD it cannot reach bad/remapped sectors.
+- **Deletion is not erasure.** `shred`/`empty` do not overwrite (current macOS `rm`
+  ignores `-P`); on SSD/APFS nothing could promise erasure anyway (wear leveling, COW, TRIM).
 - **FileVault is the foundation.** Without full-disk encryption, "deleted" blocks may
   still be recoverable. The tool warns you, but it cannot enable FileVault for you.
 

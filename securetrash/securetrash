@@ -89,8 +89,8 @@ EOF
     en:disk_ssd)         echo "  Disk: SSD/APFS." ;;
     ru:disk_ssd)         echo "  Диск: SSD/APFS." ;;
 
-    en:ssd_no_guarantee) echo "Overwriting (rm -P) on SSD gives NO guarantees (wear leveling, COW, TRIM)." ;;
-    ru:ssd_no_guarantee) echo "Перезапись (rm -P) на SSD НЕ даёт гарантий (wear leveling, COW, TRIM)." ;;
+    en:ssd_no_guarantee) echo "Deleting a file on SSD gives NO guarantee the data is gone (wear leveling, COW, TRIM)." ;;
+    ru:ssd_no_guarantee) echo "Удаление файла на SSD НЕ гарантирует, что данные исчезли (wear leveling, COW, TRIM)." ;;
 
     en:ssd_real_guarantee) echo "Real guarantee on SSD: FileVault + crypto-shred via 'securetrash vault'." ;;
     ru:ssd_real_guarantee) echo "Реальная гарантия на SSD: FileVault + crypto-shred через 'securetrash vault'." ;;
@@ -98,8 +98,8 @@ EOF
     en:disk_hdd)         echo "  Disk: HDD." ;;
     ru:disk_hdd)         echo "  Диск: HDD." ;;
 
-    en:hdd_effective)    echo "On HDD, overwriting (shred/empty) is best-effort and usually helps — but it is NOT a guarantee (no control over bad/remapped sectors)." ;;
-    ru:hdd_effective)    echo "На HDD перезапись (shred/empty) — best-effort и обычно помогает, но это НЕ гарантия (нет контроля над bad/remapped-секторами)." ;;
+    en:hdd_effective)    echo "On HDD, shred/empty is an ordinary deletion: current macOS rm no longer overwrites (rm -P does nothing), so the blocks stay readable until reused. NOT a guarantee." ;;
+    ru:hdd_effective)    echo "На HDD shred/empty — обычное удаление: rm в текущей macOS больше не перезаписывает (rm -P ничего не делает), блоки читаемы, пока их не займут. Это НЕ гарантия." ;;
 
     en:disk_unknown)     echo "  Disk: type could not be determined." ;;
     ru:disk_unknown)     echo "  Диск: тип определить не удалось." ;;
@@ -123,11 +123,11 @@ EOF
     en:ssd_fv_off_note)  echo "And FileVault is OFF — data may be recoverable." ;;
     ru:ssd_fv_off_note)  echo "И FileVault ВЫКЛЮЧЕН — данные могут быть восстановимы." ;;
 
-    en:hdd_note)         echo "HDD: overwrite attempted (best-effort). On APFS/SSD this is NOT a guarantee — rely on FileVault + vault." ;;
-    ru:hdd_note)         echo "HDD: перезапись выполнена (best-effort). На APFS/SSD это НЕ гарантия — полагайтесь на FileVault + vault." ;;
+    en:hdd_note)         echo "HDD: deleted, not overwritten (current macOS rm no longer overwrites). NOT an erasure guarantee — rely on FileVault + vault." ;;
+    ru:hdd_note)         echo "HDD: удалено, но не перезаписано (rm в текущей macOS больше не перезаписывает). Гарантии стирания НЕТ — полагайтесь на FileVault + vault." ;;
 
-    en:unknown_note)     echo "Disk type unknown: overwrite attempted but no erasure guarantee. Rely on FileVault + vault." ;;
-    ru:unknown_note)     echo "Тип диска неизвестен: перезапись выполнена, но гарантии стирания нет. Полагайтесь на FileVault + vault." ;;
+    en:unknown_note)     echo "Disk type unknown: ordinary deletion, no erasure guarantee. Rely on FileVault + vault." ;;
+    ru:unknown_note)     echo "Тип диска неизвестен: обычное удаление, гарантии стирания нет. Полагайтесь на FileVault + vault." ;;
 
     en:shred_need_path)  echo "shred: provide a path." ;;
     ru:shred_need_path)  echo "shred: укажи путь." ;;
@@ -430,12 +430,13 @@ cmd_check() {
   t check_verdict
 }
 
-# Delete a single path: lift write-protection, overwrite (best-effort), delete.
+# Delete a single path: lift write-protection, delete.
 _shred_path() {
   local target="$1"
   # -- guards against names starting with a dash (the option parser would eat them otherwise).
   chmod -R u+w -- "$target" 2>/dev/null || true
-  # -P: overwrite on HDD (best-effort); harmless on SSD, but not a guarantee.
+  # -P overwrote on old macOS; current rm documents it as a no-op. Kept for older systems —
+  # the messages promise no overwrite.
   rm -rfP -- "$target"
 }
 

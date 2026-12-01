@@ -126,7 +126,7 @@ irm https://github.com/Di-kairos/paranoid-tools/releases/download/securetrash-v0
 securetrash setup          # создаёт ~/SecureTrash, alias sectrash, проверяет FileVault
 securetrash check          # честный аудит: FileVault + тип диска + снимки + вердикт
 # перетащи ненужные файлы в ~/SecureTrash
-securetrash empty          # опустошить папку (на HDD — перезапись, на SSD — см. ниже)
+securetrash empty          # опустошить папку (обычное удаление, см. ниже)
 ```
 
 Сценарий с зашифрованным контейнером — для секретов (реальная гарантия на SSD):
@@ -147,7 +147,7 @@ securetrash vault destroy   # уничтожить контейнер + ключ
 |---|---|
 | `securetrash check` | Аудит FileVault, типа диска и локальных снимков, честный вердикт о гарантиях |
 | `securetrash setup` | Создаёт `~/SecureTrash`, ставит alias `sectrash`, предупреждает если FileVault выключен |
-| `securetrash empty` | Опустошает `~/SecureTrash` (best-effort перезапись; на SSD **не** гарантия) |
+| `securetrash empty` | Опустошает `~/SecureTrash` (обычное удаление — **не** гарантия стирания) |
 | `securetrash shred <path>...` | Удаляет файл или папку (best-effort; на SSD **не** гарантия — см. `check`) |
 | `securetrash vault create\|open\|close\|destroy\|status` | Зашифрованный контейнер (AES-256) для crypto-shred |
 | `securetrash vault reset [size]` | По-настоящему очистить сейф: crypto-shred содержимого + пересоздание пустого (сам сейф остаётся) |
@@ -191,9 +191,9 @@ securetrash vault destroy   # уничтожить контейнер + ключ
 ## FAQ
 
 **Можно ли восстановить файл после `shred`?**
-На HDD `shred`/`empty` делает проходы перезаписи — это best-effort и обычно
-помогает, но всё равно **не гарантия** (нет контроля над bad/remapped-секторами).
-На SSD перезапись тоже **не гарантия** (wear leveling, COW, TRIM). Поэтому
+Да, можно. `shred`/`empty` — обычное удаление: `rm` в текущей macOS больше не
+перезаписывает (`rm -P` по документации ничего не делает), и на HDD блоки читаемы,
+пока их что-нибудь не займёт. На SSD гарантии тоже **нет** (wear leveling, COW, TRIM). Поэтому
 для секретов полагайся не на `shred`, а на FileVault + `vault`.
 
 **Почему `vault`, а не перезапись?**
@@ -232,8 +232,8 @@ FileVault. `securetrash check` это проверит.
   plaintext-содержимое может быть проиндексировано или скопировано **Spotlight**,
   записано в **swap**, попасть в **Time Machine** или уйти в **облачную синхронизацию**.
   SecureTrash эти места не вычищает.
-- **Перезапись — best-effort, а не гарантия.** На SSD/APFS гарантии стирания нет
-  (wear leveling, COW, TRIM); даже на HDD она не достаёт до bad/remapped-секторов.
+- **Удаление — не стирание.** `shred`/`empty` не перезаписывают (`rm` в текущей macOS
+  игнорирует `-P`); на SSD/APFS стирание и так никто не гарантирует (wear leveling, COW, TRIM).
 - **FileVault — фундамент.** Без полнодискового шифрования «удалённые» блоки могут
   оказаться восстановимыми. Утилита предупредит, но включить FileVault за тебя не может.
 
