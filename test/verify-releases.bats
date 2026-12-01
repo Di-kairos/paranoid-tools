@@ -33,7 +33,7 @@ setup() {
   rm "$FIX/$TAG/demo"
   run bash "$SCRIPT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"не скачалось"* ]]
+  [[ "$output" == *"download failed"* ]]
   [[ "$output" != *"1 ✓"* ]]
 }
 
@@ -49,7 +49,7 @@ setup() {
   printf 'evil\n' > "$FIX/$TAG/demo"
   run bash "$SCRIPT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"НЕ совпало с манифестом"* ]]
+  [[ "$output" == *"does NOT match the manifest"* ]]
 }
 
 @test "a manifest signed by the wrong key is rejected" {
@@ -60,10 +60,23 @@ setup() {
   ssh-keygen -Y sign -f "${BATS_TEST_TMPDIR}/other" -n file "$FIX/$TAG/SHA256SUMS" >/dev/null 2>&1 </dev/null
   run bash "$SCRIPT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"подпись НЕ прошла"* ]]
+  [[ "$output" == *"signature did NOT verify"* ]]
 }
 
 @test "verifying nothing is not success" {
   PT_VERIFY_SPECS="" run bash "$SCRIPT"
   [ "$status" -ne 0 ]
+}
+
+@test "speaks Russian when asked (PT_LANG=ru)" {
+  PT_LANG=ru run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Итог"* ]] || false
+}
+
+@test "speaks English by default" {
+  run env -u LANG -u LC_ALL -u PT_LANG -u ST_LANG bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Total"* ]] || false
+  [[ "$output" == *"files match"* ]] || false
 }

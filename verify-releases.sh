@@ -24,13 +24,38 @@ PRINCIPAL="releases@paranoid-tools"
 # All releases live in the monorepo under per-tool prefixed tags.
 BASE="${PT_VERIFY_BASE:-https://github.com/Di-kairos/paranoid-tools/releases/download}"
 
+# English by default, Russian when asked: PT_LANG → ST_LANG → $LC_ALL/$LANG (as install.sh).
+case "${PT_LANG:-${ST_LANG:-${LC_ALL:-${LANG:-}}}}" in ru*) L=ru ;; *) L=en ;; esac
+t() {
+  case "$L:$1" in
+    en:need)     printf 'needs %s\n' "$2" ;;
+    ru:need)     printf 'нужен %s\n' "$2" ;;
+    en:fetch)    printf '\033[31m✗ download failed: %s\033[0m\n' "$2" ;;
+    ru:fetch)    printf '\033[31m✗ не скачалось: %s\033[0m\n' "$2" ;;
+    en:sig_bad)  printf '\033[31m✗ signature did NOT verify\033[0m\n' ;;
+    ru:sig_bad)  printf '\033[31m✗ подпись НЕ прошла\033[0m\n' ;;
+    en:ok)       printf '\033[32m✓ signature + %d/%d files match\033[0m\n' "$2" "$3" ;;
+    ru:ok)       printf '\033[32m✓ подпись + %d/%d файла верны\033[0m\n' "$2" "$3" ;;
+    en:mismatch) printf '\033[31m✗ does NOT match the manifest: %s\033[0m\n' "$2" ;;
+    ru:mismatch) printf '\033[31m✗ НЕ совпало с манифестом: %s\033[0m\n' "$2" ;;
+    en:total)    printf '\nTotal: \033[32m%d ✓\033[0m  \033[31m%d ✗\033[0m\n' "$2" "$3" ;;
+    ru:total)    printf '\nИтог: \033[32m%d ✓\033[0m  \033[31m%d ✗\033[0m\n' "$2" "$3" ;;
+    en:all_ok)   echo "Every release is correctly signed and every file matches its manifest." ;;
+    ru:all_ok)   echo "Все релизы подписаны корректно, и все файлы соответствуют манифесту." ;;
+    en:nothing)  echo "Nothing to verify — not a single release was checked." ;;
+    ru:nothing)  echo "Проверять было нечего — ни один релиз не проверен." ;;
+    en:problems) echo "There are problems — see ✗." ;;
+    ru:problems) echo "Есть проблемы — см. ✗." ;;
+  esac
+}
+
 for tool in curl ssh-keygen; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "нужен $tool"; exit 1; }
+  command -v "$tool" >/dev/null 2>&1 || { t need "$tool"; exit 1; }
 done
 # Cross-platform sha256: shasum (macOS) or sha256sum (Linux).
 if command -v shasum >/dev/null 2>&1; then SHA() { shasum -a 256 "$@"; }
 elif command -v sha256sum >/dev/null 2>&1; then SHA() { sha256sum "$@"; }
-else echo "нужен shasum или sha256sum"; exit 1; fi
+else t need "shasum / sha256sum"; exit 1; fi
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" > "$W/allowed_signers"
@@ -53,13 +78,13 @@ for spec in ${PT_VERIFY_SPECS-securetrash:0.5.13 vaultwatch:0.1.19 panic:0.1.19 
     fetch_fail="$asset — curl $?: ${cerr##*$'\n'}"; break
   done
   if [[ -n "$fetch_fail" ]]; then
-    printf '\033[31m✗ не скачалось: %s\033[0m\n' "$fetch_fail"; FAIL=$((FAIL+1)); continue
+    t fetch "$fetch_fail"; FAIL=$((FAIL+1)); continue
   fi
 
   # (1) authenticity: the signature of the sums manifest.
   if ! ssh-keygen -Y verify -f "$W/allowed_signers" -I "$PRINCIPAL" -n file \
          -s "$d/SHA256SUMS.sig" < "$d/SHA256SUMS" >/dev/null 2>&1; then
-    printf '\033[31m✗ подпись НЕ прошла\033[0m\n'; FAIL=$((FAIL+1)); continue
+    t sig_bad; FAIL=$((FAIL+1)); continue
   fi
 
   # (2) integrity: every file matches the signed manifest. A file the manifest
@@ -71,17 +96,17 @@ for spec in ${PT_VERIFY_SPECS-securetrash:0.5.13 vaultwatch:0.1.19 panic:0.1.19 
     if [[ -n "$want" && "$want" == "$got" ]]; then ok=$((ok+1)); else bad="${bad:+$bad, }$f"; fi
   done
   if [[ -z "$bad" ]]; then
-    printf '\033[32m✓ подпись + %d/%d файла верны\033[0m\n' "$ok" "${#files[@]}"; PASS=$((PASS+1))
+    t ok "$ok" "${#files[@]}"; PASS=$((PASS+1))
   else
-    printf '\033[31m✗ НЕ совпало с манифестом: %s\033[0m\n' "$bad"; FAIL=$((FAIL+1))
+    t mismatch "$bad"; FAIL=$((FAIL+1))
   fi
 done
 
-printf '\nИтог: \033[32m%d ✓\033[0m  \033[31m%d ✗\033[0m\n' "$PASS" "$FAIL"
+t total "$PASS" "$FAIL"
 if [[ "$FAIL" -eq 0 && "$PASS" -gt 0 ]]; then
-  echo "Все релизы подписаны корректно, и все файлы соответствуют манифесту."
+  t all_ok
 elif [[ "$PASS" -eq 0 && "$FAIL" -eq 0 ]]; then
-  echo "Проверять было нечего — ни один релиз не проверен."; exit 1
+  t nothing; exit 1
 else
-  echo "Есть проблемы — см. ✗."; exit 1
+  t problems; exit 1
 fi
