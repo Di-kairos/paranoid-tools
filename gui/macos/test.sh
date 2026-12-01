@@ -4,9 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ./build.sh
-./ParanoidBar --selftest
-# The promised minimum OS (LSMinimumSystemVersion 13.0) must be the one the binary carries;
-# without -target swiftc stamps the build host's OS and the app will not launch below it.
-otool -l ParanoidBar | grep -A4 LC_BUILD_VERSION | grep -qE '^ *minos 13\.0$' \
-  || { echo "gui/macos: binary minos is not 13.0" >&2; exit 1; }
+# Both slices must be there, each must run, and each must carry minos 13.0: without -target
+# swiftc stamps the build host's OS and the app will not launch below it. The Intel slice runs
+# under Rosetta here — that proves launch and logic, not real Intel hardware.
+[[ "$(lipo -archs ParanoidBar)" == "x86_64 arm64" ]] \
+  || { echo "gui/macos: binary is not universal: $(lipo -archs ParanoidBar)" >&2; exit 1; }
+for ARCH in arm64 x86_64; do
+  arch "-$ARCH" ./ParanoidBar --selftest
+  otool -arch "$ARCH" -l ParanoidBar | grep -A4 LC_BUILD_VERSION | grep -qE '^ *minos 13\.0$' \
+    || { echo "gui/macos: $ARCH slice minos is not 13.0" >&2; exit 1; }
+done
 echo "gui/macos: build + selftest OK"

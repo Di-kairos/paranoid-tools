@@ -58,7 +58,12 @@ fi
 # --- 1. compilation ---
 # Explicit deployment target: without it swiftc stamps the build host's OS as the minimum
 # (0.1.0 and 0.1.1 shipped with minos 26.0 / 27.0 while promising macOS 13+).
-swiftc -O -target arm64-apple-macos13.0 -o "$APP" "$APP.swift"
+# Universal: one slice per CPU, glued by lipo — Intel Macs run macOS 13 too.
+for ARCH in arm64 x86_64; do
+  swiftc -O -target "$ARCH-apple-macos13.0" -o "$APP.$ARCH" "$APP.swift"
+done
+lipo -create -output "$APP" "$APP.arm64" "$APP.x86_64"
+rm -f "$APP.arm64" "$APP.x86_64"
 echo "Built ./$APP"
 [[ "$DO_BUNDLE" == "0" ]] && exit 0
 
