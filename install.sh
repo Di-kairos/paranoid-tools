@@ -88,6 +88,10 @@ t() {
     ru:path_ok)        printf 'PATH: %s уже в PATH — вызывай тулы по имени.\n' "$2" ;;
     en:path_missing)   printf 'WARNING: %s is NOT on PATH. Add this to ~/.zshrc:\n' "$2" ;;
     ru:path_missing)   printf 'ВНИМАНИЕ: %s НЕ в PATH. Добавь в ~/.zshrc:\n' "$2" ;;
+    en:path_added)     printf 'PATH: added %s to %s — open a new terminal window, then run paranoid.\n' "$2" "$3" ;;
+    ru:path_added)     printf 'PATH: %s добавлен в %s — открой новое окно терминала и запусти paranoid.\n' "$2" "$3" ;;
+    en:path_in_rc)     printf 'PATH: %s is already in %s — open a new terminal window, then run paranoid.\n' "$2" "$3" ;;
+    ru:path_in_rc)     printf 'PATH: %s уже прописан в %s — открой новое окно терминала и запусти paranoid.\n' "$2" "$3" ;;
     en:state_fail)     printf 'WARNING: could not write %s — the launcher Update item will not find this clone.\n' "$2" ;;
     ru:state_fail)     printf 'ВНИМАНИЕ: не смог записать %s — пункт «Обновить» в лаунчере не найдёт этот клон.\n' "$2" ;;
     en:state_nogit)    printf 'NOTE: %s is not a git clone, so the launcher Update item has nothing to pull from here — it would reinstall these same files. For it to bring new versions, clone the repository and install from the clone once.\n' "$2" ;;
@@ -274,8 +278,18 @@ fi
 case ":$PATH:" in
   *":$DEST:"*) t path_ok "$DEST" ;;
   *)
-    t path_missing "$DEST"
-    echo "  export PATH=\"${DEST}:\$PATH\""
+    # A clean Mac has no ~/.local/bin on PATH: write it to the login shell's profile once,
+    # so "open a new terminal and run paranoid" from the README is true.
+    case "${SHELL##*/}" in bash) _rc="$HOME/.bash_profile" ;; *) _rc="$HOME/.zshrc" ;; esac
+    # shellcheck disable=SC2016  # $PATH must land in the profile unexpanded
+    if grep -qF "$DEST" "$_rc" 2>/dev/null; then
+      t path_in_rc "$DEST" "$_rc"
+    elif printf '\n# Paranoid Tools\nexport PATH="%s:$PATH"\n' "$DEST" >> "$_rc" 2>/dev/null; then
+      t path_added "$DEST" "$_rc"
+    else
+      t path_missing "$DEST"
+      echo "  export PATH=\"${DEST}:\$PATH\""
+    fi
     ;;
 esac
 

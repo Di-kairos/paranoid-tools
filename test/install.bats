@@ -173,3 +173,19 @@ teardown() { rm -rf "$TMP"; }
     PT_ALLOW_PARTIAL=1 bash "$root/install.sh"
   [[ "$output" != *"is not a git clone"* ]]
 }
+
+@test "a missing PATH entry is added to the shell profile once, not just printed" {
+  # s62: README says "open a new terminal and run paranoid", but on a clean Mac ~/.local/bin
+  # is not on PATH and the installer only printed the export line: command not found.
+  root="$TMP/pathrepo"; mkdir -p "$root/securetrash"
+  cp "$SCRIPT" "$root/install.sh"
+  printf '#!/usr/bin/env bash\necho launcher\n' > "$root/paranoid"
+  rm -f "$BINS/curl"
+  printf '#!/usr/bin/env bash\nexit 22\n' > "$BINS/curl"; chmod +x "$BINS/curl"
+  for i in 1 2; do
+    run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" SHELL=/bin/zsh PT_DEST="$TMP/binp" \
+      PT_ALLOW_PARTIAL=1 bash "$root/install.sh"
+  done
+  [ "$(grep -c "$TMP/binp" "$TMP/.zshrc")" -eq 1 ]
+  [[ "$output" == *".zshrc"* ]] || false
+}
