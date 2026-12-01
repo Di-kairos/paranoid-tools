@@ -481,6 +481,8 @@ cmd_new() {
       # familiar keys — exactly the dead end that trapped a newbie. Macros are not needed
       # in a notepad for an ephemeral note.
       # F2/F3 and ZZ/ZQ/:wq/:q! are left as is — those who know them lose nothing.
+      # `-n` + `noswapfile noundofile nobackup nowritebackup` — no copy of the text outside the
+      # draft: a user's vimrc may send swap/undo/backup files to ~/.vim, and the -c runs after it.
       # `-i NONE` — the same privacy (no ~/.viminfo). Applied ONLY to the default:
       # the user's own $EDITOR is not touched.
       # NB: a raw `|` is not allowed in the statusline (vim treats it as a command
@@ -496,8 +498,8 @@ cmd_new() {
       # "I can't write" looked like. Without a ~/.vimrc vim also drops into compatible mode,
       # where Backspace and arrows in insert behave unlike what any non-vim user expects;
       # `-N` removes that. `showmode` displays `-- INSERT --` so the mode is visible.
-      _ed=(vim -N -i NONE
-        -c 'set laststatus=2 backspace=indent,eol,start showmode'
+      _ed=(vim -N -i NONE -n
+        -c 'set laststatus=2 backspace=indent,eol,start showmode noundofile nobackup nowritebackup noswapfile'
         -c 'set statusline=\ \ Ctrl-D\ =\ save\ &\ exit\ \ \ \ Ctrl-X\ =\ discard\ \ \ \ works\ in\ any\ mode\ \ \ \ (Esc\ then\ ZZ\ /\ ZQ\ also\ work)'
         -c 'execute "nnoremap <silent> <C-d> :wq<CR>" | execute "inoremap <silent> <C-d> <Esc>:wq<CR>" | execute "vnoremap <silent> <C-d> <Esc>:wq<CR>" | execute "nnoremap <silent> <C-x> :q!<CR>" | execute "inoremap <silent> <C-x> <Esc>:q!<CR>" | execute "vnoremap <silent> <C-x> <Esc>:q!<CR>" | execute "nnoremap q <Nop>" | execute "nnoremap <F2> :wq<CR>" | execute "inoremap <F2> <Esc>:wq<CR>" | execute "nnoremap <F3> :q!<CR>" | execute "inoremap <F3> <Esc>:q!<CR>"'
         -c 'startinsert')

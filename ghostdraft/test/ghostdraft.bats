@@ -205,6 +205,28 @@ SH
   rm -rf "$work"
 }
 
+@test "default vim leaves no swap, undo or backup copy of the draft (even with a user vimrc)" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  cat > "$bin/vim" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$VIM_ARGS"
+for f; do :; done
+printf 'DRAFT-CONTENT' > "$f"
+SH
+  chmod +x "$bin/vim"
+  export VIM_ARGS="$work/vimargs"
+  run env -u EDITOR PATH="$bin:$PATH" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  [ "$status" -eq 0 ]
+  run cat "$VIM_ARGS"
+  # A user's vimrc may point undodir/backupdir/directory at ~/.vim: the -c runs after it.
+  [[ "$output" == *" -n "* ]] || false
+  [[ "$output" == *"noundofile"* ]] || false
+  [[ "$output" == *"nobackup"* ]] || false
+  [[ "$output" == *"nowritebackup"* ]] || false
+  [[ "$output" == *"noswapfile"* ]] || false
+  rm -rf "$work"
+}
+
 @test "default vim exits with one key from any mode (Ctrl-D save, Ctrl-X discard)" {
   work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
   cat > "$bin/vim" <<'SH'
