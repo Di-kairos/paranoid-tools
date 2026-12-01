@@ -418,3 +418,18 @@ _typo_at() {
   [ "$status" -ne 0 ]
   [[ "$output" != *"corrected"* ]] && [[ "$output" != *"исправлено"* ]]
 }
+
+@test "combine/verify accept share files saved with CRLF or without a final newline" {
+  secret="correct horse battery staple"
+  shares="$(_split "$secret" 3 2)"
+  d="$BATS_TEST_TMPDIR"
+  printf '%s\r\n' "$(printf '%s\n' "$shares" | sed -n 1p)" > "$d/crlf1"
+  printf '%s\r\n' "$(printf '%s\n' "$shares" | sed -n 2p)" > "$d/crlf2"
+  printf '%s' "$(printf '%s\n' "$shares" | sed -n 1p)" > "$d/bare1"
+  printf '%s' "$(printf '%s\n' "$shares" | sed -n 3p)" > "$d/bare3"
+  out="$(bash "$SCRIPT" combine "$d/crlf1" "$d/crlf2")"
+  [ "$out" = "$secret" ]
+  out="$(bash "$SCRIPT" combine "$d/bare1" "$d/bare3")"
+  [ "$out" = "$secret" ]
+  bash "$SCRIPT" verify "$d/bare1" "$d/crlf2"
+}

@@ -757,6 +757,7 @@ _recover_secret_hex() {
   local -a XS=() YS=()
   local line ylen="" t_decl="" setid_seen="" cnt=0
   while IFS= read -r line; do
+    line="${line%$'\r'}"
     [[ -z "$line" ]] && continue
     local sid T x yh chk par="" fmt
     if [[ "$line" =~ ^SSS3-([0-9a-f]{8})-([0-9]+)-([0-9]+)-([0-9a-f]+)-([0-9a-f]+)-([0-9a-f]{4})$ ]]; then
@@ -869,8 +870,14 @@ _recover_secret_hex() {
   printf '%s' "${payload_hex:6:$(( len*2 ))}"
 }
 
+# Share files may come from Notepad (CRLF) or an editor that drops the final newline: give
+# each file its own line, so two bare files are not glued into one unparseable line.
+_read_shares() {
+  if (( $# )); then local f; for f in "$@"; do cat "$f" || return 1; echo; done; else cat; fi
+}
+
 cmd_combine() {
-  local raw; if (( $# )); then raw="$(cat "$@")"; else raw="$(cat)"; fi
+  local raw; raw="$(_read_shares "$@")"
   local sh; sh="$(_recover_secret_hex "$raw")" || exit 1
   # Which passphrase container is this? "SSPP2" (hex 5353505032, 600000 iterations) or "SSPP1"
   # (…31, 200000) = the checked format: a wrong passphrase is caught by the tag inside the
@@ -908,7 +915,7 @@ cmd_combine() {
 # printing it (useful when laying shares out across media: confirm correctness without
 # revealing the secret).
 cmd_verify() {
-  local raw; if (( $# )); then raw="$(cat "$@")"; else raw="$(cat)"; fi
+  local raw; raw="$(_read_shares "$@")"
   local sh; sh="$(_recover_secret_hex "$raw")" || exit 1
   local n=$(( ${#sh} / 2 ))
   info "$(t verify_ok "$n")"
