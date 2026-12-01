@@ -178,21 +178,17 @@ cd macos
 Neither the app bundle nor the `.dmg` is committed — both are build artifacts (`.gitignore`),
 rebuilt from source.
 
-**Windows is not signed yet.** The tray ships as a `.ps1`, which needs an Authenticode
-code-signing certificate from a commercial CA — a separate purchase from the Apple account, not
-covered by it. Until that lands, the installer copies the tray (and the launcher) from the clone
+**Windows is not signed, and stays beta.** The tray ships as a `.ps1`; signing it would take an
+Authenticode certificate from a commercial CA — a separate purchase from the Apple account, and
+not one this project is making. The installer copies the tray (and the launcher) from the clone
 you read, the way it always has for the launcher; the five CLIs it drives are Ed25519-signed and
 verified at install time regardless.
 
-## Not done yet (honest scope — the rest of Phase B)
-
-- **Windows code signing** — an Authenticode certificate for the tray `.ps1` (see above), so
-  the tray can ship from a signed release like the CLIs instead of being copied from the clone.
-  The macOS half of this item — signing, notarization and a `.dmg` — is done.
+## Phase B scope
 
 UX polish is done: hotkey, notifications, onboarding, RU/EN, and the settings pane (vault-volume
 override, poll interval, language, hotkey preset — see the table above) all shipped in Phase B.
-What remains is the Windows certificate — not UX, and not macOS.
+Signing, notarization and a `.dmg` are done for macOS. Windows stays unsigned beta (see above).
 
 The GUI is free, like the CLIs, and stays that way: no paid tier, no feature held back for one.
 Nothing else is being sold either, and there is no donation channel open at the moment.
