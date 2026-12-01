@@ -150,7 +150,7 @@ ticket is stapled into the bundle — so Gatekeeper accepts it offline too, on a
 never seen this app:
 
 ```
-spctl --assess --type execute ParanoidBar.app   → accepted, source=Notarized Developer ID
+spctl --assess -v --type execute ParanoidBar.app   → accepted, source=Notarized Developer ID
 xcrun stapler validate ParanoidBar.app          → the validate action worked
 codesign -dvv                                   → flags=0x10000(runtime), Developer ID Application
 ```
@@ -159,7 +159,7 @@ codesign -dvv                                   → flags=0x10000(runtime), Deve
 image and checking what is actually inside it, not just the file on disk:
 
 ```
-spctl --assess --type open --context context:primary-signature ParanoidBar-X.Y.Z.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidBar-X.Y.Z.dmg
                                                 → accepted, source=Notarized Developer ID
 mounted: ParanoidBar.app + an /Applications symlink (drag-n-drop install)
 the mounted app: accepted · stapler validate ok · codesign --test-requirement="=notarized" ok

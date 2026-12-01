@@ -55,8 +55,8 @@ the source for forks/tests).
 > `SECURITY.md`). Residual risk: one project key signs all five tools — see the ecosystem
 > [threat model](../THREAT-MODEL.md).
 
-> The current public release is **v0.1.18** (signed, with `install.sh` + `SHA256SUMS`).
-> Pin it for reproducibility with `GHOSTDRAFT_VERSION=0.1.22` instead of `latest`.
+> Every release is signed and ships `install.sh` + `SHA256SUMS`.
+> Pin a version for reproducibility with `GHOSTDRAFT_VERSION=0.1.22` instead of `latest`.
 
 ## Usage
 

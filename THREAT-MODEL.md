@@ -64,8 +64,8 @@ logins, Paranoid Tools for the secrets that are too valuable to live in either.
   to it.
 - **A lost backup revealing the secret.** `seedsplit` splits it into Shamir shares:
   fewer than the threshold reveal nothing about the secret's content (a share does
-  expose metadata — format, threshold, share number, and the secret's approximate
-  length — but not a byte of the payload).
+  expose metadata — format, threshold, share number, and the secret's exact length in
+  bytes — but not a byte of the payload).
 - **The walk-away window.** `vaultwatch` narrows the leak channels it can control
   (Spotlight indexing, Time Machine) while the vault is open, honestly reports the ones
   it can't (running cloud-sync clients), and can close an idle vault on a timer (it
@@ -78,9 +78,10 @@ logins, Paranoid Tools for the secrets that are too valuable to live in either.
 - **Exposure while the vault is open.** An open vault is readable by anyone at your
   machine — the tools shrink the window and the channels, they can't remove it. The GUI
   and the launcher flag an open vault as *at risk* the entire time, on purpose.
-- **Traces in system caches.** Some channels (swap, terminal scrollback, cloud copies
-  already synced) are outside a userland tool's reach. `ghostdraft` and `vaultwatch`
-  name these exceptions in their output instead of staying quiet.
+- **Traces in system caches.** Some channels (the Windows pagefile — macOS encrypts swap
+  on its own — terminal scrollback, cloud copies already synced) are outside a userland
+  tool's reach. `ghostdraft` and `vaultwatch` name these exceptions in their output
+  instead of staying quiet.
 
 ## What it does NOT protect against
 
@@ -130,7 +131,7 @@ checksum- and signature-verified (Ed25519).
 **One signing key covers all five tools, and that is a real limitation.** The same
 Ed25519 key signs every release, its private half lives in GitHub Actions secrets, and
 the public half is pinned inside the installers. So whoever obtains that key — or lands
-a change in any one repository's `release.yml` — can sign a release the installers will
+a change in the repository's `release.yml` — can sign a release the installers will
 accept for the *whole* ecosystem, not just one tool. There is no in-band revocation
 either: a compromised key is replaced by publishing a new one here and in the
 installers, which only helps people who reinstall afterwards. If that matters for your

@@ -55,8 +55,8 @@ the hash **before** installing. Environment variables: `VW_VERSION` (pin a speci
 > [threat model](../THREAT-MODEL.md). Pin a version with `VW_VERSION=0.1.19` instead of `latest`
 > for reproducibility.
 
-> The current public release is **v0.1.14** (signed, with `install.sh` + `SHA256SUMS`).
-> Pin it for reproducibility with `VW_VERSION=0.1.19` instead of `latest`.
+> Every release is signed and ships `install.sh` + `SHA256SUMS`.
+> Pin a version for reproducibility with `VW_VERSION=0.1.19` instead of `latest`.
 
 ## Usage
 

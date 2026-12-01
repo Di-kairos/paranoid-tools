@@ -38,7 +38,9 @@ bash install.sh            # installs all 5 + the paranoid launcher
 ```
 
 **Windows** (beta) — PowerShell 7 and Git once, then the same single command. Any
-terminal will do: `cmd`, the built-in Windows PowerShell, or PowerShell 7.
+terminal will do: `cmd`, the built-in Windows PowerShell, or PowerShell 7. On Windows
+**Home** the vault does not run (it needs BitLocker management from Pro, Enterprise or
+Education); the other four tools do — details [below](#windows).
 
 ```powershell
 winget install --id Microsoft.PowerShell -e
@@ -68,17 +70,19 @@ There is also a signed and notarized **[macOS menu-bar app](#the-macos-app-menu-
 and a **[Windows path](#windows)** (PowerShell 7). Homebrew covers all five tools
 (`brew install Di-kairos/tap/securetrash`, and the same for `vaultwatch`, `panic`,
 `ghostdraft` and `seedsplit`). Current Homebrew refuses any third-party tap until you trust
-it, so run `brew trust di-kairos/tap` once first.
+it, so run `brew trust di-kairos/tap` once first. The tap brings the five CLIs, not the
+`paranoid` launcher — the menu and the macOS app's *Update* and *Delete the vault…* items
+need it, so use `install.sh` if you want those.
 
 ## The tools
 
 | # | Tool | Step in a secret's life | Platform | Latest |
 |---|------|-------------------------|----------|--------|
-| 1 | [`securetrash`](securetrash/) | store in an encrypted vault, empty or destroy it | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=securetrash-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 2 | [`vaultwatch`](vaultwatch/)   | guard a vault while it's open — **early, work in progress** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=vaultwatch-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 3 | [`panic`](panic/)             | close vaults, detach volumes, clear the clipboard, lock the screen — in one command, and it reports how long each step took | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=panic-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 4 | [`ghostdraft`](ghostdraft/)   | write/view text without leaving copies in the usual places — **early** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=ghostdraft-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 5 | [`seedsplit`](seedsplit/)     | split a secret into Shamir shares — paper shares survive a typo or two (+ passphrase on macOS) | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=seedsplit-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 1 | [`securetrash`](securetrash/) | store in an encrypted vault, empty or destroy it | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=securetrash-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 2 | [`vaultwatch`](vaultwatch/)   | guard a vault while it's open — **early, work in progress** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=vaultwatch-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 3 | [`panic`](panic/)             | close vaults, detach volumes, clear the clipboard, lock the screen — in one command, and it reports how long each step took | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=panic-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 4 | [`ghostdraft`](ghostdraft/)   | write/view text without leaving copies in the usual places — **early** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=ghostdraft-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 5 | [`seedsplit`](seedsplit/)     | split a secret into Shamir shares — paper shares survive a typo or two (+ passphrase on macOS) | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=seedsplit-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
 
 All five tools live in this repository (one directory each, full history preserved),
 version independently, and release independently under `<tool>-vX.Y.Z` tags. Each ships
@@ -175,7 +179,7 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
 #   → accepted, source=Notarized Developer ID
 xcrun stapler validate ParanoidBar-0.1.3.dmg
 ```
@@ -247,8 +251,9 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' +
 ```
 
 *Without Git:* open the repository page, **Code → Download ZIP**, unpack it, and start
-from step 2 in the unpacked folder. Nothing else changes — the tools themselves are
-pulled from their signed releases either way.
+from step 2 in the unpacked folder. The tools themselves are pulled from their signed
+releases either way; the one difference is *Update*: a ZIP has no history to pull, so to
+update you download a fresh ZIP and run the installer again.
 
 **2. Install the tools.** All five live in this repository — clone once, then one command
 installs all of them plus the `paranoid` launcher, the same way `install.sh` does on macOS:
@@ -372,7 +377,8 @@ yet shipped. If you need maximum assurance, pin an exact version and check its
 
 ### Updating
 
-There is no `update` command — updating means **re-running the installer**. It pulls each
+Updating means **re-running the installer** — `paranoid update` (menu item 6) does exactly
+that from your clone. It pulls each
 tool's latest signed release and overwrites the binary in place:
 
 ```bash

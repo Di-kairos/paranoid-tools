@@ -54,8 +54,8 @@ curl -fsSL https://github.com/Di-kairos/paranoid-tools/releases/download/ghostdr
 > ключ на все пять тулов, см.
 > [модель угроз](../THREAT-MODEL.ru.md).
 
-> Текущий публичный релиз — **v0.1.18** (подписан, с `install.sh` + `SHA256SUMS`).
-> Для воспроизводимости фиксируй его: `GHOSTDRAFT_VERSION=0.1.22` вместо `latest`.
+> Каждый релиз подписан и несёт `install.sh` + `SHA256SUMS`.
+> Для воспроизводимости фиксируй версию: `GHOSTDRAFT_VERSION=0.1.22` вместо `latest`.
 
 ## Использование
 

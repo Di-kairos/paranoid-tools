@@ -39,7 +39,9 @@ bash install.sh            # ставит все 5 + лаунчер paranoid
 ```
 
 **Windows** (beta) — один раз PowerShell 7 и Git, дальше такая же одна команда. Терминал
-подойдёт любой: `cmd`, встроенный Windows PowerShell, PowerShell 7.
+подойдёт любой: `cmd`, встроенный Windows PowerShell, PowerShell 7. На Windows **Home**
+сейф не работает (ему нужно управление BitLocker из Pro, Enterprise или Education); остальные
+четыре инструмента работают — подробности [ниже](#windows).
 
 ```powershell
 winget install --id Microsoft.PowerShell -e
@@ -69,17 +71,19 @@ windows\install.cmd            # ставит все 5 + лаунчер paranoid
 и **[путь для Windows](#windows)** (PowerShell 7). Homebrew закрывает все пять инструментов
 (`brew install Di-kairos/tap/securetrash` — и так же `vaultwatch`, `panic`, `ghostdraft`,
 `seedsplit`). Свежий Homebrew не загружает сторонний tap, пока ему не доверишь, поэтому сперва
-один раз выполни `brew trust di-kairos/tap`.
+один раз выполни `brew trust di-kairos/tap`. Tap ставит пять CLI, но не лаунчер `paranoid`, —
+а он нужен меню и пунктам *Обновить* и *Удалить сейф…* в приложении для macOS, поэтому ради
+них ставь через `install.sh`.
 
 ## Состав
 
 | # | Инструмент | Шаг жизни секрета | Платформа | Версия |
 |---|------------|-------------------|-----------|--------|
-| 1 | [`securetrash`](securetrash/) | хранить в зашифрованном сейфе (`vault`), очистить или уничтожить | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=securetrash-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 2 | [`vaultwatch`](vaultwatch/)   | сторожить сейф, пока он открыт — **ранняя версия, в работе** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=vaultwatch-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 3 | [`panic`](panic/)             | одним движением закрыть сейфы, отмонтировать тома, стереть буфер обмена и запереть экран | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=panic-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 4 | [`ghostdraft`](ghostdraft/)   | написать или прочитать текст, не оставив копий там, где их потом ищут — **ранняя версия** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=ghostdraft-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
-| 5 | [`seedsplit`](seedsplit/)     | разложить секрет на доли по Шамиру — бумажная доля переживает опечатку-другую (+ парольная фраза на macOS) | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=seedsplit-v*&display_name=tag&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 1 | [`securetrash`](securetrash/) | хранить в зашифрованном сейфе (`vault`), очистить или уничтожить | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=securetrash-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 2 | [`vaultwatch`](vaultwatch/)   | сторожить сейф, пока он открыт — **ранняя версия, в работе** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=vaultwatch-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 3 | [`panic`](panic/)             | одним движением закрыть сейфы, отмонтировать тома, стереть буфер обмена и запереть экран | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=panic-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 4 | [`ghostdraft`](ghostdraft/)   | написать или прочитать текст, не оставив копий там, где их потом ищут — **ранняя версия** | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=ghostdraft-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
+| 5 | [`seedsplit`](seedsplit/)     | разложить секрет на доли по Шамиру — бумажная доля переживает опечатку-другую (+ парольная фраза на macOS) | macOS · Windows (beta) | [![latest](https://img.shields.io/github/v/release/Di-kairos/paranoid-tools?filter=seedsplit-v*&display_name=tag&sort=semver&label=&color=2ea44f)](https://github.com/Di-kairos/paranoid-tools/releases) |
 
 Все пятеро живут в этом репозитории — по каталогу на инструмент, с полной историей, — но
 версии и релизы у каждого свои, под тегами `<tool>-vX.Y.Z`. У каждого есть английский
@@ -179,7 +183,7 @@ Gatekeeper пропускает его без плясок с «неустано
 машине, которая видит его впервые. Не верь на слово — проверь до запуска:
 
 ```bash
-spctl --assess --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
 #   → accepted, source=Notarized Developer ID
 xcrun stapler validate ParanoidBar-0.1.3.dmg
 ```
@@ -250,8 +254,9 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' +
 ```
 
 *Без Git:* открой страницу репозитория, **Code → Download ZIP**, распакуй и начинай с
-шага 2 внутри распакованной папки. Больше ничего не меняется — сами инструменты в обоих
-случаях приходят из своих подписанных релизов.
+шага 2 внутри распакованной папки. Сами инструменты в обоих случаях приходят из своих
+подписанных релизов; разница одна — *Обновить*: у ZIP нет истории, тянуть нечего, поэтому
+для обновления скачай свежий ZIP и снова запусти установщик.
 
 **2. Поставь инструменты.** Все пять лежат в этом репозитории — клонируй один раз, и одна
 команда поставит сразу все пять плюс лаунчер `paranoid`, как `install.sh` на macOS:
@@ -376,7 +381,8 @@ Windows сама показывает запрос прав, один клик, 
 
 ### Обновление
 
-Команды `update` нет: обновиться — значит **запустить установщик заново**. Он тянет
+Обновиться — значит **запустить установщик заново**; `paranoid update` (пункт 6 меню) делает
+ровно это из твоего клона. Он тянет
 последний подписанный релиз каждого инструмента и переписывает бинарь на месте:
 
 ```bash
