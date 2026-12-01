@@ -41,7 +41,7 @@ Describe 'start — guards a vault and records session state' {
         $script:VW_STATE_DIR = Join-Path $script:Work 'state'
         $env:VW_NO_SPAWN = '1'
         Mock Get-VwSearchState  { 'enabled' }
-        Mock Disable-VwSearchIndex { }
+        Mock Disable-VwSearchIndex { $true }
         Mock Get-VwCloudLines   { @() }
         Mock Register-VwTtlTask { 'vaultwatch-ttl-test' }
         Mock Register-VwGuardTask { 'vaultwatch-guard-test' }
@@ -57,6 +57,15 @@ Describe 'start — guards a vault and records session state' {
         $files = @(Get-ChildItem -LiteralPath $script:VW_STATE_DIR -File)
         $files.Count | Should -Be 1
         ($files[0] | Get-Content -Raw) | Should -Match 'search_set=1'
+    }
+
+    It 'does not claim the Search exclusion when setting the attribute fails' {
+        Mock Disable-VwSearchIndex { $false }
+        Mock Write-VwWarn { }
+        Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' | Out-Null
+        Should -Invoke Write-VwWarn -Times 1 -Exactly -ParameterFilter { $Msg -like '*Windows Search*' }
+        $f = @(Get-ChildItem -LiteralPath $script:VW_STATE_DIR -File)[0]
+        ($f | Get-Content -Raw) | Should -Match 'search_set=0'
     }
 
     It 'schedules a TTL task when --ttl is given (VW_NO_SPAWN off)' {

@@ -255,6 +255,12 @@ EOF
     ru:mount_missing)    printf 'точка монтирования не найдена: %s' "$1" ;;
     en:watching)         printf 'watching %s (Spotlight off, Time Machine excluded).' "$1" ;;
     ru:watching)         printf 'слежу за %s (Spotlight off, исключён из Time Machine).' "$1" ;;
+    en:watching_plain)   printf 'watching %s.' "$1" ;;
+    ru:watching_plain)   printf 'слежу за %s.' "$1" ;;
+    en:spot_fail)        printf 'could not turn Spotlight off for %s — it may still index the vault.' "$1" ;;
+    ru:spot_fail)        printf 'не удалось выключить Spotlight для %s — он может продолжать индексировать сейф.' "$1" ;;
+    en:tm_fail)          printf 'could not exclude %s from Time Machine — the next backup may copy what is inside.' "$1" ;;
+    ru:tm_fail)          printf 'не удалось исключить %s из Time Machine — следующий бэкап может скопировать содержимое.' "$1" ;;
     en:already_watching) printf 'already watching %s — run vaultwatch stop first (a repeat start would lose the saved pre-session state).' "$1" ;;
     en:restore_finished) printf 'indexing restored for %s — the previous session could not do it (the volume was already gone) and kept the debt until now.' "$1" ;;
     ru:restore_finished) printf 'индексация восстановлена для %s — прошлая сессия не смогла (том уже был отмонтирован) и держала долг до сих пор.' "$1" ;;
@@ -271,8 +277,8 @@ EOF
     ru:ttl_scheduled)    printf 'авто-выход запланирован через %s.' "$1" ;;
     en:ttl_busy)         printf 'TTL expired but %s has open files — NOT detached (use --force to override).' "$1" ;;
     ru:ttl_busy)         printf 'TTL истёк, но в %s открыты файлы — НЕ размонтирую (--force чтобы форсировать).' "$1" ;;
-    en:ttl_force_confirm) printf 'force-detach %s with open files? data corruption risk' "$1" ;;
-    ru:ttl_force_confirm) printf 'форсировать detach %s при открытых файлах? риск повредить данные' "$1" ;;
+    en:ttl_forcing)       printf 'TTL expired and %s has open files — force-detaching, because the session was started with --force. Files open at this moment may be corrupted.' "$1" ;;
+    ru:ttl_forcing)       printf 'TTL истёк, в %s открыты файлы — форсирую detach, потому что сессия запущена с --force. Файлы, открытые в этот момент, могут быть повреждены.' "$1" ;;
     en:ttl_detach_fail)   printf 'TTL: detach %s failed — vault may still be open. Session state kept.' "$1" ;;
     ru:ttl_detach_fail)   printf 'TTL: detach %s не удался — vault может быть открыт. Состояние сессии сохранено.' "$1" ;;
     en:ttl_sched_fail)    echo 'TTL: launchd bootstrap failed — auto-exit will NOT fire.' ;;
@@ -651,12 +657,18 @@ cmd_start() {
   # An unpaid debt trumps what we observe now: it reads "disabled" now precisely because
   # we disabled it and could not turn it back on.
   [[ "$carry_spot_enabled" == "1" ]] && spot_was=enabled
-  mdutil -i off "$mount" >/dev/null 2>&1 || true
+  # A failed `-i off` is only a problem if indexing is still on: some volumes refuse the
+  # call because they cannot be indexed at all.
+  local spot_ok=1
+  if ! mdutil -i off "$mount" >/dev/null 2>&1 \
+     && ! mdutil -s "$mount" 2>/dev/null | grep -qi "Indexing disabled"; then
+    spot_ok=0
+  fi
 
   # Time Machine: exclude only if not excluded yet (otherwise stop leaves it alone).
-  local tm_added=0
+  local tm_added=0 tm_ok=1
   if tmutil isexcluded "$mount" 2>/dev/null | grep -qi "\[Included\]"; then
-    tmutil addexclusion "$mount" >/dev/null 2>&1 && tm_added=1
+    if tmutil addexclusion "$mount" >/dev/null 2>&1; then tm_added=1; else tm_ok=0; fi
   fi
 
   # Session state — so that stop restores exactly what was changed.
@@ -685,7 +697,13 @@ cmd_start() {
     [[ -n "$glabel" ]] && printf 'guard_label=%s\n' "$glabel" >> "$sf"
   fi
 
-  info "$(t watching "$mount")"
+  if [[ "$spot_ok$tm_ok" == "11" ]]; then
+    info "$(t watching "$mount")"
+  else
+    info "$(t watching_plain "$mount")"
+    [[ "$spot_ok" == "1" ]] || warn "$(t spot_fail "$mount")"
+    [[ "$tm_ok" == "1" ]] || warn "$(t tm_fail "$mount")"
+  fi
   [[ "$ttl_secs" -gt 0 ]] && info "$(t ttl_scheduled "$(_fmt_duration "$ttl_secs")")"
   _report_cloud_start "$mount"
 }
@@ -792,7 +810,7 @@ cmd_stop() {
 
 # Internal command: fires when --ttl expires (from the background timer).
 # Honest about the boundary: hdiutil detach won't unmount a volume with open files.
-# Files busy → warn and do NOT touch it (unless --force with confirm).
+# Files busy → warn and do NOT touch it (unless the session was started with --force).
 cmd_ttl_fire() {
   require_macos
   local raw="${1:-}"; [[ -n "$raw" ]] || return 0
@@ -807,7 +825,10 @@ cmd_ttl_fire() {
 
   if lsof "$mount" >/dev/null 2>&1; then
     # The volume is busy with open files.
-    if [[ "$ttl_force" == "1" ]] && confirm "$(t ttl_force_confirm "$mount")"; then
+    # No confirmation here: _ttl_fire runs from a LaunchAgent with no terminal, read gets EOF,
+    # and --force could never fire. Consent was given by starting the session with --force.
+    if [[ "$ttl_force" == "1" ]]; then
+      warn "$(t ttl_forcing "$mount")"
       hdiutil detach -force "$mount" >/dev/null 2>&1 || true
     else
       warn "$(t ttl_busy "$mount")"

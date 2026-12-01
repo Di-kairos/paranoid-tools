@@ -177,3 +177,24 @@ run_vw() { run env PATH="$STUBS:$PATH" bash "$SCRIPT" "$@"; }
   run cat "$VW_STATE_DIR"/* 2>/dev/null
   [[ "$output" != *"ttl_label=com.vaultwatch"* ]]
 }
+
+@test "ttl fire force-detaches with no terminal attached (launchd gives EOF on stdin)" {
+  bash "$SCRIPT" start --force --ttl 30m "$MOUNT" >/dev/null
+  STUB_LSOF_BUSY=1 ST_ASSUME_YES=0 run env PATH="$STUBS:$PATH" bash "$SCRIPT" _ttl_fire "$MOUNT" </dev/null
+  [ "$status" -eq 0 ]
+  grep -qF -- "detach -force $MOUNT" "$VW_STUB_LOG"
+}
+
+@test "start does not claim Spotlight is off when mdutil fails" {
+  STUB_MDUTIL_FAIL=1 run_vw start "$MOUNT"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"(Spotlight off"* ]] || false
+  [[ "$output" == *"Spotlight"* ]] || false
+}
+
+@test "start does not claim a Time Machine exclusion when tmutil fails" {
+  STUB_TMUTIL_FAIL=1 run_vw start "$MOUNT"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Time Machine excluded"* ]] || false
+  [[ "$output" == *"Time Machine"* ]] || false
+}

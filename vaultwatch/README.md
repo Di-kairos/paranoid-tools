@@ -75,7 +75,7 @@ The timer is installed as a **launchd LaunchAgent**
 `vaultwatch _ttl_fire <mount>`). When it fires, vaultwatch checks for open files (`lsof`)
 and, if there are none, unmounts the volume (`hdiutil detach`) and restores state. If files
 are open it **honestly leaves the volume alone** and warns; `--force` forces
-`hdiutil detach -force` (with confirmation, risk of data loss). `stop` (a manual close before
+`hdiutil detach -force` (you agree to that when you start with `--force`: risk of data loss). `stop` (a manual close before
 the TTL) tears the LaunchAgent down (`bootout` + plist removal).
 
 `start` records the prior state and narrows leak channels; `stop` restores **exactly what
@@ -135,7 +135,7 @@ The core principle of the ecosystem: be honest about the limits. vaultwatch make
   state it did not set.
 - **`--ttl` is blocked by open files:** `hdiutil detach` will not unmount a volume with open
   descriptors. vaultwatch checks `lsof` and, when the volume is busy, **does not force** it —
-  it warns honestly; `--force` (`detach -force`) only with confirmation and awareness of the risk.
+  it warns honestly; `--force` (`detach -force`) only when you asked for it at `start`, knowing the risk.
 
 ## Windows (beta)
 

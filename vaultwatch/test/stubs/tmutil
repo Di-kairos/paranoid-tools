@@ -21,6 +21,7 @@ case "${1:-}" in
     fi
     ;;
   addexclusion|removeexclusion)
+    [[ "${STUB_TMUTIL_FAIL:-0}" == "1" ]] && exit 1
     : # фиксируется в логе
     ;;
 esac

@@ -90,6 +90,10 @@ function T {
         'ru:mount_missing' { return "точка монтирования не найдена: $A" }
         'en:watching'      { return "watching $A (Windows Search excluded; backup snapshots reported, not removed)." }
         'ru:watching'      { return "слежу за $A (исключён из Windows Search; backup-снапшоты репортятся, не удаляются)." }
+        'en:watching_plain' { return "watching $A." }
+        'ru:watching_plain' { return "слежу за $A." }
+        'en:search_fail'   { return "could not exclude $A from Windows Search - it may still index the vault." }
+        'ru:search_fail'   { return "не удалось исключить $A из Windows Search - он может продолжать индексировать сейф." }
         'en:already_watching' { return "already watching $A — run vaultwatch stop first (a repeat start would lose the saved pre-session state)." }
         'en:restore_finished' { return "indexing restored for $A — the previous session could not do it (the volume was already gone) and kept the debt until now." }
         'ru:restore_finished' { return "индексация восстановлена для $A — прошлая сессия не смогла (том уже был отмонтирован) и держала долг до сих пор." }
@@ -210,13 +214,14 @@ function Get-VwSearchState {
     } catch { return 'unknown' }
 }
 
-# Exclude a directory from Windows Search (set NotContentIndexed). Best-effort.
+# Exclude a directory from Windows Search (set NotContentIndexed). Returns $true on success.
 function Disable-VwSearchIndex {
     param([string]$Path)
     try {
         $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
         $item.Attributes = $item.Attributes -bor [System.IO.FileAttributes]::NotContentIndexed
-    } catch { }
+        return $true
+    } catch { return $false }
 }
 
 # Bring back directory indexing (clear NotContentIndexed). Returns $true on success.
@@ -581,7 +586,10 @@ function Invoke-VwStart {
     # we excluded it and could not clear it.
     if ($carrySearchEnabled) { $searchWas = 'enabled' }
     $searchSet = 0
-    if ($searchWas -ne 'disabled') { Disable-VwSearchIndex -Path $mount; $searchSet = 1 }
+    $searchOk = $true
+    if ($searchWas -ne 'disabled') {
+        if (Disable-VwSearchIndex -Path $mount) { $searchSet = 1 } else { $searchOk = $false }
+    }
 
     # Session state.
     New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
@@ -609,7 +617,11 @@ function Invoke-VwStart {
     }
     Set-Content -LiteralPath $sf -Value $lines
 
-    Write-VwInfo (T 'watching' $mount)
+    if ($searchOk) { Write-VwInfo (T 'watching' $mount) }
+    else {
+        Write-VwInfo (T 'watching_plain' $mount)
+        Write-VwWarn (T 'search_fail' $mount)
+    }
     if ($ttlSecs -gt 0) { Write-VwInfo (T 'ttl_scheduled' (Format-VwDuration $ttlSecs)) }
     foreach ($c in (Get-VwCloudLines -Mount $mount)) {
         if ($c.Sev -eq 'warn') { Write-VwWarn $c.Text } else { Write-VwInfo $c.Text }
