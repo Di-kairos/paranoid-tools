@@ -110,6 +110,8 @@ function T {
         'ru:now_hard'         { return 'panic --hard: cloud-демоны убиты, recent items очищены.' }
         'en:now_report'       { return "panic: locked/dismounted $A encrypted volume(s), cleared clipboard." }
         'ru:now_report'       { return "panic: заперто/размонтировано шифр-томов: $A, буфер очищен." }
+        'en:now_report_noclip' { return "panic: locked/dismounted $A encrypted volume(s). The clipboard could NOT be cleared - what you copied can still be pasted." }
+        'ru:now_report_noclip' { return "panic: заперто/размонтировано шифр-томов: $A. Буфер обмена НЕ очищен - скопированное всё ещё можно вставить." }
         'en:now_timing'       { return "timing (inside this run): volumes closed after $A s, lock requested after $B s. Getting here is NOT in these numbers - see the lines below." }
         'ru:now_timing'       { return "время (внутри этого запуска): тома закрыты за $A с, блокировка запрошена через $B с. Путь ДО этого сюда не входит — см. строки ниже." }
         'en:now_startup'      { return "process start to first action: $A s - PowerShell loading and parsing this script, before anything could be closed." }
@@ -228,7 +230,7 @@ function Invoke-PnDetachDisk {
 
 # Clear the clipboard (mirror of `pbcopy </dev/null`).
 function Invoke-PnClearClipboard {
-    try { Set-Clipboard -Value '' -ErrorAction Stop } catch { }
+    try { Set-Clipboard -Value '' -ErrorAction Stop; return $true } catch { return $false }
 }
 
 # Clear the clipboard HISTORY (Win+V), not just the current slot. Set-Clipboard replaces what
@@ -446,7 +448,7 @@ function Invoke-PnNow {
 
     # 4. Clear the clipboard AND its history. Not a --hard extra: the current slot was never the
     # whole story - Win+V keeps every earlier copy, which is where a secret actually sits.
-    Invoke-PnClearClipboard
+    $clipCleared = Invoke-PnClearClipboard
     $histCleared = Invoke-PnClearClipboardHistory
     $locked = Invoke-PnLockScreen
     $tLock = $sw.Elapsed.TotalSeconds
@@ -461,7 +463,8 @@ function Invoke-PnNow {
         Invoke-PnClearJumpLists
     }
 
-    Write-PnInfo (T 'now_report' "$n")
+    if ($clipCleared) { Write-PnInfo (T 'now_report' "$n") }
+    else { Write-PnWarn (T 'now_report_noclip' "$n") }
     if ($nImg -gt 0) { Write-PnInfo (T 'now_detached' "$nImg") }
     Write-PnInfo (T 'now_timing' ('{0:0.00}' -f $tVols) ('{0:0.00}' -f $tLock))
     if ($null -ne $tStartup) { Write-PnInfo (T 'now_startup' ('{0:0.00}' -f $tStartup)) }

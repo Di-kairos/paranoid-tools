@@ -264,6 +264,8 @@ EOF
     ru:now_hard) echo 'panic --hard: cloud-демоны убиты, recent items очищены.' ;;
     en:now_report) printf 'panic: detached %s disk image(s), cleared clipboard.' "$1" ;;
     ru:now_report) printf 'panic: размонтировано образов: %s, буфер очищен.' "$1" ;;
+    en:now_report_noclip) printf 'panic: detached %s disk image(s). The clipboard could NOT be cleared — what you copied can still be pasted.' "$1" ;;
+    ru:now_report_noclip) printf 'panic: размонтировано образов: %s. Буфер обмена НЕ очищен — скопированное всё ещё можно вставить.' "$1" ;;
     en:now_timing) printf 'timing (inside this run, monotonic): images detached after %s s, lock requested after %s s. This does NOT include getting here — see the line below when the caller passed its trigger time.' "$1" "$2" ;;
     ru:now_timing) printf 'время (внутри этого запуска, монотонные часы): образы отсоединены за %s с, блокировка запрошена через %s с. Путь ДО этого сюда не входит — см. строку ниже, если вызывающий передал время нажатия.' "$1" "$2" ;;
     en:now_trigger) printf 'from the trigger to the lock request: %s s — the whole path the person waited through, launcher and process start included.' "$1" ;;
@@ -404,7 +406,8 @@ cmd_now() {
   t_detach=$(( $(_mono_ms) - t0 ))
 
   # 2. Clear the clipboard. 3. Lock the screen (status kept for an honest report).
-  pbcopy </dev/null >/dev/null 2>&1 || true
+  local clip_ok=1
+  pbcopy </dev/null >/dev/null 2>&1 || clip_ok=0
   local locked=0
   if _lock_screen; then locked=1; fi
   t_lock=$(( $(_mono_ms) - t0 ))
@@ -428,7 +431,8 @@ cmd_now() {
   # must not sink the exit code of a successful panic: `trap '' PIPE` mutes the signal (echo returns
   # EPIPE instead of dying), and `|| true` guards against set -e on that return. This is cmd_now's last action.
   trap '' PIPE
-  info "$(t now_report "$n")" || true
+  if [[ "$clip_ok" == "1" ]]; then info "$(t now_report "$n")" || true
+  else warn "$(t now_report_noclip "$n")" || true; fi
   info "$(t now_timing "$(_fmt_s "$t_detach")" "$(_fmt_s "$t_lock")")" || true
   [[ -n "$t_trigger" ]] && { info "$(t now_trigger "$(_fmt_s "$t_trigger")")" || true; }
   if [[ "$locked" == "1" ]]; then info "$(t lock_ok)" || true; else warn "$(t lock_fail)" || true; fi

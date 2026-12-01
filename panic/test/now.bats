@@ -181,3 +181,10 @@ run_now() { run env PATH="$STUBS:$PATH" PANIC_CGSESSION="$STUBS/cgsession" bash 
   [ "$status" -eq 0 ]
   [[ "$output" == *"REQUESTED"* ]]
 }
+
+@test "now does not claim the clipboard was cleared when pbcopy fails" {
+  STUB_PBCOPY_FAIL=1 STUB_MOUNTS="" run_now
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"cleared clipboard"* ]] || false
+  [[ "$output" == *"clipboard"* ]] || false
+}

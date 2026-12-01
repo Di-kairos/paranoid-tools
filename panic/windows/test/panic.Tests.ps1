@@ -22,7 +22,7 @@ Describe 'panic now — orchestration' {
         Mock Get-PnVeraCryptMounted  { @('F:') }
         Mock Invoke-PnLockBitLocker     { }
         Mock Invoke-PnDismountVeraCrypt { }
-        Mock Invoke-PnClearClipboard    { }
+        Mock Invoke-PnClearClipboard    { $true }
         Mock Invoke-PnLockScreen        { $true }
         Mock Invoke-PnKillCloudDaemons  { }
         Mock Invoke-PnClearRecentItems  { }
@@ -39,6 +39,13 @@ Describe 'panic now — orchestration' {
         Should -Invoke Invoke-PnClearClipboard -Times 1 -Exactly
         Should -Invoke Invoke-PnLockScreen -Times 1 -Exactly
         ($out -join "`n") | Should -Match '3'
+    }
+
+    It 'does not claim the clipboard was cleared when Set-Clipboard fails' {
+        Mock Invoke-PnClearClipboard { $false }
+        $out = (Invoke-PnNow -ArgList @()) -join "`n"
+        $out | Should -Not -Match 'cleared clipboard'
+        $out | Should -Match 'could NOT be cleared'
     }
 
     It 'does NOT kill cloud daemons or clear recent items without --hard' {
@@ -292,7 +299,7 @@ Describe 'panic status — read-only preflight' {
         Mock Invoke-PnLockBitLocker     { }
         Mock Invoke-PnDismountVeraCrypt { }
         Mock Invoke-PnDetachDisk        { }
-        Mock Invoke-PnClearClipboard    { }
+        Mock Invoke-PnClearClipboard    { $true }
         Mock Invoke-PnLockScreen        { }
         Invoke-PnStatus | Out-Null
         Should -Invoke Invoke-PnLockBitLocker -Times 0 -Exactly

@@ -2,4 +2,5 @@
 # Стаб pbcopy: поглощает stdin, фиксирует вызов в $VW_STUB_LOG.
 cat >/dev/null 2>&1 || true
 printf 'pbcopy\n' >>"${VW_STUB_LOG:-/dev/null}"
+[[ "${STUB_PBCOPY_FAIL:-0}" == "1" ]] && exit 1
 exit 0
