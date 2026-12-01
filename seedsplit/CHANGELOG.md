@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+## [0.5.11] — 2026-12-01
+
+### Fixed
+- **`combine`/`verify` принимают доли из «Блокнота» и без перевода строки в конце.** CRLF
+  валил проверку формата, а два файла без завершающего `\n` склеивались `cat` в одну строку —
+  валидные доли отвергались (аудит Codex, s62).
+
 ## [0.5.10] — 2026-11-16
 
 ### Fixed
@@ -335,7 +342,8 @@
   порога, отказ при <T долях без утечки, детект порчи/чужого набора, бинарные секреты,
   границы N/T). shellcheck clean. Тесты идут на Linux-CI через PATH-стаб `uname`.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.8...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.11...HEAD
+[0.5.11]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.10...seedsplit-v0.5.11
 [0.5.10]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.9...seedsplit-v0.5.10
 [0.5.9]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.8...seedsplit-v0.5.9
 [0.5.8]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.7...seedsplit-v0.5.8

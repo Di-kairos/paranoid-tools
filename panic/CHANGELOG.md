@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+## [0.1.20] — 2026-12-01
+
+### Fixed
+- **Отчёт не говорит «буфер очищен», если очистить не удалось.** Сбой `pbcopy` (macOS) и
+  `Set-Clipboard` (Windows) проглатывался — секрет оставался доступен для вставки после
+  «всё чисто» (аудит Codex, s62).
+
 ## [0.1.19] — 2026-10-24
 
 ### Added
@@ -373,7 +380,8 @@
   `PANIC_SFL_DIR` overrides.
 - Real-device smoke на macOS: `now` распарсил живой `hdiutil info` и размонтировал тест-образ.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.19...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.20...HEAD
+[0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.19...panic-v0.1.20
 [0.1.19]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.18...panic-v0.1.19
 [0.1.18]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.17...panic-v0.1.18
 [0.1.17]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.16...panic-v0.1.17

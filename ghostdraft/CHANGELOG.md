@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [0.1.23] — 2026-12-01
+
+### Fixed
+- **vim по умолчанию не оставляет копий черновика.** Подгружался пользовательский vimrc, и
+  `undofile`/`backupdir`/`directory` из него писали текст в `~/.vim` мимо RAM-диска —
+  воспроизведено на живом vim. Теперь `-n` и `noundofile nobackup nowritebackup noswapfile`
+  поверх vimrc (аудит Codex, s62).
+
 ## [0.1.22] — 2026-11-16
 
 ### Fixed
@@ -359,7 +367,8 @@
 - Real-device smoke на macOS: `new` создал RAM-диск, открыл редактор, по выходу сделал
   shred и detach (регрессия subshell-leak покрыта).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.20...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.23...HEAD
+[0.1.23]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.22...ghostdraft-v0.1.23
 [0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.21...ghostdraft-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.20...ghostdraft-v0.1.21
 [0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.19...ghostdraft-v0.1.20

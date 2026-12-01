@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [0.1.20] — 2026-12-01
+
+### Fixed
+- **`--force` по таймеру на macOS наконец срабатывает.** `_ttl_fire` спрашивал подтверждение
+  из LaunchAgent без терминала, `read` получал EOF — занятый сейф не отсоединялся никогда.
+  Согласие — сам флаг при `start`, как на Windows.
+- **`start` не заявляет защиту, которой нет.** «Spotlight off, Time Machine excluded» (на
+  Windows — «Windows Search excluded») печаталось и при сбое `mdutil`/`tmutil`/атрибута
+  `NotContentIndexed`. Теперь названо, что именно не получилось (аудит Codex, s62).
+
 ## [0.1.19] — 2026-11-16
 
 ### Fixed
@@ -355,7 +365,8 @@
 - Real-device smoke на macOS: start/stop/`--ttl` на живом sparsebundle, launchd
   bootstrap/bootout-цикл, plist валиден (`plutil -lint`).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.17...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.20...HEAD
+[0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.19...vaultwatch-v0.1.20
 [0.1.19]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.18...vaultwatch-v0.1.19
 [0.1.18]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.17...vaultwatch-v0.1.18
 [0.1.17]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.16...vaultwatch-v0.1.17

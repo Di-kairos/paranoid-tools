@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [0.5.14] — 2026-12-01
+
+### Fixed
+- **На HDD больше не обещается перезапись.** `rm` в текущей macOS документирует `-P` как
+  флаг без эффекта, поэтому «перезапись выполнена» на HDD было неправдой: `shred` и `empty` —
+  обычное удаление. Сообщения `check`/`shred`/`empty` и README теперь говорят ровно это
+  (аудит перед запуском, s62).
+
 ## [0.5.13] — 2026-11-24
 
 ### Fixed
@@ -595,7 +603,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.13...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...HEAD
+[0.5.14]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.13...securetrash-v0.5.14
 [0.5.13]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.12...securetrash-v0.5.13
 [0.5.12]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.11...securetrash-v0.5.12
 [0.5.11]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.10...securetrash-v0.5.11
