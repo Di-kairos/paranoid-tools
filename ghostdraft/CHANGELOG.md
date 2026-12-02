@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.1.25] — 2026-12-02
+
 ### Added
 - **Маркер ввода `> ` в консольном черновике (Windows).** Раньше курсор стоял на пустой строке,
   и было непонятно, что черновик уже пишется. Маркер выводится в stderr и в текст не попадает.
@@ -379,7 +381,8 @@
 - Real-device smoke на macOS: `new` создал RAM-диск, открыл редактор, по выходу сделал
   shred и detach (регрессия subshell-leak покрыта).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.24...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.25...HEAD
+[0.1.25]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.24...ghostdraft-v0.1.25
 [0.1.24]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.23...ghostdraft-v0.1.24
 [0.1.23]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.22...ghostdraft-v0.1.23
 [0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.21...ghostdraft-v0.1.22

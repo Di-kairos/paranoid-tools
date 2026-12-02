@@ -154,7 +154,7 @@ tool_version_for() {
     securetrash) echo "0.5.16" ;;
     vaultwatch)  echo "0.1.20" ;;
     panic)       echo "0.1.20" ;;
-    ghostdraft)  echo "0.1.24" ;;
+    ghostdraft)  echo "0.1.25" ;;
     seedsplit)   echo "0.5.11" ;;
   esac
 }
