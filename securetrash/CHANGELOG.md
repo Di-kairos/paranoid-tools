@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [0.5.16] — 2026-12-02
+
+### Fixed
+- **Старый сейф без файла `.backend` снова открывается на Windows Home.** В 0.5.15 запрет
+  СОЗДАНИЯ сейфа на Home задел и открытие: бэкенд для такого контейнера выбирался той же
+  проверкой, и перенесённый с Pro сейф отказывался открываться, хотя `Unlock-BitLocker` есть.
+  Теперь открытие смотрит на наличие разблокировки (ревью Codex, s63).
+
 ## [0.5.15] — 2026-12-02
 
 ### Fixed
@@ -612,7 +620,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.16...HEAD
+[0.5.16]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...securetrash-v0.5.16
 [0.5.15]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...securetrash-v0.5.15
 [0.5.14]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.13...securetrash-v0.5.14
 [0.5.13]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.12...securetrash-v0.5.13
