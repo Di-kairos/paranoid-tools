@@ -132,6 +132,8 @@ Whether this toolkit fits your case — and what it will **not** protect you fro
 spelled out in the **[threat model](THREAT-MODEL.md)**. It closes the gap between your
 password manager, disk encryption, and a paper backup — it does not replace any of them.
 
+## Install in detail
+
 ### Install-time switches and edges
 
 Named before you find them: `ALLOW_UNSIGNED_LEGACY=1` deliberately downgrades
