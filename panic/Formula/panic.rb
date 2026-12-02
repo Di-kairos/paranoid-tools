@@ -1,8 +1,8 @@
 class Panic < Formula
   desc "One-step hide-and-lock kill-switch for macOS"
   homepage "https://github.com/Di-kairos/paranoid-tools"
-  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/panic-v0.1.19.tar.gz"
-  sha256 "cd81fd13ccb664994f4a29bc3bb989d8884e5e7060d62dbc63a91b5d041d067a"
+  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/panic-v0.1.20.tar.gz"
+  sha256 "158eb20a04d5b885038995029dcd959c0f74a80659280a3cb1628fc51fbdc4b3"
   license "MIT"
 
   def install
