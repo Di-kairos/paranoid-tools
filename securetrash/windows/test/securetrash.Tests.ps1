@@ -293,6 +293,25 @@ Describe 'Windows Home: the vault is unavailable by edition, and says so (s45)' 
     }
 }
 
+Describe 'Get-StBitLockerCapable: Home is never capable, cmdlets or not (s63)' {
+    # Home may well ship manage-bde and the BitLocker module (Device Encryption needs them),
+    # yet it cannot turn BitLocker on for a new volume. A present Enable-BitLocker must not
+    # send a Home user into create and fail at the encryption step.
+    BeforeEach {
+        Mock Get-Command { [pscustomobject]@{ Name = 'Enable-BitLocker' } } -ParameterFilter { $Name -eq 'Enable-BitLocker' }
+    }
+    It 'says no on every Home edition even when Enable-BitLocker exists' {
+        foreach ($id in @('Core', 'CoreN', 'CoreSingleLanguage', 'CoreCountrySpecific')) {
+            Mock Get-StWindowsEdition { $id }.GetNewClosure()
+            Get-StBitLockerCapable | Should -BeFalse -Because "$id is a Home edition"
+        }
+    }
+    It 'says yes on Pro when Enable-BitLocker exists' {
+        Mock Get-StWindowsEdition { 'Professional' }
+        Get-StBitLockerCapable | Should -BeTrue
+    }
+}
+
 Describe 'Get-StBitLockerAbsentReason (s45)' {
     It 'reads every Home edition id as the edition, and everything else as an environment fault' {
         foreach ($id in @('Core', 'CoreN', 'CoreSingleLanguage', 'CoreCountrySpecific')) {

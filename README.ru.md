@@ -40,7 +40,7 @@ bash install.sh            # ставит все 5 + лаунчер paranoid
 
 **Windows** (beta) — один раз PowerShell 7 и Git, дальше такая же одна команда. Терминал
 подойдёт любой: `cmd`, встроенный Windows PowerShell, PowerShell 7. На Windows **Home**
-сейф не работает (ему нужно управление BitLocker из Pro, Enterprise или Education); остальные
+сейф не работает (ему нужен BitLocker на новом томе, а он есть в Pro, Enterprise и Education); остальные
 четыре инструмента работают — подробности [ниже](#windows).
 
 ```powershell
@@ -228,12 +228,11 @@ PowerShell 7. Внутри инструменты работают на PowerShe
 выключено.
 
 **А вот редакция Windows важна — для сейфа, и только для него.** `securetrash vault` —
-это VHDX под BitLocker, а *управление* BitLocker (`manage-bde` и командлеты) идёт в
-**Pro, Enterprise и Education**, но не в Home. На Home сейф не работает вовсе, и
-`securetrash check` называет причину прямо, вместо того чтобы отправлять искать
-несуществующую галочку. Речь именно про команды управления, а не про твой диск: системный
-диск на Home вполне может быть защищён Device Encryption — она просто не даёт того, на чём
-построен сейф. Остальным четырём инструментам (`panic`, `ghostdraft`, `seedsplit`,
+это VHDX под BitLocker, а включить BitLocker на новом томе умеют **Pro, Enterprise и
+Education**, но не Home. На Home сейф не работает вовсе, и `securetrash check` называет
+причину прямо, вместо того чтобы отправлять искать несуществующую галочку. Речь именно про
+шифрование нового тома, а не про твой диск: системный диск на Home вполне может быть
+защищён Device Encryption — она просто не умеет зашифровать том, на котором построен сейф. Остальным четырём инструментам (`panic`, `ghostdraft`, `seedsplit`,
 `vaultwatch`) BitLocker не нужен, хотя `vaultwatch` сторожит сейф — и без сейфа сторожить
 ему нечего.
 

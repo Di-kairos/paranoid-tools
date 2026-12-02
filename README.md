@@ -39,8 +39,8 @@ bash install.sh            # installs all 5 + the paranoid launcher
 
 **Windows** (beta) — PowerShell 7 and Git once, then the same single command. Any
 terminal will do: `cmd`, the built-in Windows PowerShell, or PowerShell 7. On Windows
-**Home** the vault does not run (it needs BitLocker management from Pro, Enterprise or
-Education); the other four tools do — details [below](#windows).
+**Home** the vault does not run (it needs BitLocker on a new volume, which comes with Pro,
+Enterprise or Education); the other four tools do — details [below](#windows).
 
 ```powershell
 winget install --id Microsoft.PowerShell -e
@@ -225,12 +225,12 @@ the vault mount, the vault state, BitLocker and vaultwatch — plus their total.
 rebuilt on every keystroke, so those four numbers are the whole story. Off by default.
 
 **Which edition of Windows you have does matter — for the vault, and only for it.**
-`securetrash vault` is a BitLocker-encrypted VHDX, and BitLocker *management* —
-`manage-bde` and the BitLocker cmdlets — ships with **Pro, Enterprise and Education**,
-not with Home. On Home the vault cannot run at all; `securetrash check` says so by name
-instead of sending you to look for a switch that is not there. This is about the
-management commands, not about your disk: Device Encryption may well be protecting your
-system drive on Home — it just does not expose what the vault is built on. The other four
+`securetrash vault` is a BitLocker-encrypted VHDX, and turning BitLocker on for a new
+volume comes with **Pro, Enterprise and Education**, not with Home. On Home the vault
+cannot run at all; `securetrash check` says so by name instead of sending you to look for
+a switch that is not there. This is about encrypting a new volume, not about your disk:
+Device Encryption may well be protecting your system drive on Home — it just cannot
+encrypt the volume the vault is built on. The other four
 tools (`panic`, `ghostdraft`, `seedsplit`, `vaultwatch`) do not need BitLocker, though
 `vaultwatch` guards a vault and has little to guard without one.
 

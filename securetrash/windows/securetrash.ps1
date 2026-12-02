@@ -109,8 +109,8 @@ Flags:
 
     # Why BitLocker management is missing. The edition is named ONLY when the registry says so:
     # a missing cmdlet alone does not prove Home (a removed module or a policy looks the same).
-    'en:bl_home'            = 'This Windows edition (Home) does not ship BitLocker MANAGEMENT: manage-bde and the BitLocker cmdlets come with Pro, Enterprise and Education. That is what the vault is built on, so the vault cannot run here. This says nothing about your system drive: Device Encryption may well be protecting it — it just does not expose the commands this vault needs.'
-    'ru:bl_home'            = 'Эта редакция Windows (Home) не поставляет УПРАВЛЕНИЕ BitLocker: manage-bde и командлеты BitLocker идут в Pro, Enterprise и Education. Сейф построен именно на них, поэтому здесь он не работает. Про системный диск это ничего не говорит: его вполне может защищать Device Encryption — просто нужных сейфу команд она не даёт.'
+    'en:bl_home'            = 'This Windows edition (Home) cannot turn BitLocker on for a new volume: that comes with Pro, Enterprise and Education. The vault is a BitLocker-encrypted volume, so it cannot run here. This says nothing about your system drive: Device Encryption may well be protecting it — it just cannot encrypt the volume this vault needs.'
+    'ru:bl_home'            = 'Эта редакция Windows (Home) не умеет включать BitLocker на новом томе: это есть в Pro, Enterprise и Education. Сейф — том под BitLocker, поэтому здесь он не работает. Про системный диск это ничего не говорит: его вполне может защищать Device Encryption — просто зашифровать нужный сейфу том она не может.'
     'en:bl_absent'          = 'The BitLocker management commands are not available in this environment, and the edition is not reported as Home. Something else is in the way: the BitLocker feature or its PowerShell module is not installed, or a policy blocks it.'
     'ru:bl_absent'          = 'Командлеты управления BitLocker в этой среде недоступны, при этом редакция не определяется как Home. Мешает что-то другое: не установлен компонент BitLocker или его модуль PowerShell, либо доступ закрыт политикой.'
 
@@ -452,9 +452,12 @@ function Get-StBitLockerState {
     }
 }
 
-# Are the BitLocker cmdlets available (for the native VHDX vault path)?
-# The presence of Enable-BitLocker = the machine has BitLocker management.
+# Can this machine put BitLocker on a new volume (the native VHDX vault path)?
+# Home is a flat no: it may ship manage-bde and the BitLocker module (Device Encryption
+# uses them) but cannot encrypt a new volume, so the edition is checked before the cmdlet.
+# Elsewhere the presence of Enable-BitLocker = the machine has BitLocker management.
 function Get-StBitLockerCapable {
+    if ((Get-StWindowsEdition) -like 'Core*') { return $false }
     try {
         $cmd = Get-Command Enable-BitLocker -ErrorAction Stop
         return ($null -ne $cmd)
@@ -475,7 +478,7 @@ function Get-StWindowsEdition {
     }
 }
 
-# WHY the BitLocker cmdlets are missing: 'home' (the edition genuinely does not ship management)
+# WHY the vault has no BitLocker: 'home' (the edition cannot encrypt a new volume)
 # or 'absent' (they are gone for some other reason - feature not installed, module removed,
 # policy). The distinction is the difference between "buy a different Windows" and "fix this
 # machine", and the user cannot guess it from a cmdlet that simply is not there. Never called
