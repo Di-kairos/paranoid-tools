@@ -129,8 +129,8 @@ vaultwatch — session report
 ## Windows (beta)
 
 PowerShell-порт уже существует — в [`windows/README.md`](windows/README.md). Он повторяет
-логику macOS там, где позволяет платформа: **контролирует индексатор Windows Search** (исключает
-mount, восстанавливает при закрытии), а unmount-guard пере-восстанавливает исключение, если том
+логику macOS там, где позволяет платформа: **просит индексатор Windows Search не трогать содержимое тома**
+(подсказка `NotContentIndexed`, снимается при закрытии; пределы — в `windows/README.md`), а unmount-guard пере-восстанавливает исключение, если том
 извлекли мимо `stop`. VSS shadow copies и облачные демоны (OneDrive/Dropbox/Google Drive) —
 **репортятся, не контролируются**; pagefile не адресуется. Честный разбор по каналам — в
 `windows/README.md`.

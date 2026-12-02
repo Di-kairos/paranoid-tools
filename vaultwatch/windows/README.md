@@ -74,7 +74,10 @@ vaultwatch stop V:\               # restore + report
   it also fails with the service off) the report says **UNKNOWN**, never "none observed".
 - **Pagefile (swap) is not addressed** — plaintext paged out can survive on disk.
 - **Search exclusion** uses the `NotContentIndexed` folder attribute (reversible);
-  it stops *future* content indexing, not anything already indexed.
+  it is a content-only hint that files *created* on the volume inherit. A file copied in
+  from another drive keeps its own attributes and arrives without it; names are not covered;
+  nothing already indexed is removed. In Search's default Classic mode the vault is not
+  indexed anyway; in Enhanced mode exclude the vault drive in Indexing Options.
 - **TTL auto-dismount** needs an administrator console — `Lock-BitLocker` and the highest
   run level both require it, so `vaultwatch start` refuses without one rather than
   registering a guard that could never fire. `stop` and `status` need no rights.
