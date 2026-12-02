@@ -1535,8 +1535,12 @@ function Invoke-StVault {
                 }
             }
             $backend = Read-StVaultBackend -VaultPath $vaultPath
-            # Legacy/unknown sidecar: assume bitlocker only if the cmdlet exists.
-            if (-not $backend) { $backend = if (Get-StBitLockerCapable) { 'bitlocker' } else { '' } }
+            # Legacy/unknown sidecar: assume bitlocker only if the unlock cmdlet exists. Opening needs
+            # UNLOCK, not Get-StBitLockerCapable (= can CREATE): Home says no to creating, yet a vault
+            # carried over from a Pro machine must still open there (Codex review, s63).
+            if (-not $backend) {
+                $backend = if (Get-Command Unlock-BitLocker -ErrorAction SilentlyContinue) { 'bitlocker' } else { '' }
+            }
 
             if ($backend -eq 'veracrypt') {
                 # #2/#10: a VeraCrypt container opens only through the GUI.

@@ -941,6 +941,29 @@ Describe 'vault open: BitLocker unlock + verify (#9, #10)' {
         Should -Invoke Unlock-StBitLockerVault -Times 1 -Exactly
     }
 
+    # s63 (Codex review of 61a7c4c): opening needs UNLOCK, not the ability to create. A legacy
+    # container with no .backend sidecar, carried to a Home machine, must still open there.
+    It 'legacy container without a sidecar opens on Home when BitLocker unlock is available' {
+        Mock Read-StVaultBackend { '' }
+        Mock Get-StWindowsEdition { 'Core' }
+        Mock Get-Command { [pscustomobject]@{ Name = 'Unlock-BitLocker' } } -ParameterFilter { $Name -eq 'Unlock-BitLocker' }
+        Mock Unlock-StBitLockerVault { $true }
+
+        $out = (Invoke-StVault -VaultArgs @('open') 6>&1) -join "`n"
+        Should -Invoke Unlock-StBitLockerVault -Times 1 -Exactly
+        $out | Should -Match 'Mounted'
+    }
+
+    It 'legacy container without a sidecar and without BitLocker unlock -> unavailable, nothing attached' {
+        Mock Read-StVaultBackend { '' }
+        Mock Get-Command { $null } -ParameterFilter { $Name -eq 'Unlock-BitLocker' }
+        Mock Unlock-StBitLockerVault { $true }
+
+        { Invoke-StVault -VaultArgs @('open') 6>$null } | Should -Throw
+        Should -Invoke Mount-StVaultNoLetter -Times 0 -Exactly
+        Should -Invoke Unlock-StBitLockerVault -Times 0 -Exactly
+    }
+
     It 'veracrypt backend -> GUI-only (StExit), never auto-mounts, never unlocks BitLocker' {
         Mock Read-StVaultBackend { 'veracrypt' }
         Mock Unlock-StBitLockerVault { $true }
