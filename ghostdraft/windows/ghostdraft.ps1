@@ -196,6 +196,9 @@ function Test-GdDraftEnd {
 function Read-GdConsoleDraft {
     $sb = New-Object System.Text.StringBuilder
     while ($true) {
+        # Input marker: without it the cursor sat on a blank line and the user could not tell
+        # he was already typing the draft (s54). stderr, like every other prompt - stdout stays clean.
+        [Console]::Error.Write('> ')
         $line = [Console]::In.ReadLine()
         if (Test-GdDraftEnd -Line $line) { break }
         [void]$sb.AppendLine($line)

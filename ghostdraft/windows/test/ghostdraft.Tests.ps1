@@ -75,6 +75,20 @@ Describe 'ghostdraft new — ending the console draft' {
         Test-GdDraftEnd -Line '. and then some' | Should -BeFalse
         Test-GdDraftEnd -Line 'hi test note'    | Should -BeFalse
     }
+
+    It 'shows a "> " marker on stderr before every input line, and keeps it out of the draft' {
+        $oldIn = [Console]::In; $oldErr = [Console]::Error
+        $err = New-Object System.IO.StringWriter
+        try {
+            [Console]::SetIn((New-Object System.IO.StringReader("one`ntwo`n.`n")))
+            [Console]::SetError($err)
+            $text = Read-GdConsoleDraft
+        } finally {
+            [Console]::SetIn($oldIn); [Console]::SetError($oldErr)
+        }
+        $err.ToString() | Should -Be '> > > '
+        $text | Should -Be ("one" + [Environment]::NewLine + "two" + [Environment]::NewLine)
+    }
 }
 
 Describe 'ghostdraft new — console draft is the default (P0-1)' {
