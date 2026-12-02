@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.5.15] — 2026-12-02
+
+### Fixed
+- **Windows Home больше не считается способной держать сейф.** Способность читалась только по
+  наличию `Enable-BitLocker`, а Home может нести `manage-bde` и модуль BitLocker (ими пользуется
+  Device Encryption), не умея включить BitLocker на новом томе — `vault create` дошёл бы до
+  шифрования и упал там. Теперь сначала проверяется редакция. Сообщения и README говорят
+  «не умеет зашифровать новый том» вместо «не поставляет `manage-bde`» (аудит Antigravity, s63).
+
 ## [0.5.14] — 2026-12-01
 
 ### Fixed
@@ -603,7 +612,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...HEAD
+[0.5.15]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...securetrash-v0.5.15
 [0.5.14]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.13...securetrash-v0.5.14
 [0.5.13]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.12...securetrash-v0.5.13
 [0.5.12]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.11...securetrash-v0.5.12

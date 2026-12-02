@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [0.1.24] — 2026-12-02
+
+### Fixed
+- **Закрытый сейф больше не называется crypto-shred.** Закрытие запирает сейф, контейнер и
+  ключ остаются; crypto-shred — это `securetrash vault destroy`. Сообщение `new` (macOS и
+  Windows) и документация говорят «после закрытия на диске только шифротекст» и называют
+  команду, которая действительно уничтожает (аудит Antigravity, s63).
+
 ## [0.1.23] — 2026-12-01
 
 ### Fixed
@@ -367,7 +375,8 @@
 - Real-device smoke на macOS: `new` создал RAM-диск, открыл редактор, по выходу сделал
   shred и detach (регрессия subshell-leak покрыта).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.23...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.24...HEAD
+[0.1.24]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.23...ghostdraft-v0.1.24
 [0.1.23]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.22...ghostdraft-v0.1.23
 [0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.21...ghostdraft-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.20...ghostdraft-v0.1.21
