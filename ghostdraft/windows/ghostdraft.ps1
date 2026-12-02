@@ -11,7 +11,7 @@
 #     fallback draft lands in a TEMPORARY FILE ON DISK (ACL for the current user only) +
 #     best-effort overwrite-shred. On an SSD overwriting is NO guarantee (wear-leveling).
 #     Real ephemerality exists only inside an open securetrash vault (BitLocker VHDX:
-#     closing = crypto-shred). Hence the priority: GHOSTDRAFT_DIR → open vault → on-disk fallback.
+#     encrypted at rest; crypto-shred = securetrash vault destroy). Hence the priority: GHOSTDRAFT_DIR → open vault → on-disk fallback.
 #   - Notepad (the old default) saves UNSAVED tabs into TabState on disk, where the copy outlives
 #     the shred; ghostdraft warns and refuses to delete those files, since they hold the user's
 #     unrelated notes too. That artifact is the reason the console is the default now.
@@ -102,8 +102,8 @@ function T {
         'ru:unknown_cmd'    { return "Неизвестная команда: $A" }
         'en:pipe_scrollback'{ return 'Shown above. Nothing written to disk — but the console buffer still holds it; clear it (close the window / Clear-Host) when done.' }
         'ru:pipe_scrollback'{ return 'Показано выше. На диск ничего не записано — но в буфере консоли текст остаётся; очисти его (закрой окно / Clear-Host), когда закончишь.' }
-        'en:new_loc_vault'  { return "Draft inside the open securetrash vault ($A) — encrypted; closing the vault crypto-shreds it." }
-        'ru:new_loc_vault'  { return "Черновик внутри открытого vault securetrash ($A) — зашифрован; закрытие vault даёт crypto-shred." }
+        'en:new_loc_vault'  { return "Draft inside the open securetrash vault ($A) — encrypted; once the vault is closed only ciphertext remains, and securetrash vault destroy crypto-shreds it." }
+        'ru:new_loc_vault'  { return "Черновик внутри открытого vault securetrash ($A) — зашифрован; после закрытия vault на диске только шифротекст, а securetrash vault destroy делает crypto-shred." }
         'en:new_loc_override'{ return "Draft in GHOSTDRAFT_DIR ($A) — you chose this path; its on-disk safety is on you." }
         'ru:new_loc_override'{ return "Черновик в GHOSTDRAFT_DIR ($A) — путь выбран тобой; безопасность на диске на твоей совести." }
         'en:new_loc_fallback'{ return "No open vault — falling back to an ON-DISK temp file ($A), ACL-locked to you. Windows has no built-in RAM disk, so this is NOT real ephemeral memory: shred is best-effort overwrite (no guarantee on SSD). For a real guarantee, open a securetrash vault first." }

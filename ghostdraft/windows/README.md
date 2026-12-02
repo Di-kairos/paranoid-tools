@@ -12,7 +12,7 @@ password / key) so that as few traces as possible survive afterward.
 > **Honest scope — read this.** Windows has **no built-in RAM disk** (unlike macOS
 > `hdiutil ram://`). So the only place a draft is *truly* ephemeral is **inside an
 > open [`securetrash`](../../securetrash/) vault** (a BitLocker
-> VHDX — closing it crypto-shreds the contents). With **no vault open**, ghostdraft
+> VHDX — encrypted at rest; `securetrash vault destroy` crypto-shreds it). With **no vault open**, ghostdraft
 > falls back to an **on-disk temp file** (ACL-locked to you) and best-effort
 > overwrite-shred — which is **not a guarantee on an SSD** (wear-leveling). For a real
 > guarantee, open a vault first.
@@ -76,7 +76,7 @@ on-disk secure-temp fallback.
 ## Scope & limitations (honest)
 
 - **No RAM disk on Windows.** The no-vault fallback is on disk; shred is best-effort
-  (no guarantee on SSD). Open a securetrash vault for a real crypto-shred.
+  (no guarantee on SSD). Open a securetrash vault: encrypted at rest, crypto-shred via `securetrash vault destroy`.
 - **Cannot scrub:** console scrollback, the OS pagefile (swap), and a vim `~/.viminfo`
   if you used vim. Listed, not hidden.
 - **`--clipboard` is dangerous:** clipboard history (Win+V) keeps copies and Cloud

@@ -92,7 +92,8 @@ variable, also honored by securetrash) — or a `ru*` system locale — to switc
 1. **`$GHOSTDRAFT_DIR`** — if set and writable (override for your own workflows; on-disk
    security is then your responsibility).
 2. **An open securetrash vault** (`/Volumes/SecretVault`, overridable via `$ST_VAULT_VOLUME`)
-   — encrypted; closing the vault gives crypto-shred.
+   — encrypted; once the vault is closed only ciphertext remains, and
+   `securetrash vault destroy` crypto-shreds it.
 3. **A RAM disk** (`hdiutil attach -nomount ram://` + HFS+) — lives in RAM, gone on detach at
    exit; not synced, never lands on the SSD.
 4. **None of these available → refuse** (exit 3). It does NOT silently write to `/tmp` on APFS.
@@ -114,7 +115,7 @@ snake oil here, so we do **not** promise "zero traces":
   enabled; auto-clear after `${GHOSTDRAFT_CLIP_SECS:-20}`s, but only if the buffer hasn't
   changed, and it does NOT undo a copy already made.
 - **Fallback shred on SSD is not a guarantee** (exactly what securetrash warns about); real
-  erasure comes from RAM-disk detach or crypto-shred of a closed vault.
+  erasure comes from RAM-disk detach or crypto-shred of the vault (`securetrash vault destroy`).
 
 ## Windows (beta)
 

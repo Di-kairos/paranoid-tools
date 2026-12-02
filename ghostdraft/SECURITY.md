@@ -46,7 +46,8 @@ Out of scope:
 - **Fallback overwrite on an SSD is not a guarantee.** When `securetrash shred`
   is unavailable, ghostdraft falls back to overwrite + `rm`, which is best-effort
   on SSD/APFS — exactly the limitation securetrash documents. Real erasure comes
-  from RAM-disk detach or closing the encrypted vault (crypto-shred).
+  from RAM-disk detach or crypto-shred of the encrypted vault
+  (`securetrash vault destroy`).
 - **Using `--clipboard` against the documented warning.** Clipboard managers and
   iCloud Universal Clipboard may keep or sync a copy; this is off by default,
   warned about, and confirmed. Auto-clear cannot undo a copy already taken.

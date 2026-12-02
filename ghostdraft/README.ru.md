@@ -89,7 +89,8 @@ vim. Запись макросов намеренно отключена: про
 1. **`$GHOSTDRAFT_DIR`** — если задан и доступен на запись (override для своих сценариев;
    безопасность на диске — на твоей совести).
 2. **Открытый vault securetrash** (`/Volumes/SecretVault`, переопределяется
-   `$ST_VAULT_VOLUME`) — зашифрован; закрытие vault даёт crypto-shred.
+   `$ST_VAULT_VOLUME`) — зашифрован; после закрытия vault на диске только шифротекст, а
+   `securetrash vault destroy` делает crypto-shred.
 3. **RAM-диск** (`hdiutil attach -nomount ram://` + HFS+) — живёт в RAM, исчезает при
    detach по выходу; не синкается, не ложится на SSD.
 4. **Ничего из этого недоступно → отказ** (exit 3). НЕ пишем молча в `/tmp` на APFS.
@@ -110,7 +111,8 @@ vim. Запись макросов намеренно отключена: про
 >   подтверждения; авто-очистка через `${GHOSTDRAFT_CLIP_SECS:-20}` с, но лишь если буфер
 >   не сменился, и она НЕ отменяет уже снятую копию;
 > - **fallback-shred на SSD — не гарантия** (ровно об этом предупреждает securetrash);
->   реальное стирание даёт RAM-disk detach или crypto-shred закрытого vault.
+>   реальное стирание даёт RAM-disk detach или crypto-shred сейфа
+>   (`securetrash vault destroy`).
 
 ## Windows (beta)
 

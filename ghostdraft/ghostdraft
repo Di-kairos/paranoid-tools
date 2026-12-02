@@ -223,8 +223,8 @@ EOF
     ru:unknown_cmd) printf 'Неизвестная команда: %s' "$1" ;;
     en:pipe_scrollback) printf 'Shown above. Nothing written to disk — but terminal scrollback still holds it; clear it (Cmd-K) when done.' ;;
     ru:pipe_scrollback) printf 'Показано выше. На диск ничего не записано — но в scrollback терминала текст остаётся; очисти его (Cmd-K), когда закончишь.' ;;
-    en:new_loc_vault) printf 'Draft inside the open securetrash vault (%s) — encrypted; closing the vault crypto-shreds it.' "$1" ;;
-    ru:new_loc_vault) printf 'Черновик внутри открытого vault securetrash (%s) — зашифрован; закрытие vault даёт crypto-shred.' "$1" ;;
+    en:new_loc_vault) printf 'Draft inside the open securetrash vault (%s) — encrypted; once the vault is closed only ciphertext remains, and securetrash vault destroy crypto-shreds it.' "$1" ;;
+    ru:new_loc_vault) printf 'Черновик внутри открытого vault securetrash (%s) — зашифрован; после закрытия vault на диске только шифротекст, а securetrash vault destroy делает crypto-shred.' "$1" ;;
     en:new_loc_ram) printf 'Draft on a RAM disk (%s) — lives in RAM, gone on detach. Not synced, not on the SSD.' "$1" ;;
     ru:new_loc_ram) printf 'Черновик на RAM-диске (%s) — живёт в RAM, исчезает при detach. Не синкается, не на SSD.' "$1" ;;
     en:new_loc_override) printf 'Draft in GHOSTDRAFT_DIR (%s) — you chose this path; its on-disk safety is on you.' "$1" ;;
@@ -343,7 +343,7 @@ _pick_draft_dir() {
 
 # Overwrite and delete a file. We prefer securetrash shred (its honest logic);
 # otherwise fallback: overwrite with random bytes + rm. On a RAM disk the real erasure
-# is the detach (bytes are in RAM), on a vault — closing the container (crypto-shred);
+# is the detach (bytes are in RAM), on a vault — the container is encrypted (crypto-shred is `securetrash vault destroy`);
 # the fallback on an SSD is best-effort and no guarantee (exactly what securetrash warns about).
 _shred_file() {
   local f="$1"
