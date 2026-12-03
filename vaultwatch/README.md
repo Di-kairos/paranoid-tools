@@ -140,8 +140,8 @@ The core principle of the ecosystem: be honest about the limits. vaultwatch make
 ## Windows (beta)
 
 A PowerShell port now exists in [`windows/README.md`](windows/README.md). It mirrors the
-macOS logic where the platform allows: it **tells the Windows Search indexer to skip the mount's content** (a
-`NotContentIndexed` hint, restored on close; limits in `windows/README.md`) and an unmount-guard re-restores it if the volume is ejected past
+macOS logic where the platform allows: it **keeps the mount out of the Windows Search index** (a crawl-scope
+exclusion rule plus the `NotContentIndexed` hint, both removed on close; limits in `windows/README.md`) and an unmount-guard re-restores it if the volume is ejected past
 `stop`. VSS shadow copies and cloud-sync daemons (OneDrive/Dropbox/Google Drive) are **reported,
 not controlled**; the pagefile is not addressed. See `windows/README.md` for the honest per-channel
 breakdown.

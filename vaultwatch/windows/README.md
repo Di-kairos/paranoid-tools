@@ -55,7 +55,7 @@ vaultwatch stop V:\               # restore + report
 
 | macOS (bash) | Windows (this port) |
 |--------------|---------------------|
-| Spotlight off (`mdutil -i off`) | exclude folder from Windows Search (`NotContentIndexed` attribute) |
+| Spotlight off (`mdutil -i off`) | Windows Search: a crawl-scope exclusion rule for the volume + the `NotContentIndexed` attribute |
 | `--ttl` auto-detach (launchd LaunchAgent) | one-shot **Task Scheduler** task → `vaultwatch _ttl_fire` (started with `-ExecutionPolicy Bypass`, so a machine whose policy is `Restricted` still runs it; the policy itself is untouched) |
 | unmount-guard (launchd **WatchPaths**, event-driven) | unmount-guard (**Task Scheduler polling**, ~1 min) → `vaultwatch _guard_fire` |
 | Time Machine exclusion (`tmutil addexclusion`) | **not done** — Windows can't cleanly exclude backups from CLI |
@@ -73,14 +73,19 @@ vaultwatch stop V:\               # restore + report
   tri-state: when `vssadmin` cannot be read at all (it needs an administrator console, and
   it also fails with the service off) the report says **UNKNOWN**, never "none observed".
 - **Pagefile (swap) is not addressed** — plaintext paged out can survive on disk.
-- **Search exclusion** uses the `NotContentIndexed` folder attribute (reversible);
-  it is a content-only hint that files *created* on the volume inherit. A file copied in
-  from another drive keeps its own attributes and arrives without it; names are not covered;
-  nothing already indexed is removed. In Search's default Classic mode the vault is not
-  indexed anyway; in Enhanced mode exclude the vault drive in Indexing Options.
+- **Search exclusion** is a crawl-scope rule (`file:///E:\*`, added through the Windows
+  Search Crawl Scope Manager) that keeps the whole volume, names included, out of the index
+  for the session; `stop` removes it, even after the vault was ejected, because the rule lives
+  in the indexer and not on the volume. A rule you had already set yourself is left alone. On
+  top of it vaultwatch sets the `NotContentIndexed` attribute, a content-only hint that files
+  *created* on the volume inherit. Neither removes what was already indexed. With the indexer
+  service (`WSearch`) off there is nothing to exclude, and no rule is added. In Search's default
+  Classic mode the vault is not indexed anyway; the rule matters in Enhanced mode.
 - **TTL auto-dismount** needs an administrator console — `Lock-BitLocker` and the highest
   run level both require it, so `vaultwatch start` refuses without one rather than
-  registering a guard that could never fire. `stop` and `status` need no rights.
+  registering a guard that could never fire. `status` needs no rights. `stop` needs them only
+  to remove the Search exclusion rule; the close hook, the TTL and the guard already run with
+  them, and a `stop` from a plain console that cannot remove the rule says so and keeps the session.
   A busy mount is not dismounted unless the session was started with `--force`; the consent
   is given there, interactively, because the timer fires inside a Task Scheduler task with
   no console to ask at.
