@@ -1089,6 +1089,7 @@ Describe 'vault lifecycle hooks (F1)' {
 
     It 'close: fires post-close hook with the recorded mount and clears the sidecar' {
         Mock Read-StVaultBackend { 'bitlocker' }
+        Mock Get-StVaultState { 'mounted' }
         Mock Dismount-StVault { }
 
         Invoke-StVault -VaultArgs @('close') 6>&1 | Out-Null
@@ -1389,6 +1390,17 @@ Describe 'backend metadata routing (#10)' {
 
         Invoke-StVault -VaultArgs @('close') 6>&1 | Out-Null
         Should -Invoke Dismount-StVault -Times 1 -Exactly
+    }
+
+    It 'close on an already closed vault says so and skips diskpart (live run, s65)' {
+        $script:ST_LOCALE = 'en'
+        Mock Read-StVaultBackend { 'bitlocker' }
+        Mock Get-StVaultState { 'unmounted' }
+        Mock Dismount-StVault { throw 'diskpart must not run' }
+
+        $out = Invoke-StVault -VaultArgs @('close') 6>&1 | Out-String
+        $out | Should -Match 'Already closed'
+        Should -Invoke Dismount-StVault -Times 0 -Exactly
     }
 }
 

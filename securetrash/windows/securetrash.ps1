@@ -208,6 +208,8 @@ Flags:
     'ru:vault_mounted'      = 'Смонтировано: {0}'
     'en:vault_already_open' = 'Already open: {0}'
     'ru:vault_already_open' = 'Уже открыт: {0}'
+    'en:vault_already_closed' = 'Already closed: {0}'
+    'ru:vault_already_closed' = 'Уже закрыт: {0}'
     'en:vault_open_noletter' = 'Container is attached but has no drive letter — nothing can reach it, so that is not open either. Detaching it and opening properly.'
     'ru:vault_open_noletter' = 'Контейнер подключён, но буквы диска у него нет — добраться до него нечем, это тоже не «открыт». Отключаю и открываю по-настоящему.'
     'en:vault_open_locked'  = 'Container is attached at {0} but LOCKED — that is not open. Detaching it and opening properly.'
@@ -1606,6 +1608,11 @@ function Invoke-StVault {
             $backend = Read-StVaultBackend -VaultPath $vaultPath
             if ($backend -eq 'veracrypt') {
                 Write-StWarn (T 'vault_vc_manual'); Stop-StCommand
+            }
+            # Detached for sure: diskpart would only fail with a raw HRESULT (live run, s65).
+            # 'unknown' still goes to diskpart - we do not call a vault closed on a guess.
+            if ((Get-StVaultState -Path $vaultPath) -eq 'unmounted') {
+                Write-StInfo (T 'vault_already_closed' $vaultPath); return
             }
             # Read the real volume BEFORE unmounting (after detach the letter disappears).
             $mount = Read-StVaultMount -VaultPath $vaultPath
