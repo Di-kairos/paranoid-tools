@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.5.17] — 2026-12-03
+
+### Fixed
+- **`vault close` на уже закрытом сейфе (Windows) говорит «Already closed» вместо ошибки diskpart.**
+  Раньше команда всё равно запускала diskpart и печатала сырой код `-2147024809` и «Could not
+  unmount (not open?)» с кодом выхода 1. Теперь точно отключённый контейнер даёт информационную
+  строку и код 0 — как «Already open» у `open`; неизвестное состояние по-прежнему идёт в diskpart
+  (живой прогон в VM, s65).
+
 ## [0.5.16] — 2026-12-02
 
 ### Fixed
@@ -620,7 +629,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.16...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.17...HEAD
+[0.5.17]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.16...securetrash-v0.5.17
 [0.5.16]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...securetrash-v0.5.16
 [0.5.15]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...securetrash-v0.5.15
 [0.5.14]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.13...securetrash-v0.5.14
