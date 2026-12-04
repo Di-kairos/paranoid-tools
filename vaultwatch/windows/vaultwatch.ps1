@@ -71,7 +71,7 @@ function Confirm-Vw {
 
 # --- i18n (mirror of bash t(), Windows adaptation) ---
 function T {
-    param([string]$Key, [string]$A)
+    param([string]$Key, [string]$A, [string]$B)
     switch ("$($script:VW_LOCALE):$Key") {
         'en:unknown_cmd'   { return "Unknown command: $A" }
         'ru:unknown_cmd'   { return "Неизвестная команда: $A" }
@@ -119,6 +119,12 @@ function T {
         'ru:ttl_forcing'   { return "TTL истёк, в $A открыты файлы — форсирую dismount, потому что сессия была запущена с --force. Файлы, открытые в этот момент, могут быть повреждены." }
         'en:ttl_detach_fail' { return "TTL: dismount $A failed — vault may still be open. Session state kept." }
         'ru:ttl_detach_fail' { return "TTL: dismount $A не удался — vault может быть открыт. Состояние сохранено." }
+        'en:status_debt' { return "no session: indexing on the vault last mounted at $A is still owed (the volume was gone at stop) - it comes back when that vault is opened again.$B" }
+        'ru:status_debt' { return "сессии нет: индексацию сейфа, смонтированного в последний раз в $A, ещё нужно вернуть (при stop тома уже не было) — она вернётся, когда этот сейф откроют снова.$B" }
+        'en:task_remove_fail' { return "could not remove the scheduled task(s) $A - they were registered with administrator rights. Without a session they do nothing; run vaultwatch stop again from an administrator console to remove them." }
+        'ru:task_remove_fail' { return "не удалось снять задачи планировщика $A — они заведены с правами администратора. Без сессии они ничего не делают; чтобы убрать их, повтори vaultwatch stop из консоли администратора." }
+        'en:debt_remove_fail' { return "indexing restored for $A, but the debt record could not be deleted - remove it by hand: $B" }
+        'ru:debt_remove_fail' { return "индексация для $A возвращена, но запись о долге удалить не удалось — убери её вручную: $B" }
         'en:restore_incomplete' { return "Session state kept for $A — restore incomplete. Re-mount vault and run vaultwatch stop." }
         'en:restore_search_fail' { return "could not bring indexing back for $A — the debt is carried into this session and will be settled when it stops." }
         'ru:restore_search_fail' { return "не удалось вернуть индексацию для $A — долг перенесён в эту сессию и будет погашен при её остановке." }
@@ -433,11 +439,32 @@ function Register-VwTtlTask {
     }
 }
 
+# Remove a task. $true when it is gone (removed, or never there), $false when it stays.
+# Both tasks run elevated, and a plain console cannot remove them ("Access is denied", live
+# run s67) - that used to be swallowed, so stop reported a clean exit with the tasks still there.
+# Only a confirmed absence counts as gone: a scheduler query that fails is not "no task".
+function Remove-VwTask {
+    param([string]$Name)
+    try { Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction Stop; return $true }
+    catch { return ($_.CategoryInfo.Category -eq 'ObjectNotFound') }
+}
+
+# Remove the TTL and guard tasks of a mount; returns the names that stay registered. The TTL
+# label is derived when the state does not name one, so a session-less stop removes it too.
+function Remove-VwSessionTasks {
+    param([string]$Mount, [string]$TtlLabel)
+    if (-not $TtlLabel) { $TtlLabel = 'vaultwatch-ttl-' + ($Mount -replace '[^a-zA-Z0-9]', '_') }
+    $left = @()
+    if (-not (Unregister-VwTtlTask -Label $TtlLabel)) { $left += $TtlLabel }
+    if (-not (Unregister-VwGuardTask -Mount $Mount)) { $left += (Get-VwGuardLabel -Mount $Mount) }
+    return $left
+}
+
 # Remove the auto-exit task (idempotent).
 function Unregister-VwTtlTask {
     param([string]$Label)
-    if (-not $Label) { return }
-    try { Unregister-ScheduledTask -TaskName $Label -Confirm:$false -ErrorAction Stop } catch { }
+    if (-not $Label) { return $true }
+    return (Remove-VwTask -Name $Label)
 }
 
 # --- unmount-guard: auto-restore of the Search exclusion when the volume vanishes bypassing `vaultwatch stop` ---
@@ -479,9 +506,8 @@ function Register-VwGuardTask {
 # Remove the guard task by mount (idempotent, race-safe: the label is derived from the mount, not from state).
 function Unregister-VwGuardTask {
     param([string]$Mount)
-    if (-not $Mount) { return }
-    $label = Get-VwGuardLabel -Mount $Mount
-    try { Unregister-ScheduledTask -TaskName $label -Confirm:$false -ErrorAction Stop } catch { }
+    if (-not $Mount) { return $true }
+    return (Remove-VwTask -Name (Get-VwGuardLabel -Mount $Mount))
 }
 
 # Is the volume busy with open files? Best-effort: Get-SmbOpenFile only catches NETWORK (SMB)
@@ -557,6 +583,28 @@ function Get-VwStateFile {
     param([string]$Mount)
     $safe = ($Mount -replace '[^a-zA-Z0-9]', '_')
     return (Join-Path $script:VW_STATE_DIR $safe)
+}
+
+# The volume behind a mount point: Win32_Volume.DeviceID (\\?\Volume{...}\). $null when it
+# cannot be read (non-Windows test run, WMI refusal): callers then fall back to the mount path.
+function Get-VwVolumeId {
+    param([string]$Mount)
+    try {
+        $name = $Mount.TrimEnd('\', '/') + '\'
+        $v = Get-CimInstance -ClassName Win32_Volume -ErrorAction Stop |
+            Where-Object { $_.Name -ieq $name } | Select-Object -First 1
+        if ($v) { return [string]$v.DeviceID }
+    } catch { }
+    return $null
+}
+
+# A restore debt left by a stop after eject, filed under the volume it belongs to, not under
+# the mount path: another vault that later gets the same letter must not settle it (clearing
+# the attribute on the wrong volume and losing the real debt), and the vault settles it under
+# whatever letter it gets next (Codex review s67).
+function Get-VwDebtFile {
+    param([string]$VolumeId)
+    return (Join-Path $script:VW_STATE_DIR ('debt_' + ($VolumeId -replace '[^a-zA-Z0-9]', '_')))
 }
 
 # Read the state file into a hashtable (key=value per line).
@@ -668,6 +716,7 @@ function Invoke-VwStart {
     # Session already exists for this mount? A repeated start would overwrite the saved
     # pre-session state with the current one (Search already excluded) → stop would not restore
     # the original (Search OFF forever). We refuse idempotently (P2-6, parity with bash).
+    $volumeId = Get-VwVolumeId -Mount $mount
     $carrySearchEnabled = $false
     $sfExisting = Get-VwStateFile -Mount $mount
     if (Test-Path -LiteralPath $sfExisting) {
@@ -695,6 +744,14 @@ function Invoke-VwStart {
             Write-VwWarn (T 'already_watching' $mount); return
         }
     }
+    # A debt of THIS volume from a session that ended after eject, under whatever letter it had.
+    $debt = if ($volumeId) { Get-VwDebtFile -VolumeId $volumeId } else { $null }
+    $debtSettled = $null
+    if ($debt -and (Test-Path -LiteralPath $debt)) {
+        if (Enable-VwSearchIndex -Path $mount) { Write-VwInfo (T 'restore_finished' $mount) }
+        else { Write-VwWarn (T 'restore_search_fail' $mount); $carrySearchEnabled = $true }
+        $debtSettled = $debt   # removed once the session below is on disk: it carries the debt on
+    }
 
     # Windows Search: remember the state, then exclude the directory.
     $searchWas = Get-VwSearchState -Path $mount
@@ -706,6 +763,9 @@ function Invoke-VwStart {
     if ($searchWas -ne 'disabled') {
         if (Disable-VwSearchIndex -Path $mount) { $searchSet = 1 } else { $searchOk = $false }
     }
+    # A carried debt means the attribute is still on the volume and still ours to clear, whether
+    # or not this start managed to set it: with search_set=0 the next stop would drop the debt.
+    if ($carrySearchEnabled) { $searchSet = 1 }
     # The crawl-scope rule, independent of the attribute: it is what keeps names out of the index.
     $scopeSet = 0
     $scope = Add-VwSearchScope -Path $mount
@@ -722,6 +782,7 @@ function Invoke-VwStart {
         "search_was=$searchWas"
         "search_set=$searchSet"
         "scope_set=$scopeSet"
+        "volume=$volumeId"
         "ttl_secs=$ttlSecs"
         "ttl_force=$([int]$ttlForce)"
     )
@@ -738,7 +799,8 @@ function Invoke-VwStart {
         $glabel = Register-VwGuardTask -Mount $mount -Self $Self
         if ($glabel) { $lines += "guard_label=$glabel" }
     }
-    Set-Content -LiteralPath $sf -Value $lines
+    Set-Content -LiteralPath $sf -Value $lines -ErrorAction Stop
+    if ($debtSettled) { Remove-Item -LiteralPath $debtSettled -Force -ErrorAction SilentlyContinue }
 
     if ($searchOk) { Write-VwInfo (T 'watching' $mount) }
     else {
@@ -759,8 +821,21 @@ function Invoke-VwStop {
     $mount = Resolve-VwMount -Raw $raw -MustExist $false
     $sf = Get-VwStateFile -Mount $mount
     if (-not (Test-Path -LiteralPath $sf)) {
-        Unregister-VwGuardTask -Mount $mount   # remove a possible orphaned guard even without a session (LOW-2)
-        Write-VwWarn (T 'no_session' $mount); return
+        # Remove tasks orphaned by an earlier stop that had no rights (LOW-2, s67).
+        $left = @(Remove-VwSessionTasks -Mount $mount)
+        if ($left.Count -gt 0) { Write-VwWarn (T 'task_remove_fail' ($left -join ', ')) }
+        # "Mount it and run vaultwatch stop": the debt waits under the volume, not this path.
+        $vid = Get-VwVolumeId -Mount $mount
+        $debt = if ($vid) { Get-VwDebtFile -VolumeId $vid } else { $null }
+        if ($debt -and (Test-Path -LiteralPath $debt)) {
+            if (-not (Enable-VwSearchIndex -Path $mount)) { Write-VwWarn (T 'restore_incomplete' $mount); Stop-VwCommand 1 }
+            Write-VwInfo (T 'restore_finished' $mount)
+            # A record left behind would let a later stop clear an exclusion the user sets meanwhile.
+            try { Remove-Item -LiteralPath $debt -Force -ErrorAction Stop }
+            catch { Write-VwWarn (T 'debt_remove_fail' $mount $debt); Stop-VwCommand 1 }
+        } else { Write-VwWarn (T 'no_session' $mount) }
+        if ($left.Count -gt 0) { Stop-VwCommand 1 }
+        return
     }
 
     $st = Read-VwState -Path $sf
@@ -769,11 +844,12 @@ function Invoke-VwStop {
     $searchSet = $st['search_set']
     $scopeSet = $st['scope_set']
     $ttlLabel = $st['ttl_label']
+    $volumeId = $st['volume']
 
-    # Remove the auto-exit timer (closed manually before the TTL, or called from _ttl_fire).
-    if ($ttlLabel) { Unregister-VwTtlTask -Label $ttlLabel }
-    # Remove the unmount-guard unconditionally by mount (race-safe: even if guard_label never made it into state).
-    Unregister-VwGuardTask -Mount $mount
+    # Remove the auto-exit timer and the unmount-guard (by mount: race-safe even if guard_label
+    # never made it into state). What a plain console cannot remove is reported, not hidden;
+    # the session itself still ends, so a leftover task has nothing to act on.
+    $tasksLeft = @(Remove-VwSessionTasks -Mount $mount -TtlLabel $ttlLabel)
 
     # Restore EXACTLY what was changed.
     $restoreOk = $true
@@ -788,8 +864,9 @@ function Invoke-VwStop {
             # folder left behind after an eject lands here too.
         } elseif (-not (Enable-VwSearchIndex -Path $mount)) {
             # TOCTOU: the volume could vanish BETWEEN the check and Enable — recheck; gone →
-            # the same N/A branch, otherwise an honest restore failure (Codex review P0-4).
-            if (-not (Test-VwVaultGone -Mount $mount)) { $restoreOk = $false }
+            # the same N/A branch (debt kept), otherwise an honest restore failure (Codex review
+            # P0-4; s67: the gone case used to report success and delete the debt).
+            if (Test-VwVaultGone -Mount $mount) { $searchNa = $true } else { $restoreOk = $false }
         }
     }
 
@@ -813,19 +890,31 @@ function Invoke-VwStop {
     else                      { Write-Output (T 'rep_snap_none') }
     Write-Output (T 'rep_swap')
 
+    if ($tasksLeft.Count -gt 0) { Write-VwWarn (T 'task_remove_fail' ($tasksLeft -join ', ')) }
     if ($searchNa) {
         # The restore is still owed: we were the ones who set the exclusion, and it can only be
         # cleared on a mounted volume. We do NOT delete the session — otherwise the report's
         # advice is unactionable, the next start knows nothing about the debt, and the attribute
         # stays on the volume forever. We rewrite the file: the timer and the guard are already
         # removed, only the debt itself remains. Mirror of bash.
-        Set-Content -LiteralPath $sf -Encoding utf8 -Value @(
+        $debtLines = @(
             "mount=$mount"
             "started=$started"
             "search_was=enabled"
             "search_set=1"
             "pending_restore=1"
         )
+        $filed = $false
+        if ($volumeId) {
+            # Filed under the volume: frees this path for whatever is mounted here next. Only once
+            # the debt is on disk does the session go; otherwise it stays where it was.
+            try {
+                Set-Content -LiteralPath (Get-VwDebtFile -VolumeId $volumeId) -Encoding utf8 -Value ($debtLines + "volume=$volumeId") -ErrorAction Stop
+                Remove-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue
+                $filed = $true
+            } catch { }
+        }
+        if (-not $filed) { Set-Content -LiteralPath $sf -Encoding utf8 -Value $debtLines }
     }
     elseif ($restoreOk) { Remove-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue }
     else {
@@ -836,6 +925,7 @@ function Invoke-VwStop {
         Write-VwWarn (T 'restore_incomplete' $mount)
         Stop-VwCommand 1
     }
+    if ($tasksLeft.Count -gt 0) { Stop-VwCommand 1 }
 }
 
 # Internal command: fires when --ttl expires (from the Task Scheduler task).
@@ -847,6 +937,9 @@ function Invoke-VwTtlFire {
     if (-not (Test-Path -LiteralPath $sf)) { return }   # no session (closed manually) — stay quiet
 
     $st = Read-VwState -Path $sf
+    # A TTL task left over from an earlier session (a stop without rights could not remove it)
+    # must not dismount whatever vault is at this mount now (Codex review s67).
+    if ([int]$st['ttl_secs'] -le 0) { return }
     $ttlForce = ($st['ttl_force'] -eq '1')
 
     if (Test-VwMountBusy -Mount $mount) {
@@ -892,6 +985,10 @@ function Invoke-VwStatus {
             $searchWas = $st['search_was']
             $ttlSecs = [int]($st['ttl_secs'])
             $now = Get-VwNow
+            if ($st['pending_restore'] -eq '1') {
+                $vid = if ($st['volume']) { " (volume $($st['volume']))" } else { '' }
+                Write-VwInfo (T 'status_debt' $mount $vid); continue
+            }
             Write-VwInfo ((T 'status_session' $mount) + " (running $(Format-VwDuration ([int]($now - $started))))")
             Write-VwInfo (T 'status_search' $searchWas)
             if ($ttlSecs -gt 0) {

@@ -114,6 +114,60 @@ Describe 'start — guards a vault and records session state' {
         (Get-Content -LiteralPath $sf -Raw) | Should -Match 'search_was=enabled'
     }
 
+    It 'keeps owning the attribute when both settling the debt and setting it fail' {
+        # Codex s67: долг не погашен И атрибут не выставлен → search_set=0, и следующий stop
+        # стёр бы единственную запись о долге.
+        Mock Enable-VwSearchIndex { $false }
+        Mock Disable-VwSearchIndex { $false }
+        Mock Test-VwVaultGone { $false }
+        Mock Write-VwWarn { }
+        $resolved = (Resolve-Path $script:Mount).Path
+        $sf = Get-VwStateFile -Mount $resolved
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1')
+        Invoke-VwStart -ArgList @($resolved) -Self 'self.ps1' | Out-Null
+        $raw = Get-Content -LiteralPath $sf -Raw
+        $raw | Should -Match 'search_set=1'
+        $raw | Should -Match 'search_was=enabled'
+    }
+
+    It 'settles a debt of this volume filed under it, whatever the letter is now' {
+        Mock Get-VwVolumeId { '\\?\Volume{aaaa}\' }
+        Mock Enable-VwSearchIndex { $true }
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        $debt = Get-VwDebtFile -VolumeId '\\?\Volume{aaaa}\'
+        Set-Content -LiteralPath $debt -Value @('mount=F:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1', 'volume=\\?\Volume{aaaa}\')
+        $out = (Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1') -join "`n"
+        Should -Invoke Enable-VwSearchIndex -Times 1 -Exactly
+        $out | Should -Match 'indexing restored'
+        (Test-Path -LiteralPath $debt) | Should -BeFalse
+        (Get-Content -LiteralPath (Get-VwStateFile -Mount (Resolve-Path $script:Mount).Path) -Raw) | Should -Match 'volume=\\\\\?\\Volume\{aaaa\}'
+    }
+
+    It 'keeps the debt record when the session that carries it cannot be written' {
+        Mock Get-VwVolumeId { '\\?\Volume{aaaa}\' }
+        Mock Enable-VwSearchIndex { $true }
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        $debt = Get-VwDebtFile -VolumeId '\\?\Volume{aaaa}\'
+        Set-Content -LiteralPath $debt -Value @('mount=F:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1')
+        Mock Set-Content { Microsoft.PowerShell.Management\Set-Content @PesterBoundParameters }
+        Mock Set-Content { throw 'disk full' } -ParameterFilter { $LiteralPath -notlike '*debt_*' }
+        { Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' } | Should -Throw '*disk full*'
+        (Test-Path -LiteralPath $debt) | Should -BeTrue
+    }
+
+    It 'leaves another volume''s debt alone' {
+        # Другой сейф получил ту же букву: чужой долг не гасим и не теряем.
+        Mock Get-VwVolumeId { '\\?\Volume{bbbb}\' }
+        Mock Enable-VwSearchIndex { $true }
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        $debt = Get-VwDebtFile -VolumeId '\\?\Volume{aaaa}\'
+        Set-Content -LiteralPath $debt -Value @('mount=F:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1', 'volume=\\?\Volume{aaaa}\')
+        Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' | Out-Null
+        Should -Invoke Enable-VwSearchIndex -Times 0 -Exactly
+        (Test-Path -LiteralPath $debt) | Should -BeTrue
+    }
+
     It 'still refuses a repeat start when the session owes nothing' {
         Mock Enable-VwSearchIndex { $true }
         $resolved = (Resolve-Path $script:Mount).Path
@@ -212,8 +266,8 @@ Describe 'stop — restores and reports' {
         Mock Enable-VwSearchIndex { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
-        Mock Unregister-VwTtlTask { }
-        Mock Unregister-VwGuardTask { }
+        Mock Unregister-VwTtlTask { $true }
+        Mock Unregister-VwGuardTask { $true }
         # Таблица томов под контролем теста: «том на месте» = он в ней есть, а не «папка есть».
         Mock Get-VwMountPoints { @('C:\', ((Resolve-Path $script:Mount).Path + '\')) }
     }
@@ -334,6 +388,74 @@ Describe 'stop — restores and reports' {
         $raw | Should -Not -Match 'scope_set'
     }
 
+    It 'after eject files the debt under the volume and frees the mount path' {
+        $resolved = (Resolve-Path $script:Mount).Path
+        $sf = Get-VwStateFile -Mount $resolved
+        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'volume=\\?\Volume{aaaa}\')
+        Mock Get-VwMountPoints { @('C:\') }
+        Invoke-VwStop -ArgList @($resolved) | Out-Null
+        (Test-Path -LiteralPath $sf) | Should -BeFalse
+        $raw = Get-Content -LiteralPath (Get-VwDebtFile -VolumeId '\\?\Volume{aaaa}\') -Raw
+        $raw | Should -Match 'pending_restore=1'
+        $raw | Should -Match 'volume='
+    }
+
+    It 'keeps the debt when the volume vanishes during the restore itself' {
+        # Codex s67: TOCTOU-ветка видела eject, но отчитывалась об успехе и стирала долг.
+        $resolved = (Resolve-Path $script:Mount).Path
+        $sf = Get-VwStateFile -Mount $resolved
+        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1')
+        Mock Enable-VwSearchIndex { $false }
+        $script:gone = 0
+        Mock Test-VwVaultGone { $script:gone++; $script:gone -gt 1 }
+        $out = (Invoke-VwStop -ArgList @($resolved)) -join "`n"
+        $out | Should -Not -Match 'indexing re-enabled'
+        (Get-Content -LiteralPath $sf -Raw) | Should -Match 'pending_restore=1'
+    }
+
+    It 'a stop with no session settles this volume''s debt' {
+        $resolved = (Resolve-Path $script:Mount).Path
+        Mock Get-VwVolumeId { '\\?\Volume{aaaa}\' }
+        $debt = Get-VwDebtFile -VolumeId '\\?\Volume{aaaa}\'
+        Set-Content -LiteralPath $debt -Value @('mount=F:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1')
+        $out = (Invoke-VwStop -ArgList @($resolved)) -join "`n"
+        Should -Invoke Enable-VwSearchIndex -Times 1 -Exactly
+        $out | Should -Match 'indexing restored'
+        (Test-Path -LiteralPath $debt) | Should -BeFalse
+    }
+
+    It 'tasks it cannot remove are named and fail the stop, but the session still ends' {
+        # Задачи заведены с правами: из обычной консоли их не снять (живой прогон s67). Сессию
+        # при этом не держим: оставшийся TTL иначе мог бы сработать по чужому сейфу на той же букве.
+        Mock Unregister-VwGuardTask { $false }
+        Mock Write-VwWarn { }
+        $resolved = (Resolve-Path $script:Mount).Path
+        $sf = Get-VwStateFile -Mount $resolved
+        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'ttl_secs=0', 'ttl_force=0')
+        { Invoke-VwStop -ArgList @($resolved) } | Should -Throw -ExceptionType ([VwExit])
+        Should -Invoke Write-VwWarn -ParameterFilter { $Msg -like '*vaultwatch-guard-*administrator*' }
+        Should -Invoke Enable-VwSearchIndex -Times 1 -Exactly
+        (Test-Path -LiteralPath $sf) | Should -BeFalse
+    }
+
+    It 'a session-less stop removes orphaned tasks and fails if they stay' {
+        Mock Unregister-VwTtlTask { $false }
+        Mock Write-VwWarn { }
+        { Invoke-VwStop -ArgList @($script:Mount) } | Should -Throw -ExceptionType ([VwExit])
+        Should -Invoke Unregister-VwGuardTask -Times 1 -Exactly
+        Should -Invoke Write-VwWarn -ParameterFilter { $Msg -like '*vaultwatch-ttl-*' }
+    }
+
+    It 'a debt that cannot be filed under the volume stays in the session' {
+        $resolved = (Resolve-Path $script:Mount).Path
+        $sf = Get-VwStateFile -Mount $resolved
+        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'volume=\\?\Volume{aaaa}\')
+        Mock Get-VwMountPoints { @('C:\') }
+        Mock Get-VwDebtFile { Join-Path $script:Work 'no-such-dir\debt_x' }   # write fails for real
+        Invoke-VwStop -ArgList @($resolved) | Out-Null
+        (Get-Content -LiteralPath $sf -Raw) | Should -Match 'pending_restore=1'
+    }
+
     It 'keeps the session when the volume table cannot be read' {
         # «Не знаем, смонтирован ли» → пробуем восстановить и честно падаем, а не молча чистим.
         $resolved = (Resolve-Path $script:Mount).Path
@@ -405,6 +527,13 @@ Describe 'Search crawl scope - URL and COM declarations' {
         Add-VwSearchScope -Path 'F:\' | Should -Be 'added'
     }
 
+    It 'counts only a confirmed absence of a task as removed' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Unregister-ScheduledTask { Write-Error -Message 'none' -Category ObjectNotFound -ErrorAction Stop }
+        Remove-VwTask -Name 'x' | Should -BeTrue
+        Mock Unregister-ScheduledTask { Write-Error -Message 'Access is denied.' -Category PermissionDenied -ErrorAction Stop }
+        Remove-VwTask -Name 'x' | Should -BeFalse
+    }
+
     It 'maps an existing rule to present' -Skip:($env:OS -ne 'Windows_NT') {
         Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
         Mock Invoke-VwCsmExclude { 0 }
@@ -447,12 +576,22 @@ Describe '_ttl_fire — auto-exit' {
         Mock Enable-VwSearchIndex { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
-        Mock Unregister-VwTtlTask { }
-        Mock Unregister-VwGuardTask { }
+        Mock Unregister-VwTtlTask { $true }
+        Mock Unregister-VwGuardTask { $true }
         Mock Invoke-VwDismount    { $true }
     }
     AfterEach {
         Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'ignores a leftover TTL task when the session at this mount never asked for one' {
+        # Codex s67: задача TTL прошлой сессии, которую stop без прав не снял, не должна
+        # отсоединять другой сейф, открытый теперь на той же букве.
+        Set-Content -LiteralPath $script:Sf -Value @("mount=$($script:Mount)", 'started=1000', 'search_was=enabled', 'search_set=1', 'ttl_secs=0', 'ttl_force=0')
+        Mock Invoke-VwDismount { $true }
+        Invoke-VwTtlFire -ArgList @($script:Mount) | Out-Null
+        Should -Invoke Invoke-VwDismount -Times 0 -Exactly
+        (Test-Path -LiteralPath $script:Sf) | Should -BeTrue
     }
 
     It 'dismounts when not busy, then runs stop' {
@@ -514,8 +653,8 @@ Describe '_ttl_fire — --force больше не мёртв в задаче п�
         Mock Enable-VwSearchIndex { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
-        Mock Unregister-VwTtlTask { }
-        Mock Unregister-VwGuardTask { }
+        Mock Unregister-VwTtlTask { $true }
+        Mock Unregister-VwGuardTask { $true }
         Mock Invoke-VwDismount    { $true }
         Mock Test-VwMountBusy     { $true }
         Mock Get-VwMountPoints    { @('C:\') }
@@ -560,8 +699,8 @@ Describe 'Get-VwShadowCount — tri-state, а не успокаивающий н
         $script:VW_LOCALE = 'en'
         Set-Content -LiteralPath $script:Sf -Value @("mount=$($script:Mount)", 'started=1000', 'search_was=enabled', 'search_set=0', 'ttl_secs=0', 'ttl_force=0')
         Mock Get-VwCloudLines { @() }
-        Mock Unregister-VwTtlTask { }
-        Mock Unregister-VwGuardTask { }
+        Mock Unregister-VwTtlTask { $true }
+        Mock Unregister-VwGuardTask { $true }
     }
     AfterEach { Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue }
 
@@ -770,8 +909,8 @@ Describe 'unmount-guard _guard_fire — restore только если том и�
         Mock Enable-VwSearchIndex   { $true }
         Mock Get-VwShadowCount      { 0 }
         Mock Get-VwCloudLines       { @() }
-        Mock Unregister-VwTtlTask   { }
-        Mock Unregister-VwGuardTask { }
+        Mock Unregister-VwTtlTask   { $true }
+        Mock Unregister-VwGuardTask { $true }
     }
     AfterEach { Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue }
 
@@ -837,6 +976,23 @@ Describe 'status' {
         New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $script:VW_STATE_DIR 'm') -Value @('mount=V:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'ttl_secs=0')
         ((Invoke-VwStatus) -join "`n") | Should -Match 'V:'
+    }
+
+    It 'shows an owed restore as a debt, not as a running session' {
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $script:VW_STATE_DIR 'debt_x') -Value @('mount=F:\', 'started=1000', 'search_was=enabled', 'search_set=1', 'pending_restore=1')
+        $out = (Invoke-VwStatus) -join "`n"
+        $out | Should -Match 'still owed'
+        $out | Should -Not -Match 'session: F:'
+    }
+
+    It 'tells two debts at the same letter apart by volume' {
+        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $script:VW_STATE_DIR 'debt_a') -Value @('mount=F:\', 'started=1000', 'pending_restore=1', 'volume=VOL-A')
+        Set-Content -LiteralPath (Join-Path $script:VW_STATE_DIR 'debt_b') -Value @('mount=F:\', 'started=1000', 'pending_restore=1', 'volume=VOL-B')
+        $out = (Invoke-VwStatus) -join "`n"
+        $out | Should -Match 'VOL-A'
+        $out | Should -Match 'VOL-B'
     }
 }
 

@@ -86,7 +86,12 @@ vaultwatch stop V:\               # restore + report
   Classic mode the vault is not indexed anyway; the rule matters in Enhanced mode.
 - **TTL auto-dismount** needs an administrator console — `Lock-BitLocker` and the highest
   run level both require it, so `vaultwatch start` refuses without one rather than
-  registering a guard that could never fire. `stop` and `status` need no rights.
+  registering a guard that could never fire. `status` needs no rights. `stop` does: the TTL
+  and guard tasks were registered with them, and a plain console cannot remove them. From a
+  plain console `stop` restores what it can and ends the session, but names the tasks it could
+  not remove and exits 1. Without a session they do nothing; `vaultwatch stop` from an
+  administrator console removes them. The close hook, the TTL and the guard already run with
+  rights.
   A busy mount is not dismounted unless the session was started with `--force`; the consent
   is given there, interactively, because the timer fires inside a Task Scheduler task with
   no console to ask at.
