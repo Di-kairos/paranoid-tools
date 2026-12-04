@@ -152,7 +152,7 @@ version_var_for() {
 tool_version_for() {
   case "$1" in
     securetrash) echo "0.5.17" ;;
-    vaultwatch)  echo "0.1.20" ;;
+    vaultwatch)  echo "0.1.21" ;;
     panic)       echo "0.1.20" ;;
     ghostdraft)  echo "0.1.25" ;;
     seedsplit)   echo "0.5.11" ;;
