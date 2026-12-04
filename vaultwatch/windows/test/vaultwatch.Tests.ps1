@@ -128,19 +128,19 @@ Describe 'start — guards a vault and records session state' {
 
     It 'adds a crawl-scope exclusion rule and records it' {
         Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' | Out-Null
-        Should -Invoke Add-VwSearchScope -Times 1 -Exactly -ParameterFilter { -not $Owned }
+        Should -Invoke Add-VwSearchScope -Times 1 -Exactly
         $f = @(Get-ChildItem -LiteralPath $script:VW_STATE_DIR -File)[0]
         ($f | Get-Content -Raw) | Should -Match 'scope_set=1'
     }
 
-    It 'does not own a rule the user already had, and stays quiet about it' {
-        # Пользователь сам исключил путь: правило не наше — stop не должен его снять.
-        Mock Add-VwSearchScope { 'foreign' }
+    It 'takes a rule already in place quietly - the normal case from the second open on' {
+        # Правило остаётся после закрытия сейфа: при следующем открытии оно уже стоит.
+        Mock Add-VwSearchScope { 'present' }
         Mock Write-VwWarn { }
         Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' | Out-Null
         Should -Invoke Write-VwWarn -Times 0 -Exactly
         $f = @(Get-ChildItem -LiteralPath $script:VW_STATE_DIR -File)[0]
-        ($f | Get-Content -Raw) | Should -Match 'scope_set=0'
+        ($f | Get-Content -Raw) | Should -Match 'scope_set=1'
     }
 
     It 'stays quiet when the indexer is not running' {
@@ -167,32 +167,8 @@ Describe 'start — guards a vault and records session state' {
         Invoke-VwStart -ArgList @($script:Mount) -Self 'self.ps1' | Out-Null
         Should -Invoke Write-VwWarn -Times 1 -Exactly -ParameterFilter { $Msg -like '*Windows Search*' }
         $f = @(Get-ChildItem -LiteralPath $script:VW_STATE_DIR -File)[0]
-        ($f | Get-Content -Raw) | Should -Match 'scope_set=1'   # правило наше — stop его снимет
-    }
-
-    It 'keeps owning a carried rule even when this start cannot reach the indexer' {
-        Mock Add-VwSearchScope { 'off' }
-        Mock Enable-VwSearchIndex { $true }
-        Mock Test-VwVaultGone { $false }
-        $resolved = (Resolve-Path $script:Mount).Path
-        $sf = Get-VwStateFile -Mount $resolved
-        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
-        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'pending_restore=1')
-        Invoke-VwStart -ArgList @($resolved) -Self 'self.ps1' | Out-Null
-        (Get-Content -LiteralPath $sf -Raw) | Should -Match 'scope_set=1'
-    }
-
-    It 'owns again a scope rule the last stop could not remove' {
-        # Иначе проверка «уже исключено пользователем» приняла бы наше же правило за чужое,
-        # и его больше никто бы не снял.
-        Mock Enable-VwSearchIndex { $true }
-        Mock Test-VwVaultGone { $false }
-        $resolved = (Resolve-Path $script:Mount).Path
-        $sf = Get-VwStateFile -Mount $resolved
-        New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
-        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'pending_restore=1')
-        Invoke-VwStart -ArgList @($resolved) -Self 'self.ps1' | Out-Null
-        Should -Invoke Add-VwSearchScope -Times 1 -Exactly -ParameterFilter { $Owned }
+        # Не записываем: иначе stop пообещал бы «том вне индекса», а путь всё ещё в области.
+        ($f | Get-Content -Raw) | Should -Match 'scope_set=0'
     }
 
     It 'rejects a bad --ttl duration' {
@@ -234,7 +210,6 @@ Describe 'stop — restores and reports' {
         $script:VW_STATE_DIR = Join-Path $script:Work 'state'
         New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
         Mock Enable-VwSearchIndex { $true }
-        Mock Remove-VwSearchScope { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
         Mock Unregister-VwTtlTask { }
@@ -330,69 +305,33 @@ Describe 'stop — restores and reports' {
         $out | Should -Match 'vaultwatch stop'
     }
 
-    It 'removes the scope rule it added and says so' {
+    It 'leaves the scope rule in place on purpose and says so' {
         $resolved = (Resolve-Path $script:Mount).Path
         $sf = Get-VwStateFile -Mount $resolved
         Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'ttl_secs=0', 'ttl_force=0')
         $out = (Invoke-VwStop -ArgList @($resolved)) -join "`n"
-        Should -Invoke Remove-VwSearchScope -Times 1 -Exactly
-        $out | Should -Match 'exclusion rule .* removed'
+        $out | Should -Match 'exclusion rule .* kept on purpose'
         (Test-Path -LiteralPath $sf) | Should -BeFalse
     }
 
-    It 'does not touch a scope rule it never added' {
+    It 'says nothing about a scope rule the session never had' {
         $resolved = (Resolve-Path $script:Mount).Path
         $sf = Get-VwStateFile -Mount $resolved
         Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=0', 'ttl_secs=0', 'ttl_force=0')
-        Invoke-VwStop -ArgList @($resolved) | Out-Null
-        Should -Invoke Remove-VwSearchScope -Times 0 -Exactly
+        $out = (Invoke-VwStop -ArgList @($resolved)) -join "`n"
+        $out | Should -Not -Match 'Search scope'
     }
 
-    It 'removes the scope rule even after eject - it lives in the indexer, not on the volume' {
+    It 'after eject the rule is no debt: only the attribute stays owed' {
+        # Снять правило с ушедшего тома индексатор не даёт (ERROR_INVALID_DRIVE) — и не нужно.
         $resolved = (Resolve-Path $script:Mount).Path
         $sf = Get-VwStateFile -Mount $resolved
         Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'ttl_secs=0', 'ttl_force=0')
         Mock Get-VwMountPoints { @('C:\') }
         Invoke-VwStop -ArgList @($resolved) | Out-Null
-        Should -Invoke Remove-VwSearchScope -Times 1 -Exactly
-        $raw = Get-Content -LiteralPath $sf -Raw
-        $raw | Should -Match 'pending_restore=1'   # долг атрибута остаётся...
-        $raw | Should -Match 'scope_set=0'         # ...а долга правила уже нет
-    }
-
-    It 'a scope rule that cannot be removed keeps the session and fails loudly' {
-        Mock Remove-VwSearchScope { $false }
-        Mock Write-VwWarn { }
-        $resolved = (Resolve-Path $script:Mount).Path
-        $sf = Get-VwStateFile -Mount $resolved
-        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'ttl_secs=0', 'ttl_force=0')
-        { Invoke-VwStop -ArgList @($resolved) } | Should -Throw -ExceptionType ([VwExit])
-        Should -Invoke Write-VwWarn -ParameterFilter { $Msg -like '*administrator*' }
-        (Get-Content -LiteralPath $sf -Raw) | Should -Match 'scope_set=1'
-    }
-
-    It 'a failed attribute restore after the rule was removed no longer owns the rule' {
-        Mock Enable-VwSearchIndex { $false }
-        $resolved = (Resolve-Path $script:Mount).Path
-        $sf = Get-VwStateFile -Mount $resolved
-        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'ttl_secs=0', 'ttl_force=0')
-        { Invoke-VwStop -ArgList @($resolved) 6>$null } | Should -Throw -ExceptionType ([VwExit])
-        $raw = Get-Content -LiteralPath $sf -Raw
-        $raw | Should -Match 'scope_set=0'
-        $raw | Should -Match 'search_set=1'
-    }
-
-    It 'after eject, a scope rule that cannot be removed stays owed in the pending session' {
-        Mock Remove-VwSearchScope { $false }
-        Mock Write-VwWarn { }
-        Mock Get-VwMountPoints { @('C:\') }
-        $resolved = (Resolve-Path $script:Mount).Path
-        $sf = Get-VwStateFile -Mount $resolved
-        Set-Content -LiteralPath $sf -Value @("mount=$resolved", 'started=1000', 'search_was=enabled', 'search_set=1', 'scope_set=1', 'ttl_secs=0', 'ttl_force=0')
-        { Invoke-VwStop -ArgList @($resolved) } | Should -Throw -ExceptionType ([VwExit])
         $raw = Get-Content -LiteralPath $sf -Raw
         $raw | Should -Match 'pending_restore=1'
-        $raw | Should -Match 'scope_set=1'
+        $raw | Should -Not -Match 'scope_set'
     }
 
     It 'keeps the session when the volume table cannot be read' {
@@ -422,6 +361,54 @@ Describe 'Search crawl scope - URL and COM declarations' {
     It 'reports off, not failed, when the indexer service is not running' -Skip:($env:OS -ne 'Windows_NT') {
         Mock Get-Service { [pscustomobject]@{ Status = 'Stopped' } }
         Add-VwSearchScope -Path 'E:\' | Should -Be 'off'
+    }
+
+    It 'restarts WSearch once when the indexer does not know the vault letter yet' -Skip:($env:OS -ne 'Windows_NT') {
+        # Живой прогон s67: сейф получает букву после unlock — индексатор её не знает до рестарта.
+        Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
+        Mock Restart-VwSearchService { }
+        Mock Start-Sleep { }
+        $script:csmCalls = 0
+        Mock Invoke-VwCsmExclude {
+            $script:csmCalls++
+            # Как в бою: вызов статического метода из PowerShell оборачивает COMException.
+            if ($script:csmCalls -lt 3) {
+                throw [Management.Automation.MethodInvocationException]::new('wrapped',
+                    [Runtime.InteropServices.COMException]::new('no drive', -2147024881))
+            }
+            1
+        }
+        Add-VwSearchScope -Path 'F:\' | Should -Be 'added'
+        Should -Invoke Restart-VwSearchService -Times 1 -Exactly
+    }
+
+    It 'gives up, bounded, when the letter never becomes known' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
+        Mock Restart-VwSearchService { }
+        Mock Start-Sleep { }
+        Mock Invoke-VwCsmExclude { throw [Runtime.InteropServices.COMException]::new('no drive', -2147024881) }
+        Add-VwSearchScope -Path 'F:\' | Should -Be 'failed'
+        Should -Invoke Restart-VwSearchService -Times 1 -Exactly
+    }
+
+    It 'does not restart WSearch for any other COM error' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
+        Mock Restart-VwSearchService { }
+        Mock Invoke-VwCsmExclude { throw [Runtime.InteropServices.COMException]::new('denied', -2147024891) }
+        Add-VwSearchScope -Path 'F:\' | Should -Be 'failed'
+        Should -Invoke Restart-VwSearchService -Times 0 -Exactly
+    }
+
+    It 'does not take a starting service for a stopped one' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Get-Service { [pscustomobject]@{ Status = 'StartPending' } }
+        Mock Invoke-VwCsmExclude { 1 }
+        Add-VwSearchScope -Path 'F:\' | Should -Be 'added'
+    }
+
+    It 'maps an existing rule to present' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
+        Mock Invoke-VwCsmExclude { 0 }
+        Add-VwSearchScope -Path 'F:\' | Should -Be 'present'
     }
 }
 
@@ -458,7 +445,6 @@ Describe '_ttl_fire — auto-exit' {
         New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
         $script:Sf = Get-VwStateFile -Mount (Resolve-Path $script:Mount).Path
         Mock Enable-VwSearchIndex { $true }
-        Mock Remove-VwSearchScope { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
         Mock Unregister-VwTtlTask { }
@@ -526,7 +512,6 @@ Describe '_ttl_fire — --force больше не мёртв в задаче п�
         $script:Sf = Get-VwStateFile -Mount (Resolve-Path $script:Mount).Path
         $script:VW_LOCALE = 'en'
         Mock Enable-VwSearchIndex { $true }
-        Mock Remove-VwSearchScope { $true }
         Mock Get-VwShadowCount    { 0 }
         Mock Get-VwCloudLines     { @() }
         Mock Unregister-VwTtlTask { }
@@ -783,7 +768,6 @@ Describe 'unmount-guard _guard_fire — restore только если том и�
         New-Item -ItemType Directory -Path $script:VW_STATE_DIR -Force | Out-Null
         $script:Sf = Get-VwStateFile -Mount (Resolve-VwMount -Raw $script:Mount -MustExist $false)
         Mock Enable-VwSearchIndex   { $true }
-        Mock Remove-VwSearchScope { $true }
         Mock Get-VwShadowCount      { 0 }
         Mock Get-VwCloudLines       { @() }
         Mock Unregister-VwTtlTask   { }

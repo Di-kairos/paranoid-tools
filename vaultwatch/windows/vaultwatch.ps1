@@ -133,12 +133,8 @@ function T {
         'ru:rep_search_keep' { return '  Windows Search:  было исключено до сессии — оставлено как есть' }
         'en:rep_search_na' { return '  Windows Search:  NOT re-enabled yet — the volume is not mounted. NotContentIndexed lives on the volume itself, so the session is kept: open the vault again (or mount it and run "vaultwatch stop") and indexing comes back.' }
         'ru:rep_search_na' { return '  Windows Search:  ПОКА не включена обратно — том не смонтирован. NotContentIndexed живёт на самом томе, поэтому сессия сохранена: открой сейф снова (или смонтируй том и выполни "vaultwatch stop") — индексация вернётся.' }
-        'en:rep_scope_off' { return "  Search scope:    exclusion rule for $A removed" }
-        'ru:rep_scope_off' { return "  Search scope:    правило исключения для $A снято" }
-        'en:rep_scope_kept' { return "  Search scope:    exclusion rule for $A NOT removed - see the warning" }
-        'ru:rep_scope_kept' { return "  Search scope:    правило исключения для $A НЕ снято — см. предупреждение" }
-        'en:scope_restore_fail' { return "could not remove the Windows Search exclusion rule for $A (it needs an administrator console). Session state kept: run vaultwatch stop $A as administrator." }
-        'ru:scope_restore_fail' { return "не удалось снять правило исключения Windows Search для $A (нужна консоль администратора). Состояние сохранено: запусти vaultwatch stop $A от имени администратора." }
+        'en:rep_scope_kept' { return "  Search scope:    exclusion rule for $A kept on purpose - this vault volume stays out of the index (the rule follows the volume, not the letter)" }
+        'ru:rep_scope_kept' { return "  Search scope:    правило исключения для $A оставлено намеренно — этот том сейфа не попадёт в индекс (правило привязано к тому, а не к букве)" }
         'en:rep_cloud_none' { return '  cloud daemons:   none active' }
         'ru:rep_cloud_none' { return '  cloud daemons:   активных нет' }
         'en:rep_snap_none' { return '  VSS shadows:     none observed (vssadmin list shadows)' }
@@ -242,14 +238,18 @@ function Enable-VwSearchIndex {
 }
 
 # Crawl-scope exclusion rule: the real fix, where NotContentIndexed is only a content hint.
-# A user scope rule keeps the whole volume (names too) out of the index in Enhanced mode, and it
-# lives in the indexer's config, not on the volume - so stop can remove it after the volume is
-# gone. Exclusion URLs must end in '\*' (MS Learn, "Managing Scope Rules").
+# A user scope rule keeps the whole volume (names too) out of the index in Enhanced mode.
+# Exclusion URLs must end in '\*' (MS Learn, "Managing Scope Rules"). The indexer stores the rule
+# against the volume (file:///F:\[<volume id>]\), not the letter, and once the volume is gone
+# the rule can no longer be removed (ERROR_INVALID_DRIVE, live run s67). securetrash always
+# unmounts before its post-close hook, so the rule is left in place on purpose: the vault volume
+# stays out of the index for good, and another volume that later gets the same letter is not
+# affected (checked live, s67).
 function Get-VwScopeUrl { param([string]$Path) return 'file:///' + $Path.TrimEnd('\', '/') + '\*' }
 
 # Windows Search Crawl Scope Manager via COM, no Microsoft.Search.Interop.dll. Vtable order is
 # from SearchAPI.h (Windows SDK 10.0.16299): placeholders keep the slots, never call them.
-# Changing scope rules needs an administrator process (MS sample csmcmd.cpp).
+# Adding a rule works without elevation (live run s67); restarting WSearch (below) does not.
 function Initialize-VwCsm {
     if ('VwSearch.Csm' -as [type]) { return }
     Add-Type -TypeDefinition @'
@@ -274,8 +274,7 @@ namespace VwSearch {
         void _s3(); void _s4(); void _s5(); void _s6(); void _s7();
         void AddUserScopeRule([MarshalAs(UnmanagedType.LPWStr)] string url, [MarshalAs(UnmanagedType.Bool)] bool include,
                               [MarshalAs(UnmanagedType.Bool)] bool overrideChildren, uint followFlags);
-        void RemoveScopeRule([MarshalAs(UnmanagedType.LPWStr)] string rule);
-        void _s10(); void _s11(); void _s12(); void _s13();
+        void _s9(); void _s10(); void _s11(); void _s12(); void _s13();
         void IncludedInCrawlScopeEx([MarshalAs(UnmanagedType.LPWStr)] string url,
                                     [MarshalAs(UnmanagedType.Bool)] out bool included, out int reason);
         void _s15();
@@ -287,59 +286,68 @@ namespace VwSearch {
             Type t = Type.GetTypeFromCLSID(new Guid("7D096C5F-AC08-4F1F-BEB7-5C22C517CE39"));
             return ((ISearchManager)Activator.CreateInstance(t)).GetCatalog("SystemIndex").GetCrawlScopeManager();
         }
-        // 0 = a user rule already excludes the path (not ours to own); 1 = added, path excluded;
-        // 2 = added, yet the path is still in scope (a Group Policy include wins over user rules).
-        // overrideChildren=false: true would wipe the user's own rules under the path.
-        public static int Exclude(string dirUrl, string rule, bool owned) {
+        // 0 = a user rule already excludes the path (ours from an earlier session, or the user's);
+        // 1 = added, path excluded; 2 = added, yet the path is still in scope (a Group Policy
+        // include wins over user rules). overrideChildren=false: true would wipe the user's own
+        // rules under the path.
+        public static int Exclude(string dirUrl, string rule) {
             ISearchCrawlScopeManager m = Open();
             bool included; int reason;
-            if (!owned) {
-                m.IncludedInCrawlScopeEx(dirUrl, out included, out reason);
-                if (!included && reason == CLUSIONREASON_USER) return 0;
-            }
+            m.IncludedInCrawlScopeEx(dirUrl, out included, out reason);
+            if (!included && reason == CLUSIONREASON_USER) return 0;
             m.AddUserScopeRule(rule, false, false, 0);
             m.SaveAll();
             m.IncludedInCrawlScopeEx(dirUrl, out included, out reason);
             return included ? 2 : 1;
-        }
-        public static void Remove(string rule) {
-            ISearchCrawlScopeManager m = Open();
-            m.RemoveScopeRule(rule);
-            m.SaveAll();
         }
     }
 }
 '@
 }
 
-# Add the exclusion rule. 'added' | 'partial' (added, but something still keeps the path in
-# scope) | 'foreign' (the user already excludes it - left alone) |
-# 'off' (the indexer is not running: nothing indexes) | 'failed'. -Owned: a rule left over
-# from our own earlier session, so the "already excluded" check would misread it as foreign.
-function Add-VwSearchScope {
-    param([string]$Path, [switch]$Owned)
-    try {
-        if ((Get-Service -Name WSearch -ErrorAction Stop).Status -ne 'Running') { return 'off' }
-    } catch { return 'off' }
-    try {
-        Initialize-VwCsm
-        $dir = 'file:///' + $Path.TrimEnd('\', '/') + '\'
-        switch ([VwSearch.Csm]::Exclude($dir, (Get-VwScopeUrl $Path), [bool]$Owned)) {
-            1 { return 'added' }
-            2 { return 'partial' }
-            default { return 'foreign' }
-        }
-    } catch { return 'failed' }
+# One COM call, kept apart so tests can stand in for the indexer.
+function Invoke-VwCsmExclude {
+    param([string]$Path)
+    Initialize-VwCsm
+    return [VwSearch.Csm]::Exclude(('file:///' + $Path.TrimEnd('\', '/') + '\'), (Get-VwScopeUrl $Path))
 }
 
-# Remove the exclusion rule we added. $true on success (a rule already gone is S_FALSE = success).
-function Remove-VwSearchScope {
+function Restart-VwSearchService { Restart-Service -Name WSearch -Force -ErrorAction Stop }
+
+# Make sure the exclusion rule is in place. 'added' | 'present' (a rule already excludes the
+# path: ours from an earlier session of this vault, or the user's) | 'partial' (added, but
+# something still keeps the path in scope) | 'off' (the indexer is not running: nothing
+# indexes) | 'failed'.
+# The indexer maps a letter to a volume only when the volume arrives. securetrash attaches the
+# vault locked and without a letter and assigns one after unlock, so until WSearch restarts the
+# indexer answers ERROR_INVALID_DRIVE for the vault on every open (live run s67; waiting did not
+# help). One restart, then short retries while it settles.
+function Add-VwSearchScope {
     param([string]$Path)
+    # Only a stopped service is 'off'. StartPending is another vault's start restarting it right
+    # now: the COM calls below fail or retry, and a failure is reported, not hidden as 'off'.
     try {
-        Initialize-VwCsm
-        [VwSearch.Csm]::Remove((Get-VwScopeUrl $Path))
-        return $true
-    } catch { return $false }
+        if ((Get-Service -Name WSearch -ErrorAction Stop).Status -eq 'Stopped') { return 'off' }
+    } catch { return 'off' }
+    $restarted = $false
+    for ($i = 0; $i -lt 10; $i++) {
+        try {
+            switch (Invoke-VwCsmExclude -Path $Path) {
+                1 { return 'added' }
+                2 { return 'partial' }
+                default { return 'present' }
+            }
+        } catch {
+            $e = $_.Exception
+            while ($e.InnerException) { $e = $e.InnerException }
+            if ($e.HResult -ne -2147024881) { return 'failed' }   # 0x8007000F ERROR_INVALID_DRIVE
+            if (-not $restarted) {
+                try { Restart-VwSearchService } catch { return 'failed' }
+                $restarted = $true
+            } else { Start-Sleep -Seconds 1 }
+        }
+    }
+    return 'failed'
 }
 
 # Existing VSS shadow copies (honest analog of tmutil listlocalsnapshots): a count, or the
@@ -661,7 +669,6 @@ function Invoke-VwStart {
     # pre-session state with the current one (Search already excluded) → stop would not restore
     # the original (Search OFF forever). We refuse idempotently (P2-6, parity with bash).
     $carrySearchEnabled = $false
-    $carryScope = $false
     $sfExisting = Get-VwStateFile -Mount $mount
     if (Test-Path -LiteralPath $sfExisting) {
         # Session with an unfinished restore: the previous stop could not bring indexing back
@@ -673,8 +680,6 @@ function Invoke-VwStart {
         # block watching. Mirror of bash.
         $stPending = Read-VwState -Path $sfExisting
         if ($stPending['pending_restore'] -eq '1' -and -not (Test-VwVaultGone -Mount $mount)) {
-            # A scope rule the last stop could not remove is still ours: own it again.
-            $carryScope = ($stPending['scope_set'] -eq '1')
             if (Enable-VwSearchIndex -Path $mount) {
                 Write-VwInfo (T 'restore_finished' $mount)
             } else {
@@ -703,9 +708,9 @@ function Invoke-VwStart {
     }
     # The crawl-scope rule, independent of the attribute: it is what keeps names out of the index.
     $scopeSet = 0
-    $scope = Add-VwSearchScope -Path $mount -Owned:$carryScope
-    # A carried rule stays ours until a stop confirms it is gone, whatever this start managed.
-    if ($scope -eq 'added' -or $scope -eq 'partial' -or $carryScope) { $scopeSet = 1 }
+    $scope = Add-VwSearchScope -Path $mount
+    # 'partial' is not recorded: stop would then claim the vault stays out of the index.
+    if ($scope -eq 'added' -or $scope -eq 'present') { $scopeSet = 1 }
     if ($scope -eq 'failed' -or $scope -eq 'partial') { $searchOk = $false }
 
     # Session state.
@@ -787,9 +792,6 @@ function Invoke-VwStop {
             if (-not (Test-VwVaultGone -Mount $mount)) { $restoreOk = $false }
         }
     }
-    # The scope rule lives in the indexer, not on the volume: removable even after eject.
-    $scopeOk = $true
-    if ($scopeSet -eq '1') { $scopeOk = Remove-VwSearchScope -Path $mount }
 
     # --- session report ---
     $dur = [int]((Get-VwNow) - $started)
@@ -800,9 +802,7 @@ function Invoke-VwStop {
     if ($searchSet -ne '1') { Write-Output (T 'rep_search_keep') }
     elseif ($searchNa) { Write-Output (T 'rep_search_na') }
     else { Write-Output (T 'rep_search_on' $mount) }
-    if ($scopeSet -eq '1') {
-        if ($scopeOk) { Write-Output (T 'rep_scope_off' $mount) } else { Write-Output (T 'rep_scope_kept' $mount) }
-    }
+    if ($scopeSet -eq '1') { Write-Output (T 'rep_scope_kept' $mount) }
     $cloud = @(Get-VwCloudLines -Mount $mount)
     if ($cloud.Count -gt 0) {
         foreach ($c in $cloud) { Write-Output "  cloud daemons:   $($c.Text)" }
@@ -824,16 +824,8 @@ function Invoke-VwStop {
             "started=$started"
             "search_was=enabled"
             "search_set=1"
-            "scope_set=$(if ($scopeOk) { 0 } else { 1 })"
             "pending_restore=1"
         )
-        if (-not $scopeOk) { Write-VwWarn (T 'scope_restore_fail' $mount); Stop-VwCommand 1 }
-    }
-    elseif (-not $scopeOk) {
-        # The rule outlives the session otherwise: that vault path stays out of the index for good.
-        Write-VwWarn (T 'scope_restore_fail' $mount)
-        if (-not $restoreOk) { Write-VwWarn (T 'restore_incomplete' $mount) }
-        Stop-VwCommand 1
     }
     elseif ($restoreOk) { Remove-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue }
     else {
@@ -841,10 +833,6 @@ function Invoke-VwStop {
         # not a success. Otherwise the securetrash post-close hook and the scheduler would
         # consider the session closed, while the volume's indexing is still off and the
         # state file is alive (mirror of bash).
-        # The rule is already gone: a repeat stop must not remove one the user adds meanwhile.
-        if ($scopeSet -eq '1') {
-            Set-Content -LiteralPath $sf -Value ((Get-Content -LiteralPath $sf) -replace '^scope_set=1$', 'scope_set=0')
-        }
         Write-VwWarn (T 'restore_incomplete' $mount)
         Stop-VwCommand 1
     }
