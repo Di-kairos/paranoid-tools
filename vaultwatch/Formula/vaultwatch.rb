@@ -1,8 +1,8 @@
 class Vaultwatch < Formula
   desc "Guard an open securetrash vault on macOS (Spotlight/Time Machine/cloud)"
   homepage "https://github.com/Di-kairos/paranoid-tools"
-  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/vaultwatch-v0.1.21.tar.gz"
-  sha256 "1d1f0c651fd19f101f874098d9afb10492fa4e7d9321e1e6fbb0c782b6339d42"
+  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/vaultwatch-v0.1.22.tar.gz"
+  sha256 "0ee7c9998a2138748e788a0487f90cdfbe359ea722b46712adc64a9ecc3a7f24"
   license "MIT"
 
   def install
