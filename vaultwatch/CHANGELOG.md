@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.1.22] — 2026-12-05
+
 ### Fixed
 - **Windows: долг восстановления индексации привязан к тому, а не к букве.** Если `stop` застал
   сейф уже извлечённым, долг лежал под путём монтирования: другой сейф с той же буквой мог его
@@ -393,7 +395,8 @@
 - Real-device smoke на macOS: start/stop/`--ttl` на живом sparsebundle, launchd
   bootstrap/bootout-цикл, plist валиден (`plutil -lint`).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.21...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.22...HEAD
+[0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.21...vaultwatch-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.20...vaultwatch-v0.1.21
 [0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.19...vaultwatch-v0.1.20
 [0.1.19]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.18...vaultwatch-v0.1.19
