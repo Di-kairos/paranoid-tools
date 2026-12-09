@@ -79,6 +79,14 @@ final class ReadingTests: XCTestCase {
         XCTAssertNil(readSmallRegularFile(p, limit: 4096))
     }
 
+    func testCaptureDoesNotHangOnAnInheritedStdout() {
+        // The child exits at once, its background grandchild keeps stdout open for 30 s.
+        let t = Date()
+        XCTAssertEqual(capture("/bin/sh", ["-c", "echo hi; sleep 30 &"], timeout: 1), "")
+        XCTAssertLessThan(Date().timeIntervalSince(t), 5)
+        XCTAssertEqual(capture("/bin/echo", ["ok"]), "ok\n")
+    }
+
     func testStateDirOneRule() {
         XCTAssertEqual(effectiveStateDir(env: ["VW_STATE_DIR": ""], home: "/Users/x"), "/Users/x/.vaultwatch/sessions")
         XCTAssertEqual(effectiveStateDir(env: ["VW_STATE_DIR": "/s"], home: "/Users/x"), "/s")

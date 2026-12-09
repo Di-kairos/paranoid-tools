@@ -275,24 +275,28 @@ func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) 
     }
     // Not cancelled on return: a child that closed stdout and then hung is still killed (the item checks isRunning).
     DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
-    // The read runs aside and is waited for with a deadline: a grandchild holding stdout open must not
-    // hang the poll. On timeout the reader thread is abandoned (ponytail: one leaked thread per hang).
-    let box = CaptureBox()
-    let done = DispatchSemaphore(value: 0)
+    // Read on this thread with poll() and one deadline: a grandchild holding stdout open cannot hang the poll,
+    // and no reader thread or descriptor is left behind. Over the cap = unknown output, not a truncated one.
     let handle = out.fileHandleForReading
-    DispatchQueue.global().async {
-        var data = Data()
-        while data.count < 65_536, let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty { data.append(chunk) }
-        box.set(data)
-        done.signal()
+    defer { try? handle.close() }
+    let fd = handle.fileDescriptor
+    _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+    let deadline = Date().addingTimeInterval(timeout + 1)
+    var data = Data()
+    var chunk = [UInt8](repeating: 0, count: 4096)
+    while true {
+        let left = Int32(max(0, deadline.timeIntervalSinceNow * 1000))
+        guard left > 0 else { return "" }
+        var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        let r = poll(&pfd, 1, left)
+        if r < 0 { if errno == EINTR { continue }; return "" }
+        if r == 0 { return "" }
+        let n = chunk.withUnsafeMutableBytes { read(fd, $0.baseAddress!, 4096) }
+        if n == 0 { break }
+        if n < 0 { if errno == EAGAIN || errno == EINTR { continue }; return "" }
+        data.append(contentsOf: chunk[..<n])
+        if data.count > 65_536 { return "" }
     }
-    guard done.wait(timeout: .now() + timeout + 2) == .success else { return "" }
-    return String(data: box.get(), encoding: .utf8) ?? ""
+    return String(data: data, encoding: .utf8) ?? ""
 }
 
-private final class CaptureBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var data = Data()
-    func set(_ d: Data) { lock.withLock { data = d } }
-    func get() -> Data { lock.withLock { data } }
-}
