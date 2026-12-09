@@ -2,9 +2,9 @@
   "_comment": [
     "One truth table for 'is the vault open?', shared by every adapter that answers it.",
     "The rules live here because they are duplicated by construction: bash decides in",
-    "securetrash/lib/common.sh (_volume_mounted), the macOS menu-bar app in Swift",
-    "(vaultVerdict) and the Windows tray in PowerShell (Get-PtVaultState). Nothing forces",
-    "three separate implementations to agree, and the one time they drifted the GUI showed a",
+    "securetrash/lib/common.sh (_volume_mounted), the macOS menu-bar app and the window app in",
+    "Swift (vaultVerdict, one copy each) and the Windows tray in PowerShell (Get-PtVaultState).",
+    "Nothing forces separate implementations to agree, and the one time they drifted the GUI showed a",
     "green OPEN over a closed vault (AUDIT_2026-08-03 P2-10). Audit 2026-09-07 §16.3 asks for",
     "the same scenarios checked in every adapter rather than for a rewrite of working GUIs.",
     "",
@@ -72,6 +72,18 @@
     "swift": {
       "implementation": "gui/macos/ParanoidBar.swift:vaultVerdict",
       "suite": "gui/macos/ParanoidBar.swift (--selftest)",
+      "covers": [
+        "R1-mounted",
+        "R2-path-exists-not-mounted",
+        "R3-table-unreadable",
+        "R4-no-container",
+        "R5-attached-not-usable",
+        "R6-unknown-is-not-an-alarm"
+      ]
+    },
+    "swift-window": {
+      "implementation": "gui/macos-app/ParanoidTools/VaultState.swift:vaultVerdict",
+      "suite": "gui/macos-app/ParanoidToolsTests/VaultStateTests.swift",
       "covers": [
         "R1-mounted",
         "R2-path-exists-not-mounted",

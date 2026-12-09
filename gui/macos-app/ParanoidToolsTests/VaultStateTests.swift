@@ -6,31 +6,31 @@ final class VaultStateTests: XCTestCase {
     let mp = "/Volumes/SecretVault"
 
     func testR1Mounted() {
-        XCTAssertEqual(vaultVerdict(mountedVolumes: [mp, "/"], mountPoint: mp), .open)
+        XCTAssertEqual(vaultVerdict(mountedVolumes: [mp, "/"], mountPoint: mp), .open, "R1-mounted")
         XCTAssertEqual(vaultVerdict(mountedVolumes: [mp + "/"], mountPoint: mp), .open, "trailing slash is the same volume")
         XCTAssertEqual(vaultVerdict(mountedVolumes: [mp], mountPoint: mp + "/"), .open, "and the other way round")
     }
 
     func testR2PathExistsNotMounted() {
-        XCTAssertEqual(vaultVerdict(mountedVolumes: ["/"], mountPoint: mp), .closed)
+        XCTAssertEqual(vaultVerdict(mountedVolumes: ["/"], mountPoint: mp), .closed, "R2-path-exists-not-mounted")
     }
 
     func testR3TableUnreadable() {
-        XCTAssertEqual(vaultVerdict(mountedVolumes: nil, mountPoint: mp), .unknown)
+        XCTAssertEqual(vaultVerdict(mountedVolumes: nil, mountPoint: mp), .unknown, "R3-table-unreadable")
         XCTAssertEqual(vaultVerdict(mountedVolumes: [], mountPoint: mp), .unknown, "empty output is unreadable, not closed")
     }
 
     func testR4NoContainer() {
-        XCTAssertEqual(vaultLabelState(verdict: .closed, containerExists: false), VaultVerdict.none)
+        XCTAssertEqual(vaultLabelState(verdict: .closed, containerExists: false), VaultVerdict.none, "R4-no-container")
         XCTAssertEqual(vaultLabelState(verdict: .closed, containerExists: true), .closed)
     }
 
     func testR5AttachedNotUsable() {
-        XCTAssertNotEqual(vaultVerdict(mountedVolumes: ["/Volumes/Other"], mountPoint: mp), .open)
+        XCTAssertNotEqual(vaultVerdict(mountedVolumes: ["/Volumes/Other"], mountPoint: mp), .open, "R5-attached-not-usable")
     }
 
     func testR6UnknownIsNotAnAlarm() {
-        XCTAssertEqual(vaultLabelState(verdict: .unknown, containerExists: true), .unknown)
+        XCTAssertEqual(vaultLabelState(verdict: .unknown, containerExists: true), .unknown, "R6-unknown-is-not-an-alarm")
         XCTAssertEqual(vaultLabelState(verdict: .unknown, containerExists: false), .unknown, "unknown never becomes 'none'")
     }
 
