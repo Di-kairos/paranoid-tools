@@ -23,7 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .overview: "What is protected right now"
         case .vault: "An encrypted disk image for files that must not leak"
         case .guardian: "Close the vault on its own after a set time"
-        case .draft: "Write a secret where nothing keeps a copy"
+        case .draft: "A note that is shredded when you close it"
         case .shares: "Split a secret so no single place holds all of it"
         case .panic: "Hide everything and lock the screen in one move"
         case .verify: "Signed releases you can check yourself"
@@ -76,6 +76,7 @@ struct RootView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.bgBase)
+            .safeAreaInset(edge: .bottom) { ActionErrorBar() }
         }
         .tint(Theme.accent)
     }
@@ -102,5 +103,22 @@ struct RootView: View {
         .keyboardShortcut(KeyEquivalent(Character("\(n)")), modifiers: .command)
         .help(s.subtitle)
         .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}
+
+/// The last command that did not reach Terminal. In the window as well as a notification: notifications can be off.
+struct ActionErrorBar: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        if let e = model.actionError {
+            HStack(alignment: .top, spacing: 8) {
+                Text(verbatim: e).font(Theme.Font.body).foregroundStyle(Theme.danger).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Dismiss") { model.actionError = nil }.buttonStyle(.link)
+            }
+            .padding(12)
+            .background(Theme.bgRaised)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.strokeHairline).frame(height: 1) }
+        }
     }
 }

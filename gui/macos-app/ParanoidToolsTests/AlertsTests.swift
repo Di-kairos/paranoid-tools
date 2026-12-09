@@ -42,12 +42,6 @@ final class AlertsTests: XCTestCase {
         XCTAssertFalse(panicShouldFire(now: t0.addingTimeInterval(-1), armedAt: t0), "clock set back")
     }
 
-    func testPanicTriggerTravels() {
-        XCTAssertEqual(withPanicTrigger("panic now --hard", now: t0), "panic now --hard --trigger-ms 1800000000000")
-        XCTAssertEqual(withPanicTrigger("panic status", now: t0), "panic status")
-        XCTAssertEqual(withPanicTrigger("panic now --trigger-ms 5", now: t0), "panic now --trigger-ms 5")
-    }
-
     func testVaultLocationPriority() {
         let d = UserDefaults(suiteName: "pt-tests-\(UUID())")!
         let env = ["ST_VAULT_VOLUME": "/Volumes/Env", "ST_VAULT_PATH": "/env.sparsebundle"]
@@ -59,6 +53,10 @@ final class AlertsTests: XCTestCase {
         let l = vaultLocation(defaults: d, env: env, home: "/Users/x")
         XCTAssertEqual(l.mount, "/Volumes/Mine", "Settings beat the environment")
         XCTAssertEqual(l.container, "/Users/x/Mine.sparsebundle", "~ expanded: the CLI gets it single-quoted")
+        d.set("~alice/V", forKey: SettingsKey.vaultPath)
+        XCTAssertEqual(vaultLocation(defaults: d, env: env, home: "/Users/x").container, "~alice/V", "only ~ and ~/ expand")
+        d.set("/Volumes/Trailing ", forKey: SettingsKey.vaultVolume)
+        XCTAssertEqual(vaultLocation(defaults: d, env: env, home: "/Users/x").mount, "/Volumes/Trailing ", "spaces kept")
         d.set("   ", forKey: SettingsKey.vaultVolume)
         XCTAssertEqual(vaultLocation(defaults: d, env: env, home: "/Users/x").mount, "/Volumes/Env", "blank setting = unset")
     }

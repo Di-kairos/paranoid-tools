@@ -32,25 +32,24 @@ struct GuardView: View {
                 }
                 PageSection("Actions") {
                     ToolActions(tool: "vaultwatch") {
-                        let mount = shellQuote(s.mountPoint)
                         if s.vault != .open {
                             Text("Open the vault first — only an open vault can be guarded.").foregroundStyle(Theme.textSecondary)
                         } else if s.guardSession != nil {
-                            Button("Stop guarding") { runInTerminal("vaultwatch stop " + mount) }.buttonStyle(OutlineButtonStyle())
+                            Button("Stop guarding") { runInTerminal("vaultwatch", ["stop", s.mountPoint]) }.buttonStyle(OutlineButtonStyle())
                         } else {
                             Picker("Close after", selection: $ttl) {
                                 ForEach(ttls, id: \.0) { Text($0.1).tag($0.0) }
                             }
                             .fixedSize()
                             Button("Guard the vault") {
-                                runInTerminal("vaultwatch start " + (ttl.isEmpty ? "" : "--ttl \(ttl) ") + mount)
+                                runInTerminal("vaultwatch", ["start"] + (ttl.isEmpty ? [] : ["--ttl", ttl]) + [s.mountPoint])
                             }
                             .buttonStyle(OutlineButtonStyle())
                         }
                     }
                 }
                 PageSection("What it does") {
-                    Note("While the vault is guarded, Spotlight does not index it, Time Machine skips it, and cloud sync is checked. When the time is up, the vault is closed. Stopping restores everything and prints a report.")
+                    Note("While the vault is guarded, Spotlight does not index it, Time Machine skips it, and cloud sync is checked. When the time is up, the guard tries to close the vault; files still open in it can keep it open. Stopping restores everything and prints a report.")
                 }
             }
         }
@@ -62,10 +61,16 @@ struct GuardStateText: View {
     let snapshot: Snapshot
     let readAt: Date
     var body: some View {
-        if let g = snapshot.guardSession, snapshot.vault == .open {
+        // R6: over an unknown vault the guard is unknown too — never a calm "Off".
+        if snapshot.vault == .unknown {
+            Text("Unknown").foregroundStyle(Theme.warning)
+        } else if let g = snapshot.guardSession, snapshot.vault == .open {
             if let r = g.remaining {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    Text("Closes in \(formatDuration(max(0, r - Int(ctx.date.timeIntervalSince(readAt)))))")
+                    let left = max(0, r - Int(ctx.date.timeIntervalSince(readAt)))
+                    // vaultwatch tries to close without --force: open files can keep the vault open past its time.
+                    if left == 0 { Text("Time is up — the vault is still open").foregroundStyle(Theme.danger) }
+                    else { Text("Closes in \(formatDuration(left))") }
                 }
             } else {
                 Text("On, no time limit")
@@ -81,8 +86,8 @@ struct DraftView: View {
         Page(title: AppSection.draft.title, subtitle: AppSection.draft.subtitle) {
             PageSection("Actions") {
                 ToolActions(tool: "ghostdraft") {
-                    Button("Write a note") { runInTerminal("ghostdraft new --clipboard") }.buttonStyle(OutlineButtonStyle())
-                    Button("Look at pasted text") { runInTerminal("ghostdraft pipe") }.buttonStyle(.link)
+                    Button("Write a note") { runInTerminal("ghostdraft", ["new"]) }.buttonStyle(OutlineButtonStyle())
+                    Button("Look at pasted text") { runInTerminal("ghostdraft", ["pipe"]) }.buttonStyle(.link)
                 }
             }
             PageSection("What it does") {
@@ -100,9 +105,9 @@ struct SharesView: View {
         Page(title: AppSection.shares.title, subtitle: AppSection.shares.subtitle) {
             PageSection("Actions") {
                 ToolActions(tool: "seedsplit") {
-                    Button("Split a secret") { runInTerminal("seedsplit split") }.buttonStyle(OutlineButtonStyle())
-                    Button("Combine shares") { runInTerminal("seedsplit combine") }.buttonStyle(.link)
-                    Button("Recovery drill") { runInTerminal("seedsplit verify") }.buttonStyle(.link)
+                    Button("Split a secret") { runInTerminal("seedsplit", ["split"]) }.buttonStyle(OutlineButtonStyle())
+                    Button("Combine shares") { runInTerminal("seedsplit", ["combine"]) }.buttonStyle(.link)
+                    Button("Recovery drill") { runInTerminal("seedsplit", ["verify"]) }.buttonStyle(.link)
                         .help("Checks that your shares still rebuild the secret, without showing it")
                 }
             }
@@ -123,13 +128,13 @@ struct PanicView: View {
         Page(title: AppSection.panic.title, subtitle: AppSection.panic.subtitle) {
             PageSection("Actions") {
                 ToolActions(tool: "panic") {
-                    Button("PANIC NOW") { runInTerminal("panic now --hard") }
+                    Button("PANIC NOW") { runInTerminal("panic", ["now", "--hard"]) }
                         .buttonStyle(OutlineButtonStyle(color: Theme.danger))
-                    Button("What would happen") { runInTerminal("panic status") }.buttonStyle(.link)
+                    Button("What would happen") { runInTerminal("panic", ["status"]) }.buttonStyle(.link)
                 }
             }
             PageSection("Hotkey") {
-                LeaderRow(title: Text(verbatim: "⌃⌥⇧P ×2")) {
+                LeaderRow(title: model.hotkeyPreset == .off ? Text("Panic hotkey") : Text(verbatim: model.hotkeyPreset.symbol + " ×2")) {
                     switch model.hotkeyRegistered {
                     case true?: Text("On")
                     case false?: Text("Taken by another app").foregroundStyle(Theme.warning)
@@ -167,7 +172,7 @@ struct VerifyView: View {
                 HStack {
                     Button("Check the published releases") {
                         if let script = Bundle.main.path(forResource: "verify-releases", ofType: "sh") {
-                            runInTerminal("bash " + shellQuote(script))
+                            runInTerminal("/bin/bash", [script])
                         }
                     }
                     .buttonStyle(OutlineButtonStyle())

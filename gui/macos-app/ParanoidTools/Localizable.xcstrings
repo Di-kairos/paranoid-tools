@@ -121,16 +121,6 @@
         }
       }
     },
-    "Write a secret where nothing keeps a copy": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Записать секрет так, чтобы нигде не осталось копии"
-          }
-        }
-      }
-    },
     "Split a secret so no single place holds all of it": {
       "localizations": {
         "ru": {
@@ -651,32 +641,12 @@
         }
       }
     },
-    "Panic hotkey ⌃⌥⇧P (press twice)": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Клавиша паники ⌃⌥⇧P (нажать дважды)"
-          }
-        }
-      }
-    },
     "Press it twice within 2 seconds: the second press is the confirmation. It works from any app. Turn it off in Settings.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите дважды в пределах 2 секунд: второе нажатие и есть подтверждение. Работает из любого приложения. Отключается в настройках."
-          }
-        }
-      }
-    },
-    "Press ⌃⌥⇧P again within 2 seconds to panic": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите ⌃⌥⇧P ещё раз в течение 2 секунд — сработает паника"
           }
         }
       }
@@ -791,26 +761,6 @@
         }
       }
     },
-    "The panic hotkey ⌃⌥⇧P is taken by another app": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Клавиша паники ⌃⌥⇧P занята другим приложением"
-          }
-        }
-      }
-    },
-    "The vault closes on its own in %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сейф закроется сам через %@"
-          }
-        }
-      }
-    },
     "The vault has been open for over 30 minutes": {
       "localizations": {
         "ru": {
@@ -881,16 +831,6 @@
         }
       }
     },
-    "While the vault is guarded, Spotlight does not index it, Time Machine skips it, and cloud sync is checked. When the time is up, the vault is closed. Stopping restores everything and prints a report.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока сейф под охраной, Spotlight его не индексирует, Time Machine пропускает, а облачная синхронизация под проверкой. Когда время выходит, сейф закрывается. Снятие охраны возвращает всё как было и печатает отчёт."
-          }
-        }
-      }
-    },
     "Write a note": {
       "localizations": {
         "ru": {
@@ -957,6 +897,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "неизвестно"
+          }
+        }
+      }
+    },
+    "macOS is waiting for your approval in Login Items.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ждёт вашего разрешения в разделе «Объекты входа»."
+          }
+        }
+      }
+    },
+    "Open Login Items": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть «Объекты входа»"
+          }
+        }
+      }
+    },
+    "A note that is shredded when you close it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка, которая затирается, когда вы её закрываете"
+          }
+        }
+      }
+    },
+    "A vault path contains a line break or another control character. Fix it in Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В пути к сейфу есть перевод строки или другой управляющий символ. Исправьте его в настройках."
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть"
+          }
+        }
+      }
+    },
+    "Full audit": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полный аудит"
+          }
+        }
+      }
+    },
+    "No vault": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейфа нет"
+          }
+        }
+      }
+    },
+    "Open the launcher": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть лаунчер"
+          }
+        }
+      }
+    },
+    "Panic hotkey": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша паники"
+          }
+        }
+      }
+    },
+    "Panic hotkey (press twice)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша паники (нажать дважды)"
+          }
+        }
+      }
+    },
+    "Press the panic hotkey again within 2 seconds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите клавишу паники ещё раз в течение 2 секунд"
+          }
+        }
+      }
+    },
+    "Terminal did not accept the command. Allow Paranoid Tools to control Terminal in System Settings → Privacy & Security → Automation.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Терминал не принял команду. Разрешите Paranoid Tools управлять Терминалом: Системные настройки → Конфиденциальность и безопасность → Автоматизация."
+          }
+        }
+      }
+    },
+    "The guard will try to close the vault in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охрана попробует закрыть сейф через %@"
+          }
+        }
+      }
+    },
+    "The panic hotkey is taken by another app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша паники занята другим приложением"
+          }
+        }
+      }
+    },
+    "Time is up — the vault is still open": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время вышло — сейф всё ещё открыт"
+          }
+        }
+      }
+    },
+    "Vault state unknown": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние сейфа неизвестно"
+          }
+        }
+      }
+    },
+    "While the vault is guarded, Spotlight does not index it, Time Machine skips it, and cloud sync is checked. When the time is up, the guard tries to close the vault; files still open in it can keep it open. Stopping restores everything and prints a report.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока сейф под охраной, Spotlight его не индексирует, Time Machine пропускает, а облачная синхронизация под проверкой. Когда время выходит, охрана пробует закрыть сейф; открытые в нём файлы могут этому помешать. Снятие охраны возвращает всё как было и печатает отчёт."
           }
         }
       }

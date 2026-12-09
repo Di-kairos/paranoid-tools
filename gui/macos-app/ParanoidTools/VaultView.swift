@@ -16,15 +16,15 @@ struct VaultView: View {
                 }
                 PageSection("Actions") {
                     HStack(spacing: 12) {
-                        let (title, command) = vaultAction(s.vault)
-                        Button(title) { runInTerminal(command) }
+                        let (title, args) = vaultAction(s.vault)
+                        Button(title) { runInTerminal("securetrash", args) }
                             .buttonStyle(OutlineButtonStyle())
-                        Button("Full status") { runInTerminal("securetrash vault status") }
+                        Button("Full status") { runInTerminal("securetrash", ["vault", "status"]) }
                             .buttonStyle(.link)
                         Spacer()
                         // Deleting over an unknown state is not ours to offer — the launcher refuses it too.
                         if s.vault == .open || s.vault == .closed {
-                            Button("Delete the vault…") { runInTerminal("paranoid delete-vault") }
+                            Button("Delete the vault…") { runInTerminal("paranoid", ["delete-vault"]) }
                                 .buttonStyle(.link).foregroundStyle(Theme.danger)
                                 .disabled(s.installed["paranoid"] != true)
                         }
@@ -45,13 +45,13 @@ struct VaultView: View {
 }
 
 /// The one action that fits the vault's state (window and menu bar alike). Unknown → ask the tool instead of guessing.
-func vaultAction(_ v: VaultVerdict) -> (LocalizedStringKey, String) {
+func vaultAction(_ v: VaultVerdict) -> (LocalizedStringKey, [String]) {
     switch v {
-    case .open: ("Close the vault", "securetrash vault close")
-    case .closed: ("Open the vault", "securetrash vault open")
+    case .open: ("Close the vault", ["vault", "close"])
+    case .closed: ("Open the vault", ["vault", "open"])
     // --open: someone who presses "Create" is asking for a disk, not for a container file (s55).
-    case .none: ("Create a vault", "securetrash vault create --open")
-    case .unknown: ("Ask securetrash", "securetrash vault status")
+    case .none: ("Create a vault", ["vault", "create", "--open"])
+    case .unknown: ("Ask securetrash", ["vault", "status"])
     }
 }
 

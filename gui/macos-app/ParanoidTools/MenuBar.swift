@@ -5,12 +5,19 @@ struct MenuBarLabel: View {
     let snapshot: Snapshot?
 
     var body: some View {
-        let open = snapshot?.vault == .open
+        let v = snapshot?.vault
+        let open = v == .open
         // TTL only over a really open vault (ParanoidBar P2-10).
         let ttl = open ? snapshot?.guardSession?.remaining : nil
         HStack(spacing: 2) {
-            Image(systemName: open ? "lock.open.fill" : "lock.fill")
-                .accessibilityLabel(open ? Text("Vault open") : Text("Vault closed"))
+            // R6: unknown (and "not read yet") gets a neutral glyph — no alarm, but never the closed lock.
+            switch v {
+            case .open?: Image(systemName: "lock.open.fill").accessibilityLabel(Text("Vault open"))
+            case .closed?: Image(systemName: "lock.fill").accessibilityLabel(Text("Vault closed"))
+            case .none?: Image(systemName: "lock.slash").accessibilityLabel(Text("No vault"))
+            case .unknown?, nil: Image(systemName: "lock.trianglebadge.exclamationmark")
+                .accessibilityLabel(Text("Vault state unknown"))
+            }
             if let t = ttl { Text(verbatim: t == 0 ? "⚠" : formatDuration(t)) }
             else if open { Text(verbatim: "⚠") }
         }
@@ -20,6 +27,7 @@ struct MenuBarLabel: View {
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         if let s = model.snapshot {
@@ -29,18 +37,25 @@ struct MenuBarContent: View {
             }
             Divider()
             if s.installed["securetrash"] == true {
-                let (title, command) = vaultAction(s.vault)
-                Button(title) { runInTerminal(command) }
+                let (title, args) = vaultAction(s.vault)
+                Button(title) { runInTerminal("securetrash", args) }
             }
         }
-        Button("PANIC NOW — hide and lock") { runInTerminal("panic now --hard") }
-            .disabled(model.snapshot?.installed["panic"] != true)
+        Button("PANIC NOW — hide and lock") { runInTerminal("panic", ["now", "--hard"]) }
+            .disabled(model.snapshot?.cliPaths["panic"] == nil)
+        Button("Open the launcher") { runInTerminal("paranoid") }
+            .disabled(model.snapshot?.cliPaths["paranoid"] == nil)
         Divider()
+        // A menu bar click does not activate the app (cooperative activation, macOS 14+): activate first,
+        // or the window opens behind the frontmost app. SettingsLink is unreliable inside MenuBarExtra.
         Button("Open Paranoid Tools") {
+            NSApp.activate()
             openWindow(id: "main")
-            NSApp.activate(ignoringOtherApps: true)
         }
-        SettingsLink { Text("Settings…") }
+        Button("Settings…") {
+            NSApp.activate()
+            openSettings()
+        }
         Divider()
         Button("Quit Paranoid Tools") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

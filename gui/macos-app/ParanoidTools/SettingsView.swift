@@ -6,8 +6,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(SettingsKey.vaultVolume) private var volume = ""
     @AppStorage(SettingsKey.vaultPath) private var path = ""
-    @AppStorage(SettingsKey.panicHotkey) private var hotkey = true
-    @State private var atLogin = SMAppService.mainApp.status == .enabled
+    @AppStorage(SettingsKey.panicHotkey) private var hotkey = HotkeyPreset.ctrlOptShiftP.rawValue
+    /// .requiresApproval counts as "on": the person asked for it, macOS is waiting for their approval.
+    @State private var atLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
     @State private var loginError: String?
 
     var body: some View {
@@ -19,12 +20,23 @@ struct SettingsView: View {
                     .font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
             } header: { Text("Vault") }
             Section {
-                Toggle("Panic hotkey ⌃⌥⇧P (press twice)", isOn: $hotkey)
+                Picker("Panic hotkey (press twice)", selection: $hotkey) {
+                    Text(verbatim: "⌃⌥⇧P").tag(HotkeyPreset.ctrlOptShiftP.rawValue)
+                    Text(verbatim: "⌃⌥⇧L").tag(HotkeyPreset.ctrlOptShiftL.rawValue)
+                    Text("Off").tag(HotkeyPreset.off.rawValue)
+                }
                 if model.hotkeyRegistered == false {
                     Text("Taken by another app — is ParanoidBar still running?").foregroundStyle(Theme.warning)
                 }
                 Toggle("Open at login", isOn: $atLogin)
                 if let e = loginError { Text(verbatim: e).foregroundStyle(Theme.warning) }
+                // macOS may hold the login item until the person approves it in System Settings.
+                if atLogin && SMAppService.mainApp.status == .requiresApproval {
+                    HStack {
+                        Text("macOS is waiting for your approval in Login Items.").foregroundStyle(Theme.warning)
+                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                }
             } header: { Text("Background") }
         }
         .formStyle(.grouped)
@@ -38,7 +50,7 @@ struct SettingsView: View {
                 loginError = nil
             } catch {
                 loginError = error.localizedDescription
-                atLogin = SMAppService.mainApp.status == .enabled
+                atLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
             }
         }
     }

@@ -8,10 +8,11 @@ enum VaultVerdict: String, Sendable {
     case open, closed, none, unknown
 }
 
-/// R1-mounted / R2-path-exists-not-mounted / R3-table-unreadable. `nil` table → unknown, NEVER closed:
-/// a calm "closed" over an open vault is the worst lie this screen could tell.
+/// R1-mounted / R2-path-exists-not-mounted / R3-table-unreadable. No table, or an empty one (`/` is always
+/// mounted, so empty means the read failed) → unknown, NEVER closed: a calm "closed" over an open vault is the
+/// worst lie this screen could tell.
 func vaultVerdict(mountedVolumes: [String]?, mountPoint: String) -> VaultVerdict {
-    guard let vols = mountedVolumes else { return .unknown }
+    guard let vols = mountedVolumes, !vols.isEmpty else { return .unknown }
     return vols.contains { sameMount($0, mountPoint) } ? .open : .closed
 }
 
@@ -33,20 +34,31 @@ struct GuardSession: Equatable, Sendable {
 }
 
 /// vaultwatch session file: key=value lines (mount / started / ttl_secs), as the CLI writes them.
+/// Numbers are bounded before any arithmetic: a damaged file must not overflow and take the app (and the
+/// panic hotkey) down with it.
 func parseGuardSession(_ text: String, now: Int) -> GuardSession? {
+    let limit = Int(Int32.max)
     var mount = "", started = 0, ttl = 0
     for line in text.split(separator: "\n") {
         guard let eq = line.firstIndex(of: "=") else { continue }
         let v = String(line[line.index(after: eq)...])
         switch line[..<eq] {
         case "mount": mount = v
-        case "started": started = Int(v) ?? 0
-        case "ttl_secs": ttl = Int(v) ?? 0
+        case "started": started = Int(v) ?? -1
+        case "ttl_secs": ttl = Int(v) ?? -1
         default: break
         }
     }
-    guard !mount.isEmpty else { return nil }
+    guard !mount.isEmpty, (0...limit).contains(started), (0...limit).contains(ttl) else { return nil }
     return GuardSession(mount: mount, remaining: ttl > 0 ? max(0, started + ttl - now) : nil)
+}
+
+/// Several sessions for one vault: guarded if any is; the countdown is the NEAREST finite deadline
+/// (ParanoidBar's rule) — a no-limit session must not hide one that closes in 45 seconds.
+func mergeGuardSessions(_ sessions: [GuardSession], mountPoint: String) -> GuardSession? {
+    let mine = sessions.filter { sameMount($0.mount, mountPoint) }
+    guard !mine.isEmpty else { return nil }
+    return GuardSession(mount: mountPoint, remaining: mine.compactMap(\.remaining).min())
 }
 
 /// Same format as the vaultwatch CLI: "1h 5m 9s" / "5m 9s".
@@ -68,7 +80,18 @@ struct Snapshot: Equatable, Sendable {
     var containerPath = ""
     var fileVaultOn: Bool?
     var guardSession: GuardSession?
-    var installed: [String: Bool] = [:]
+    /// Absolute path of each CLI found. Commands run THIS file, not whatever the Terminal shell resolves
+    /// the bare name to (an alias or another copy could stand in for panic or seedsplit).
+    var cliPaths: [String: String] = [:]
+    var installed: [String: Bool] { cliPaths.mapValues { _ in true } }
+}
+
+/// Settings path → absolute path. Only `~` and `~/…` are expanded (`~alice` is left alone); the value itself is
+/// kept as typed — spaces can be part of a real name.
+func expandTilde(_ v: String, home: String) -> String {
+    if v == "~" { return home }
+    if v.hasPrefix("~/") { return home + v.dropFirst() }
+    return v
 }
 
 /// Where the vault lives: Settings → the CLIs' own environment overrides → the CLIs' defaults.
@@ -77,8 +100,8 @@ func vaultLocation(defaults: UserDefaults = .standard, env: [String: String] = P
                    home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> (mount: String, container: String) {
     func pick(_ key: String, _ envKey: String, _ fallback: String) -> String {
         // `~` is expanded here: the CLI receives the path single-quoted, where no shell would expand it.
-        if let v = defaults.string(forKey: key)?.trimmingCharacters(in: .whitespaces), !v.isEmpty {
-            return v.hasPrefix("~") ? home + v.dropFirst() : v
+        if let v = defaults.string(forKey: key), !v.trimmingCharacters(in: .whitespaces).isEmpty {
+            return expandTilde(v, home: home)
         }
         if let v = env[envKey], !v.isEmpty { return v }
         return fallback
@@ -101,24 +124,33 @@ func readSnapshot() -> Snapshot {
     var s = Snapshot()
     (s.mountPoint, s.containerPath) = vaultLocation()
 
-    let vols = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes])
+    // Hidden volumes too: `ST_VAULT_HIDDEN=1` mounts the vault -nobrowse, and skipping hidden volumes
+    // would then call an open vault closed (Codex review, s70).
+    let vols = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [])
     s.vault = vaultLabelState(verdict: vaultVerdict(mountedVolumes: vols?.map(\.path), mountPoint: s.mountPoint),
                               containerExists: fm.fileExists(atPath: s.containerPath))
 
     let fv = capture("/usr/bin/fdesetup", ["status"])
-    s.fileVaultOn = fv.isEmpty ? nil : fv.contains("FileVault is On")
+    s.fileVaultOn = fv.contains("FileVault is On") ? true : fv.contains("FileVault is Off") ? false : nil
 
-    let dir = env["VW_STATE_DIR"] ?? home + "/.vaultwatch/sessions"
+    let dir = URL(fileURLWithPath: env["VW_STATE_DIR"] ?? home + "/.vaultwatch/sessions")
     let now = Int(Date().timeIntervalSince1970)
-    let sessions = ((try? fm.contentsOfDirectory(atPath: dir)) ?? []).sorted().compactMap {
-        (try? String(contentsOfFile: dir + "/" + $0, encoding: .utf8)).flatMap { parseGuardSession($0, now: now) }
+    let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+    let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: Array(keys))) ?? []
+    let sessions = files.compactMap { url -> GuardSession? in
+        // Only small regular files: a symlink, a FIFO or a huge file in there is not a session and must not
+        // be followed, block the poll or be read into memory.
+        guard let rv = try? url.resourceValues(forKeys: keys), rv.isRegularFile == true, rv.isSymbolicLink != true,
+              (rv.fileSize ?? .max) <= 4096,
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return parseGuardSession(text, now: now)
     }
-    // Only this vault's session: a stale file of another volume must not show this one as guarded.
-    s.guardSession = sessions.first { sameMount($0.mount, s.mountPoint) }
+    // Only this vault's sessions: a stale file of another volume must not show this one as guarded.
+    s.guardSession = mergeGuardSessions(sessions, mountPoint: s.mountPoint)
 
     let dirs = cliSearchDirs(path: env["PATH"], home: home)
     for name in ecosystemCLIs {
-        s.installed[name] = dirs.contains { fm.isExecutableFile(atPath: $0 + "/" + name) }
+        if let found = dirs.map({ $0 + "/" + name }).first(where: fm.isExecutableFile(atPath:)) { s.cliPaths[name] = found }
     }
     return s
 }
@@ -130,7 +162,7 @@ func capture(_ launchPath: String, _ args: [String]) -> String {
     p.arguments = args
     let out = Pipe()
     p.standardOutput = out
-    p.standardError = Pipe()
+    p.standardError = FileHandle.nullDevice   // an unread stderr pipe can fill up and hang the child
     do { try p.run() } catch { return "" }
     let data = out.fileHandleForReading.readDataToEndOfFile()
     p.waitUntilExit()

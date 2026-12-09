@@ -32,6 +32,13 @@ struct OverviewView: View {
                         }
                     }
                 }
+                HStack(spacing: 12) {
+                    Button("Full audit") { runInTerminal("securetrash", ["check"]) }.buttonStyle(OutlineButtonStyle())
+                        .disabled(s.cliPaths["securetrash"] == nil)
+                    Button("Open the launcher") { runInTerminal("paranoid") }.buttonStyle(.link)
+                        .disabled(s.cliPaths["paranoid"] == nil)
+                    Spacer()
+                }
                 Note("This window only shows the state. Passwords and anything that changes your files are handled by the tools themselves, in Terminal.")
             } else {
                 ProgressView().controlSize(.small)

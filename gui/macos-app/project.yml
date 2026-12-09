@@ -38,6 +38,7 @@ targets:
     platform: macOS
     sources:
       - path: ParanoidTools
+        excludes: ["Info.plist", "*.entitlements"]
       # The repo's own release checker, shipped inside the signed app: the Verify screen runs this copy,
       # never a script fetched from the network.
       - path: ../../verify-releases.sh
@@ -60,6 +61,13 @@ targets:
         PRODUCT_NAME: ParanoidTools
         PRODUCT_BUNDLE_IDENTIFIER: com.dikairos.paranoidtools
         ENABLE_HARDENED_RUNTIME: YES
+    # The Apple Event to Terminal is sent by the child /usr/bin/osascript, and a hardened debug build drove
+    # Terminal without this key (s70). It is declared anyway: Codex and Antigravity both flag its absence as
+    # a risk for the notarized build, and it grants nothing beyond what NSAppleEventsUsageDescription asks for.
+    entitlements:
+      path: ParanoidTools/ParanoidTools.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
   ParanoidToolsTests:
     type: bundle.unit-test
     platform: macOS

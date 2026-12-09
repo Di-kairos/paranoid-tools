@@ -46,7 +46,6 @@
 		2B49A0C5593AC57930097279 /* VaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultView.swift; sourceTree = "<group>"; };
 		3860AB6DC2A5CD49D3934907 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		48F484D994544F11BF4B03E9 /* ParanoidTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParanoidTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		52520991ED2534A5CD85F926 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		659E34AFBCDB8B38DB5A002A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
 		73EB6E54AE6EAC272004EA1C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -97,7 +96,6 @@
 				AED4B00C6718D319D243FB33 /* Alerts.swift */,
 				E028850BC3D91FD538ED3357 /* AppModel.swift */,
 				659E34AFBCDB8B38DB5A002A /* Assets.xcassets */,
-				52520991ED2534A5CD85F926 /* Info.plist */,
 				B5DF5C48D5457558D5A4BB21 /* Localizable.xcstrings */,
 				2834018D71DDB0B472EF377F /* MenuBar.swift */,
 				6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */,
@@ -276,6 +274,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ParanoidTools/ParanoidTools.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ParanoidTools/Info.plist;
@@ -449,6 +448,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ParanoidTools/ParanoidTools.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ParanoidTools/Info.plist;
