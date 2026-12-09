@@ -66,7 +66,7 @@ top-level `install.sh` (you launch it yourself, after reading it) and the `paran
 launcher, which is installed straight from the clone in front of you — both are part of
 the repository you can read, not downloads.
 
-There is also a signed and notarized **[macOS menu-bar app](#the-macos-app-menu-bar)**,
+There is also a signed and notarized **[macOS app](#the-macos-app-menu-bar)** (window + menu bar),
 and a **[Windows path](#windows)** (PowerShell 7). Homebrew covers all five tools
 (`brew install Di-kairos/tap/securetrash`, and the same for `vaultwatch`, `panic`,
 `ghostdraft` and `seedsplit`). Current Homebrew refuses any third-party tap until you trust
@@ -165,15 +165,15 @@ them in one place.
 
 ### The macOS app (menu bar)
 
-`ParanoidBar.app` is a menu-bar front end for the five CLIs — it runs them, it does not
-replace them, and it is useless without them, so install the tools above first. Download
-the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.4),
+`Paranoid Tools.app` is a window and a menu-bar icon over the five CLIs — it runs them, it
+does not replace them, and it is useless without them, so install the tools above first.
+Download the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.0),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.4/ParanoidBar-0.1.4.dmg
-shasum -a 256 ParanoidBar-0.1.4.dmg
-# 41d746b2725eb3f7804a41e2f256f0d180ad93e7b1f371f5515b8eb438ed7cb5
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.0/ParanoidTools-0.2.0.dmg
+shasum -a 256 ParanoidTools-0.2.0.dmg
+# aa9d7c143533f3891eaa7400e27db9d9907fadac169f3852a65eca6755c73a5a
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so
@@ -181,17 +181,24 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.4.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.0.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.4.dmg
+xcrun stapler validate ParanoidTools-0.2.0.dmg
 ```
 
 Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
 artifacts built in CI, and this one has to be built on the machine holding the Apple
 signing key. Apple's signature and the stapled ticket are the chain you verify here —
 plus the checksum above, and the source, which builds the same image with
-`gui/macos/build.sh`. The app is a menu-bar agent: no Dock icon, a glyph appears at the
-right of the menu bar. macOS 13+, Intel and Apple silicon.
+`gui/macos-app/build.sh`. One window (Overview, Vault, Guard, Draft, Shares, Panic, Verify)
+plus the menu-bar icon, the double-press panic hotkey and the vaultwatch notifications;
+every action opens the real CLI in Terminal, and passwords are typed there, never into the
+window. macOS 14+, Intel and Apple silicon.
+
+It replaces **ParanoidBar**, the earlier menu-bar-only app: quit it before starting this one
+(both would claim the panic hotkey). Its vault mount point, hotkey and refresh interval are
+picked up on first start. On macOS 13, stay on
+[ParanoidBar 0.1.4](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.4).
 
 **Windows tray:** `windows\install.cmd` installs it next to the launcher and `paranoid`
 starts it, so there is nothing extra to run — see **[The tray](#the-tray)** below. It is not
@@ -315,7 +322,7 @@ it does not need, and nothing runs elevated behind your back.
 #### The tray
 
 `paranoid` also puts a **padlock icon in the system tray** — the Windows twin of the macOS
-menu-bar app, and the same contract: it holds no secrets, it runs the CLIs you installed and
+app's menu-bar icon, and the same contract: it holds no secrets, it runs the CLIs you installed and
 every password prompt happens in the console window it opens. Windows 11 hides new tray icons
 under the `^` chevron; the first-run guide has a **Show it** button that pins it to the
 taskbar. Left or right click opens the menu:
@@ -459,8 +466,8 @@ telemetry), cached for 24h. GitHub sees your IP address, as with any visit. The 
 in `~/.cache/paranoid-tools/update-consent` (`%LOCALAPPDATA%\paranoid-tools` on Windows), and
 `PARANOID_UPDATE_CHECK=1`/`0` in the environment overrides it.
 
-The menu-bar app and the Windows tray ask the same question in their first-run window and keep
-the switch in their menu. With the check on they show one notification per new release and an
+The Windows tray asks the same question in its first-run window and keeps the switch in its
+menu; the macOS app keeps it in Settings, off until you turn it on. With the check on they show one notification per new release and an
 *"Update available"* item that runs `paranoid update`. They never go online themselves: they
 start the launcher's check in the background and read its result.
 

@@ -329,6 +329,13 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 `Notarized Developer ID`, `stapler validate` ok). Внутри — `fd8246d` (скрытый открытый сейф читался как закрытый;
 путь со слэшем в конце не совпадал) и часть `05adb88` (пустая таблица томов = unknown, R3). `0.1.3` помечен Superseded.
 
+**`gui-v0.2.0` — 2026-12-09, s71. Paranoid Tools (оконное приложение) заменяет ParanoidBar** (решение Mr.Di).
+С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; тег на `ee49f76`.
+`ParanoidTools-0.2.0.dmg`, sha256 `aa9d7c143533f3891eaa7400e27db9d9907fadac169f3852a65eca6755c73a5a`
+(совпадает со скачанным с GitHub; образ и `.app` внутри — `Notarized Developer ID`, stapler ok, `x86_64 arm64`,
+`minos 14.0`). Перед выпуском перенесены интервал опроса и проверка обновлений, импорт настроек ParanoidBar,
+четвёртый адаптер контракта; ревью Codex — три прохода. `gui-v0.1.4` помечен Superseded (остаётся для macOS 13).
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).
