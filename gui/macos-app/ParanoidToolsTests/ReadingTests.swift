@@ -67,7 +67,10 @@ final class ReadingTests: XCTestCase {
         XCTAssertFalse(isSessionFileName("README.txt"))
         try "mount=/V\nstarted=1\nttl_secs=0\n".write(toFile: dir + "/_V", atomically: true, encoding: .utf8)
         try "anything".write(toFile: dir + "/notes.txt", atomically: true, encoding: .utf8)
-        XCTAssertEqual(readGuardSessions(dir: dir, now: 5)?.count, 1, "foreign files are skipped, not 'damaged'")
+        try "anything".write(toFile: dir + "/README", atomically: true, encoding: .utf8)
+        try "mount=/V\nstarted=1\nttl_secs=0\n".write(toFile: dir + "/_V_copy", atomically: true, encoding: .utf8)
+        XCTAssertEqual(readGuardSessions(dir: dir, now: 5)?.count, 1, "foreign files and copies are skipped, not 'damaged'")
+        XCTAssertEqual(sessionFileName(forMount: "/Volumes/Сейф 1"), "_Volumes_" + String(repeating: "_", count: 9) + "1")
     }
 
     func testDamagedUTF8IsRefused() {

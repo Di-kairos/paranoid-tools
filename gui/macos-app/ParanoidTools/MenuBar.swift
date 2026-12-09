@@ -53,7 +53,9 @@ struct MenuBarContent: View {
             openWindow(id: "main")
             // Cooperative activation may leave another app in front; the window is raised regardless (seen in s70).
             DispatchQueue.main.async {
-                for w in NSApp.windows where w.isVisible && w.canBecomeMain { w.makeKeyAndOrderFront(nil); w.orderFrontRegardless() }
+                for w in NSApp.windows where w.isVisible && (w.identifier?.rawValue.hasPrefix("main") ?? false) {
+                    w.makeKeyAndOrderFront(nil); w.orderFrontRegardless()
+                }
             }
         }
         Button("Settings…") {

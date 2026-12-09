@@ -151,7 +151,7 @@ struct PanicView: View {
                 // macOS lets two apps register the same combination: with ParanoidBar running too, one double press
                 // would start panic twice. Seen live in s70.
                 if paranoidBarRunning() {
-                    Note("ParanoidBar is running and listens for the same key. Quit ParanoidBar: this app replaces it.")
+                    Note("ParanoidBar is running and may listen for the same key. Quit ParanoidBar: this app replaces it.")
                 }
             }
             PageSection("What it does") {

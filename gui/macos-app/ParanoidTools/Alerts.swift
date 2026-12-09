@@ -44,7 +44,9 @@ func requestNotificationPermission() {
         Task { @MainActor in
             let waiting = pendingNotices ?? []
             pendingNotices = nil
-            if granted { waiting.forEach(post) }
+            // Only the newest notice, and only if the vault is still open: a warning queued before the answer
+            // may describe a vault that has closed since.
+            if granted, let last = waiting.last, AppModel.shared.snapshot?.vault == .open { post(last) }
         }
     }
 }

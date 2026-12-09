@@ -1101,12 +1101,12 @@
         }
       }
     },
-    "ParanoidBar is running and listens for the same key. Quit ParanoidBar: this app replaces it.": {
+    "ParanoidBar is running and may listen for the same key. Quit ParanoidBar: this app replaces it.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запущен ParanoidBar, и он слушает ту же клавишу. Завершите ParanoidBar: это приложение его заменяет."
+            "value": "Запущен ParanoidBar, и он может слушать ту же клавишу. Завершите ParanoidBar: это приложение его заменяет."
           }
         }
       }

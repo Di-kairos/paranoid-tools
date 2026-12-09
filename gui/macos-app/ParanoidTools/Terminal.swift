@@ -48,8 +48,10 @@ func runInTerminal(_ tool: String, _ args: [String] = [], snapshot: Snapshot? = 
     let stateDir = snap?.stateDir ?? effectiveStateDir()
     // A button drawn for vault A, clicked after the window switched to vault B (a Settings change): refuse and
     // let the person look again, rather than act on a vault that is no longer on screen.
-    if let shown = snapshot, let now = model.snapshot,
-       shown.mountPoint != now.mountPoint || shown.containerPath != now.containerPath {
+    let live = vaultLocation()
+    if let shown = snapshot,
+       shown.mountPoint != live.mount || shown.containerPath != live.container
+        || (model.snapshot.map { $0.mountPoint != shown.mountPoint || $0.containerPath != shown.containerPath } ?? false) {
         model.reportActionError(String(localized: "The vault in Settings changed. Check the screen and press again."))
         return
     }

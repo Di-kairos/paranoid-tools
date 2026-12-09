@@ -194,6 +194,8 @@ func readGuardSessions(dir: String, now: Int) -> [GuardSession]? {
     for name in names where isSessionFileName(name) {
         guard let text = readSmallRegularFile(dir + "/" + name, limit: 4096),
               let session = parseGuardSession(text, now: now) else { return nil }
+        // A copy under another name ("_Volumes_V_copy") is not the live session for /Volumes/V.
+        guard name == sessionFileName(forMount: session.mount) else { continue }
         out.append(session)
     }
     return out
@@ -222,8 +224,17 @@ func readSmallRegularFile(_ path: String, limit: Int) -> String? {
     return String(bytes: buf[..<total], encoding: .utf8)
 }
 
+/// The CLI's rule, byte for byte: `tr -c 'a-zA-Z0-9' '_'` over the mount point.
+func sessionFileName(forMount m: String) -> String {
+    String(m.utf8.map { b -> Character in
+        let c = Character(UnicodeScalar(b))
+        return b < 0x80 && (c.isLetter || c.isNumber) ? c : "_"
+    })
+}
+
 func isSessionFileName(_ n: String) -> Bool {
-    !n.isEmpty && n.unicodeScalars.allSatisfy { ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" }
+    // A mount point is absolute, so its name starts with "_" ("/" → "_"): a plain README is not a session.
+    n.hasPrefix("_") && n.unicodeScalars.allSatisfy { ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" }
 }
 
 /// vaultwatch's session folder: VW_STATE_DIR if set and non-empty, else its default — one rule for the read
@@ -264,7 +275,24 @@ func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) 
     }
     DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
     defer { killer.cancel() }
-    let data = out.fileHandleForReading.readDataToEndOfFile()
-    p.waitUntilExit()
-    return String(data: data, encoding: .utf8) ?? ""
+    // The read runs aside and is waited for with a deadline: a grandchild holding stdout open must not
+    // hang the poll. On timeout the reader thread is abandoned (ponytail: one leaked thread per hang).
+    let box = CaptureBox()
+    let done = DispatchSemaphore(value: 0)
+    let handle = out.fileHandleForReading
+    DispatchQueue.global().async {
+        var data = Data()
+        while data.count < 65_536, let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty { data.append(chunk) }
+        box.set(data)
+        done.signal()
+    }
+    guard done.wait(timeout: .now() + timeout + 2) == .success else { return "" }
+    return String(data: box.get(), encoding: .utf8) ?? ""
+}
+
+private final class CaptureBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var data = Data()
+    func set(_ d: Data) { lock.withLock { data = d } }
+    func get() -> Data { lock.withLock { data } }
 }
