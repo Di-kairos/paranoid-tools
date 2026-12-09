@@ -52,11 +52,11 @@ the hash **before** installing. Environment variables: `VW_VERSION` (pin a speci
 > over `SHA256SUMS`: the snippet above and `install.sh` both verify it against a key
 > pinned in this repo, and the installer fails closed when it can't (see `SECURITY.md`).
 > Residual risk: one project key signs all five tools — see the ecosystem
-> [threat model](../THREAT-MODEL.md). Pin a version with `VW_VERSION=0.1.21` instead of `latest`
+> [threat model](../THREAT-MODEL.md). Pin a version with `VW_VERSION=0.1.22` instead of `latest`
 > for reproducibility.
 
 > Every release is signed and ships `install.sh` + `SHA256SUMS`.
-> Pin a version for reproducibility with `VW_VERSION=0.1.21` instead of `latest`.
+> Pin a version for reproducibility with `VW_VERSION=0.1.22` instead of `latest`.
 
 ## Usage
 
