@@ -90,19 +90,35 @@ func requestNotificationPermission() {
     }
 }
 
-/// false = not sent (no answer to the permission prompt yet, or a "no"): a once-only notice must not count as said.
-@MainActor @discardableResult
-func notify(_ text: String) -> Bool {
-    guard permissionAnswered, permissionGranted else { return false }
-    post(text)
-    return true
+/// A "no" can turn into a yes later, in System Settings: re-read on every poll, and on that change announce
+/// what is true now. Before the prompt is answered nothing is read — the prompt's own answer comes first.
+@MainActor
+func recheckNotificationPermission() {
+    guard permissionAnswered else { return }
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+        let ok = [.authorized, .provisional].contains(settings.authorizationStatus)
+        Task { @MainActor in
+            let becameAllowed = ok && !permissionGranted
+            permissionGranted = ok
+            if becameAllowed { AppModel.shared.reannounce() }
+        }
+    }
 }
 
-private func post(_ text: String) {
+/// false = not sent (no answer to the permission prompt yet, or a "no"). `done` learns whether macOS took the
+/// notice: a once-only notice is marked as said there, never before.
+@MainActor @discardableResult
+func notify(_ text: String, done: (@MainActor @Sendable (Bool) -> Void)? = nil) -> Bool {
+    guard permissionAnswered, permissionGranted else { return false }
     let content = UNMutableNotificationContent()
     content.title = "Paranoid Tools"
     content.body = text
-    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content,
+                                                                 trigger: nil)) { error in
+        let ok = error == nil
+        Task { @MainActor in done?(ok) }
+    }
+    return true
 }
 
 // --- global panic hotkey (Carbon RegisterEventHotKey: no Accessibility permission needed). Presets are

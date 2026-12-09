@@ -8,7 +8,6 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.vaultPath) private var path = ""
     @AppStorage(SettingsKey.panicHotkey) private var hotkey = HotkeyPreset.ctrlOptShiftP.rawValue
     @AppStorage(SettingsKey.pollSeconds) private var poll = 15.0
-    @State private var updateCheck = AppModel.shared.updateCheckOn
     @State private var updateError = false
     private let pollPresets: [Double] = [5, 15, 30, 60, 300]
     /// .requiresApproval counts as "on": the person asked for it, macOS is waiting for their approval.
@@ -52,7 +51,9 @@ struct SettingsView: View {
                 }
             } header: { Text("Background") }
             Section {
-                Toggle("Check for updates once a day", isOn: $updateCheck)
+                Toggle("Check for updates once a day", isOn: Binding(
+                    get: { model.updateCheckEnabled },
+                    set: { updateError = !model.setUpdateCheck($0) }))
                     .disabled(model.updateCheckForcedByEnv)
                 if model.updateCheckForcedByEnv {
                     Text("Set by PARANOID_UPDATE_CHECK in the environment.").foregroundStyle(Theme.warning)
@@ -68,11 +69,6 @@ struct SettingsView: View {
         .onChange(of: path) { Task { await model.refresh() } }
         .onChange(of: hotkey) { model.applyHotkey() }
         .onChange(of: poll) { model.restartPolling() }
-        .onChange(of: updateCheck) { _, on in
-            guard on != model.updateCheckOn else { return }   // already so (or the revert below)
-            updateError = !model.setUpdateCheck(on)
-            if updateError { updateCheck = model.updateCheckOn }
-        }
         .onChange(of: atLogin) { _, on in
             do {
                 if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }

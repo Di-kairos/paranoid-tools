@@ -17,6 +17,8 @@ final class AppModel {
     var actionError: String?
     /// What the launcher's update check found, e.g. "panic 0.1.19→0.1.20"; "" = nothing new, or the check is off.
     var updateSummary = ""
+    /// The effective answer (saved file or PARANOID_UPDATE_CHECK), re-read on every poll: the launcher may flip it.
+    var updateCheckEnabled = false
     private var notifyState = NotifyState()
     private var panicArmedAt: Date?
     private var started = false
@@ -26,6 +28,8 @@ final class AppModel {
     private var pollTask: Task<Void, Never>?
     private var updateCheckStartedAt: Date?
     private var updateCheckProcess: Process?
+    /// The summary whose notice is on its way to macOS: not sent again meanwhile.
+    private var updateNoticeInFlight: String?
 
     func start() {
         guard !started else { return }
@@ -106,6 +110,8 @@ final class AppModel {
         // The cached summary was computed under the previous answer.
         try? fm.removeItem(atPath: updateStateDir + "/update-check")
         updateSummary = ""
+        updateCheckEnabled = updateCheckOn
+        if !updateCheckEnabled, let p = updateCheckProcess, p.isRunning { p.terminate() }
         Task { await refresh() }
         return true
     }
@@ -120,29 +126,40 @@ final class AppModel {
     }
 
     private func checkForUpdates(launcher: String?) {
-        guard updateCheckOn else { updateSummary = ""; return }
+        recheckNotificationPermission()
+        updateCheckEnabled = updateCheckOn
+        guard updateCheckEnabled else {
+            updateSummary = ""
+            if let p = updateCheckProcess, p.isRunning { p.terminate() }
+            return
+        }
         let cache = updateStateDir + "/update-check"
         let mtime = (try? FileManager.default.attributesOfItem(atPath: cache))?[.modificationDate] as? Date
-        updateSummary = (readUpdateState("update-check") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let stale = updateCacheStale(mtime: mtime, now: Date())
+        // Shown and announced only from a fresh cache: a day-old one may name a version installed by hand since.
+        updateSummary = stale ? "" : (readUpdateState("update-check") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if stale, updateCheckStartedAt.map({ Date().timeIntervalSince($0) >= 3600 }) ?? true, let launcher {
             updateCheckStartedAt = Date()
             startUpdateCheck(launcher)
         }
-        // Announced only from a fresh cache: a day-old one may name a version installed by hand since.
-        // Marked as said only once a notification really went out (permission may not be answered yet).
-        if !stale, shouldAnnounceUpdate(summary: updateSummary, lastAnnounced: readUpdateState("update-notified") ?? ""),
-           notify(String(localized: "Update available: \(updateSummary). Install it from the menu bar.")) {
-            try? updateSummary.write(toFile: updateStateDir + "/update-notified", atomically: true, encoding: .utf8)
+        let summary = updateSummary
+        guard updateNoticeInFlight != summary,
+              shouldAnnounceUpdate(summary: summary, lastAnnounced: readUpdateState("update-notified") ?? "") else { return }
+        let dir = updateStateDir
+        let sent = notify(String(localized: "Update available: \(summary). Install it from the menu bar.")) { [weak self] ok in
+            self?.updateNoticeInFlight = nil
+            if ok { try? summary.write(toFile: dir + "/update-notified", atomically: true, encoding: .utf8) }
         }
+        if sent { updateNoticeInFlight = summary }
     }
 
     /// The launcher's check, in the background: no Terminal window, nothing waits for it. PATH is set so the
     /// launcher finds the five tools the way a login shell would.
-    /// A check still running an hour later is hung (a tool that never answers `version`): it is stopped,
-    /// so one stuck run cannot block every later check until the app restarts.
+    /// One run at a time. A run still going an hour later is hung (a tool that never answers `version`): it is
+    /// stopped by its own timer, and the next one starts only after it has ended.
+    // ponytail: SIGTERM reaches the launcher, not a child it left hanging; curl in it has its own timeouts.
     private func startUpdateCheck(_ launcher: String) {
-        if let old = updateCheckProcess, old.isRunning { old.terminate() }
+        if let old = updateCheckProcess, old.isRunning { return }
         let env = ProcessInfo.processInfo.environment
         let p = Process()
         p.executableURL = URL(fileURLWithPath: launcher)
@@ -154,7 +171,12 @@ final class AppModel {
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
-        if (try? p.run()) != nil { updateCheckProcess = p }
+        guard (try? p.run()) != nil else { return }
+        updateCheckProcess = p
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3600))
+            if self?.updateCheckProcess === p, p.isRunning { p.terminate() }
+        }
     }
 
     func reportActionError(_ text: String) {
