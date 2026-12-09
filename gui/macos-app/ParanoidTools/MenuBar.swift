@@ -51,6 +51,10 @@ struct MenuBarContent: View {
         Button("Open Paranoid Tools") {
             NSApp.activate()
             openWindow(id: "main")
+            // Cooperative activation may leave another app in front; the window is raised regardless (seen in s70).
+            DispatchQueue.main.async {
+                for w in NSApp.windows where w.isVisible && w.canBecomeMain { w.makeKeyAndOrderFront(nil); w.orderFrontRegardless() }
+            }
         }
         Button("Settings…") {
             NSApp.activate()
