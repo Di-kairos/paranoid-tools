@@ -61,6 +61,26 @@ final class ReadingTests: XCTestCase {
         XCTAssertNil(findCLIs(env: ["PATH": "bin"], home: "/nonexistent")["panic"], "a relative PATH entry is not trusted")
     }
 
+    func testOnlyCLINamedFilesAreSessions() throws {
+        XCTAssertTrue(isSessionFileName("_Volumes_SecretVault"))
+        XCTAssertFalse(isSessionFileName("_Volumes_V.bak"), "a stray copy must not keep the vault 'guarded'")
+        XCTAssertFalse(isSessionFileName("README.txt"))
+        try "mount=/V\nstarted=1\nttl_secs=0\n".write(toFile: dir + "/_V", atomically: true, encoding: .utf8)
+        try "anything".write(toFile: dir + "/notes.txt", atomically: true, encoding: .utf8)
+        XCTAssertEqual(readGuardSessions(dir: dir, now: 5)?.count, 1, "foreign files are skipped, not 'damaged'")
+    }
+
+    func testDamagedUTF8IsRefused() {
+        let p = dir + "/bad"
+        FileManager.default.createFile(atPath: p, contents: Data([0x6D, 0x3D, 0xFF, 0xFE, 0x0A]))
+        XCTAssertNil(readSmallRegularFile(p, limit: 4096))
+    }
+
+    func testStateDirOneRule() {
+        XCTAssertEqual(effectiveStateDir(env: ["VW_STATE_DIR": ""], home: "/Users/x"), "/Users/x/.vaultwatch/sessions")
+        XCTAssertEqual(effectiveStateDir(env: ["VW_STATE_DIR": "/s"], home: "/Users/x"), "/s")
+    }
+
     func testUsablePaths() {
         XCTAssertTrue(isUsablePath("/Volumes/My Vault"))
         XCTAssertFalse(isUsablePath("~alice/V"))

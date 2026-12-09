@@ -139,7 +139,10 @@ func readSnapshot() -> Snapshot {
     let home = fm.homeDirectoryForCurrentUser.path
     var s = Snapshot()
     (s.mountPoint, s.containerPath) = vaultLocation()
-    s.stateDir = env["VW_STATE_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.vaultwatch/sessions"
+    s.stateDir = effectiveStateDir(env: env, home: home)
+    // The TTL clock is read BEFORE the volume table: "still open after the deadline" must mean the volume was
+    // seen open after it, not a little before.
+    let now = Int(Date().timeIntervalSince1970)
     s.cliPaths = findCLIs(env: env, home: home)
     // A path the window cannot stand behind gives no verdict at all.
     guard isUsablePath(s.mountPoint), isUsablePath(s.containerPath), isUsablePath(s.stateDir) else {
@@ -156,7 +159,6 @@ func readSnapshot() -> Snapshot {
     let fv = capture("/usr/bin/fdesetup", ["status"])
     s.fileVaultOn = fv.contains("FileVault is On") ? true : fv.contains("FileVault is Off") ? false : nil
 
-    let now = Int(Date().timeIntervalSince1970)
     switch readGuardSessions(dir: s.stateDir, now: now) {
     case .some(let sessions):
         // Only this vault's sessions: a stale file of another volume must not show this one as guarded.
@@ -187,9 +189,9 @@ func readGuardSessions(dir: String, now: Int) -> [GuardSession]? {
     guard exists else { return [] }
     guard let names = try? fm.contentsOfDirectory(atPath: dir) else { return nil }
     var out: [GuardSession] = []
-    // vaultwatch names its files from the mount point with [^a-zA-Z0-9] → "_", so they never start with "." —
-    // a .DS_Store from Finder is not a damaged session.
-    for name in names where !name.hasPrefix(".") {
+    // vaultwatch names its files from the mount point with [^a-zA-Z0-9] → "_": anything else in the folder
+    // (.DS_Store, a "…bak" copy, a README) is not a session — neither "guarded" nor "damaged".
+    for name in names where isSessionFileName(name) {
         guard let text = readSmallRegularFile(dir + "/" + name, limit: 4096),
               let session = parseGuardSession(text, now: now) else { return nil }
         out.append(session)
@@ -216,7 +218,19 @@ func readSmallRegularFile(_ path: String, limit: Int) -> String? {
         total += n
     }
     guard total <= limit else { return nil }
-    return String(decoding: buf[..<total], as: UTF8.self)
+    // Strict: damaged UTF-8 is refused, not patched with U+FFFD into a mount point that matches nothing.
+    return String(bytes: buf[..<total], encoding: .utf8)
+}
+
+func isSessionFileName(_ n: String) -> Bool {
+    !n.isEmpty && n.unicodeScalars.allSatisfy { ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" }
+}
+
+/// vaultwatch's session folder: VW_STATE_DIR if set and non-empty, else its default — one rule for the read
+/// and for the command, so the hotkey before the first poll and after it send the same folder.
+func effectiveStateDir(env: [String: String] = ProcessInfo.processInfo.environment,
+                       home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> String {
+    env["VW_STATE_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.vaultwatch/sessions"
 }
 
 /// Absolute path of each CLI: only absolute PATH entries count — a relative one would mean one file to the
@@ -242,7 +256,12 @@ func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) 
     p.standardOutput = out
     p.standardError = FileHandle.nullDevice   // an unread stderr pipe can fill up and hang the child
     do { try p.run() } catch { return "" }
-    let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+    let pid = p.processIdentifier
+    let killer = DispatchWorkItem {
+        guard p.isRunning else { return }
+        p.terminate()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { if p.isRunning { kill(pid, SIGKILL) } }
+    }
     DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
     defer { killer.cancel() }
     let data = out.fileHandleForReading.readDataToEndOfFile()

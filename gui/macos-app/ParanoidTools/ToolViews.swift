@@ -32,7 +32,10 @@ struct GuardView: View {
                 }
                 PageSection("Actions") {
                     ToolActions(tool: "vaultwatch") {
-                        if s.vault != .open {
+                        if s.guardUnknown {
+                            // Start/Stop over an unknown guard state could stack a second session: ask instead.
+                            Button("Guard status") { runInTerminal("vaultwatch", ["status"], snapshot: s) }.buttonStyle(OutlineButtonStyle())
+                        } else if s.vault != .open {
                             Text("Open the vault first — only an open vault can be guarded.").foregroundStyle(Theme.textSecondary)
                         } else if s.guardSession != nil {
                             Button("Stop guarding") { runInTerminal("vaultwatch", ["stop", s.mountPoint], snapshot: s) }.buttonStyle(OutlineButtonStyle())
@@ -145,6 +148,11 @@ struct PanicView: View {
                     }
                 }
                 Note("Press it twice within 2 seconds: the second press is the confirmation. It works from any app. Turn it off in Settings.")
+                // macOS lets two apps register the same combination: with ParanoidBar running too, one double press
+                // would start panic twice. Seen live in s70.
+                if paranoidBarRunning() {
+                    Note("ParanoidBar is running and listens for the same key. Quit ParanoidBar: this app replaces it.")
+                }
             }
             PageSection("What it does") {
                 Note("Detaches the vault and other disk images, clears the clipboard, stops cloud sync and locks the screen.")
@@ -209,4 +217,9 @@ func parseVersion(_ output: String) -> String? {
     guard let first = output.split(separator: "\n").first, let last = first.split(separator: " ").last,
           last.first?.isNumber == true else { return nil }
     return String(last)
+}
+
+/// The menu-bar app this window replaces (bundle id from gui/macos/build.sh).
+func paranoidBarRunning() -> Bool {
+    !NSRunningApplication.runningApplications(withBundleIdentifier: "com.di-kairos.paranoidbar").isEmpty
 }

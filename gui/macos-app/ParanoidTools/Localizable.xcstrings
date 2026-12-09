@@ -1080,6 +1080,36 @@
           }
         }
       }
+    },
+    "Guard status": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Статус охраны"
+          }
+        }
+      }
+    },
+    "The vault in Settings changed. Check the screen and press again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф в настройках сменился. Проверьте экран и нажмите ещё раз."
+          }
+        }
+      }
+    },
+    "ParanoidBar is running and listens for the same key. Quit ParanoidBar: this app replaces it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запущен ParanoidBar, и он слушает ту же клавишу. Завершите ParanoidBar: это приложение его заменяет."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

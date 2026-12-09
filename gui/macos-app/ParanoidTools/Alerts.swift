@@ -34,11 +34,28 @@ func decideNotifications(open: Bool, ttl: Int?, guarded: Bool, now: Date, state:
 /// Native notifications under this app's own name. ParanoidBar used osascript `display notification`
 /// because a bare binary cannot; that route posts as Script Editor and is dropped silently when Script Editor
 /// has no notification permission (Antigravity research, s70). No secrets in the text — state only.
+/// Until the person answers the permission prompt, notices wait here instead of being lost: on first launch
+/// a short guard TTL could otherwise warn into the void. Delivered once the answer is yes.
+@MainActor private var pendingNotices: [String]? = []
+
+@MainActor
 func requestNotificationPermission() {
-    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+        Task { @MainActor in
+            let waiting = pendingNotices ?? []
+            pendingNotices = nil
+            if granted { waiting.forEach(post) }
+        }
+    }
 }
 
+@MainActor
 func notify(_ text: String) {
+    if pendingNotices != nil { pendingNotices?.append(text); return }
+    post(text)
+}
+
+private func post(_ text: String) {
     let content = UNMutableNotificationContent()
     content.title = "Paranoid Tools"
     content.body = text
@@ -87,14 +104,16 @@ nonisolated(unsafe) private var currentHotkeyID: UInt32 = 0
 /// e.g. the combination is taken by another app (ParanoidBar running at the same time holds the same one).
 @MainActor
 func setPanicHotkey(_ preset: HotkeyPreset, action: @escaping () -> Void) -> Bool {
+    // Disarm FIRST: whatever happens to the old registration, its presses no longer match an id or an action.
+    hotkeyAction = nil
+    currentHotkeyID &+= 1
+    let myID = currentHotkeyID
     if let ref = hotkeyRef {
-        // A failed unregister leaves the old combination live: report it as a failure, do not stack a second one.
+        // A failed unregister leaves the combination registered (but disarmed): keep the ref to retry next time,
+        // report a failure, and do not stack a second registration on top.
         guard UnregisterEventHotKey(ref) == noErr else { return false }
         hotkeyRef = nil
     }
-    hotkeyAction = nil   // an event already queued from the old registration finds nothing to run
-    currentHotkeyID &+= 1
-    let myID = currentHotkeyID
     guard let key = preset.keyCode else { return true }
     if !handlerInstalled {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

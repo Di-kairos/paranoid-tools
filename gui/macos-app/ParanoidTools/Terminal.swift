@@ -45,8 +45,14 @@ func runInTerminal(_ tool: String, _ args: [String] = [], snapshot: Snapshot? = 
     let model = AppModel.shared
     let snap = snapshot ?? model.snapshot
     let (volume, path) = snap.map { ($0.mountPoint, $0.containerPath) } ?? vaultLocation()
-    let stateDir = snap?.stateDir ?? (ProcessInfo.processInfo.environment["VW_STATE_DIR"]
-        ?? FileManager.default.homeDirectoryForCurrentUser.path + "/.vaultwatch/sessions")
+    let stateDir = snap?.stateDir ?? effectiveStateDir()
+    // A button drawn for vault A, clicked after the window switched to vault B (a Settings change): refuse and
+    // let the person look again, rather than act on a vault that is no longer on screen.
+    if let shown = snapshot, let now = model.snapshot,
+       shown.mountPoint != now.mountPoint || shown.containerPath != now.containerPath {
+        model.reportActionError(String(localized: "The vault in Settings changed. Check the screen and press again."))
+        return
+    }
     // Before the first poll lands (a hotkey pressed right after login), look the tool up now.
     let executable = tool.hasPrefix("/") ? tool : (snap?.cliPaths[tool] ?? findCLIs()[tool])
     guard let executable else {
