@@ -50,6 +50,18 @@ jobs:
       - name: Build + selftest the menu-bar agent
         run: bash gui/macos/test.sh
 
+  macos-app:
+    # The window app gui/macos-app (SwiftUI, ark-hub D-006): build + XCTest — the state contract
+    # R1–R6, Terminal quoting, notification and hotkey rules. The .xcodeproj is committed, so no
+    # xcodegen on the runner. Unsigned: signing needs the machine-bound Developer ID key.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - name: Build + test the window app
+        run: >-
+          xcodebuild test -project gui/macos-app/ParanoidTools.xcodeproj -scheme ParanoidTools
+          -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+
   windows:
     # The Windows mirror `windows/paranoid.ps1` (PowerShell, BETA): Pester checks the orchestration
     # (dashboard text, dispatch into the right CLI, panic greying/confirm) with mocked tools.
