@@ -1220,6 +1220,36 @@
           }
         }
       }
+    },
+    "%lld seconds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld с"
+          }
+        }
+      }
+    },
+    "Set by PARANOID_UPDATE_CHECK in the environment.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задано переменной окружения PARANOID_UPDATE_CHECK."
+          }
+        }
+      }
+    },
+    "Could not save the answer.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить ответ."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

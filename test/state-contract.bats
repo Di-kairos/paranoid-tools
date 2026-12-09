@@ -50,17 +50,25 @@ _adapter_count() { grep -c '"implementation":' "$CONTRACT"; }
 
 @test "every adapter claims coverage of every rule in the table" {
   # The JSON is data a human edits; an adapter silently dropped from a rule's coverage would
-  # make the check above pass while the rule went unchecked there.
-  local ids adapters bad=""
-  ids="$(_rule_ids)"
-  # One "covers" block per adapter: count each id inside the adapters section.
-  adapters="$(sed -n '/"adapters"/,$p' "$CONTRACT")"
-  while read -r id; do
-    [ -n "$id" ] || continue
-    n="$(printf '%s\n' "$adapters" | grep -cF -- "\"$id\"" || true)"
-    [ "$n" -eq "$(_adapter_count)" ] || bad="$bad$id is claimed by $n adapters, not $(_adapter_count)"$'\n'
-  done <<< "$ids"
-  [ -z "$bad" ] || { echo "$bad"; false; }
+  # make the check above pass while the rule went unchecked there. Checked per adapter: a rule
+  # missing from one and listed twice in another must not even out in a total count.
+  run python3 - "$CONTRACT" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))
+ids = [r["id"] for r in c["rules"]]
+bad = []
+for name, a in c["adapters"].items():
+    cov = a.get("covers", [])
+    if len(cov) != len(set(cov)):
+        bad.append(f"{name}: a rule listed twice")
+    for missing in sorted(set(ids) - set(cov)):
+        bad.append(f"{name} does not claim {missing}")
+    for extra in sorted(set(cov) - set(ids)):
+        bad.append(f"{name} claims {extra}, which is not in the table")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
 
 @test "the implementations named by the contract still exist" {

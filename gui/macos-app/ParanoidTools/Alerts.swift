@@ -15,6 +15,16 @@ struct NotifyState: Equatable {
 
 enum NotifyEvent: Equatable { case ttlWarn, ttlExpired, longOpen }
 
+/// R6-unknown-is-not-an-alarm: an unknown read raises nothing — and resets nothing either: one unreadable poll
+/// must not restart the 30-minute "left open" clock of a vault that is in fact still open.
+/// TTL counts only over a really open vault: an orphaned session file must not count down over a closed one.
+func notificationsFor(verdict: VaultVerdict, ttl: Int?, guarded: Bool, now: Date,
+                      state: NotifyState) -> ([NotifyEvent], NotifyState) {
+    guard verdict != .unknown else { return ([], state) }
+    let open = verdict == .open
+    return decideNotifications(open: open, ttl: open ? ttl : nil, guarded: guarded, now: now, state: state)
+}
+
 func decideNotifications(open: Bool, ttl: Int?, guarded: Bool, now: Date, state: NotifyState) -> ([NotifyEvent], NotifyState) {
     var s = state
     guard open else { return ([], NotifyState()) }
@@ -66,21 +76,24 @@ func pollSeconds(_ stored: Double) -> Int {
 /// episode is reset and re-decided from the live state, so only what is true now is announced — never a text
 /// queued for a session that has since ended.
 @MainActor private var permissionAnswered = false
+/// A "no" answers the prompt too, but nothing posted then reaches the person.
+@MainActor private var permissionGranted = false
 
 @MainActor
 func requestNotificationPermission() {
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
         Task { @MainActor in
             permissionAnswered = true
+            permissionGranted = granted
             if granted { AppModel.shared.reannounce() }
         }
     }
 }
 
-/// false = not sent (no answer to the permission prompt yet): a once-only notice must not count as said.
+/// false = not sent (no answer to the permission prompt yet, or a "no"): a once-only notice must not count as said.
 @MainActor @discardableResult
 func notify(_ text: String) -> Bool {
-    guard permissionAnswered else { return false }
+    guard permissionAnswered, permissionGranted else { return false }
     post(text)
     return true
 }

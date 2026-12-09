@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.panicHotkey) private var hotkey = HotkeyPreset.ctrlOptShiftP.rawValue
     @AppStorage(SettingsKey.pollSeconds) private var poll = 15.0
     @State private var updateCheck = AppModel.shared.updateCheckOn
+    @State private var updateError = false
+    private let pollPresets: [Double] = [5, 15, 30, 60, 300]
     /// .requiresApproval counts as "on": the person asked for it, macOS is waiting for their approval.
     @State private var atLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
     @State private var loginError: String?
@@ -45,10 +47,17 @@ struct SettingsView: View {
                     Text("30 seconds").tag(30.0)
                     Text("1 minute").tag(60.0)
                     Text("5 minutes").tag(300.0)
+                    // A value brought over from ParanoidBar (any 5…3600) stays visible and selected.
+                    if !pollPresets.contains(poll) { Text("\(pollSeconds(poll)) seconds").tag(poll) }
                 }
             } header: { Text("Background") }
             Section {
                 Toggle("Check for updates once a day", isOn: $updateCheck)
+                    .disabled(model.updateCheckForcedByEnv)
+                if model.updateCheckForcedByEnv {
+                    Text("Set by PARANOID_UPDATE_CHECK in the environment.").foregroundStyle(Theme.warning)
+                }
+                if updateError { Text("Could not save the answer.").foregroundStyle(Theme.warning) }
                 Text("One request to github.com, made by the paranoid launcher. Off until you turn it on.")
                     .font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
             } header: { Text("Updates") }
@@ -59,7 +68,11 @@ struct SettingsView: View {
         .onChange(of: path) { Task { await model.refresh() } }
         .onChange(of: hotkey) { model.applyHotkey() }
         .onChange(of: poll) { model.restartPolling() }
-        .onChange(of: updateCheck) { _, on in model.setUpdateCheck(on) }
+        .onChange(of: updateCheck) { _, on in
+            guard on != model.updateCheckOn else { return }   // already so (or the revert below)
+            updateError = !model.setUpdateCheck(on)
+            if updateError { updateCheck = model.updateCheckOn }
+        }
         .onChange(of: atLogin) { _, on in
             do {
                 if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }

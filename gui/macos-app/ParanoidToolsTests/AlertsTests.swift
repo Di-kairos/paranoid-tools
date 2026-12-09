@@ -95,4 +95,41 @@ final class AlertsTests: XCTestCase {
         XCTAssertEqual(pollSeconds(.infinity), 3600)
         XCTAssertEqual(pollSeconds(.nan), 15)
     }
+
+    // R6-unknown-is-not-an-alarm, through the function refresh() uses: an unreadable poll in the middle of an
+    // open episode raises nothing and keeps the 30-minute clock.
+    func testUnknownPollKeepsTheOpenClock() {
+        let (_, s1) = notificationsFor(verdict: .open, ttl: nil, guarded: false, now: t0, state: NotifyState())
+        let (e2, s2) = notificationsFor(verdict: .unknown, ttl: nil, guarded: false, now: t0.addingTimeInterval(60), state: s1)
+        XCTAssertEqual(e2, []); XCTAssertEqual(s2, s1)
+        let (e3, s3) = notificationsFor(verdict: .open, ttl: nil, guarded: false, now: t0.addingTimeInterval(1801), state: s2)
+        XCTAssertEqual(e3, [.longOpen]); XCTAssertEqual(s3.openSince, t0)
+        let (e4, _) = notificationsFor(verdict: .closed, ttl: 30, guarded: true, now: t0, state: NotifyState())
+        XCTAssertEqual(e4, [], "no countdown over a closed vault")
+    }
+
+    @MainActor
+    func testParanoidBarSettingsComeAlongOnce() {
+        let suite = "paranoidtools.tests." + UUID().uuidString
+        let old = UserDefaults(suiteName: suite + ".old")!, new = UserDefaults(suiteName: suite)!
+        defer { old.removePersistentDomain(forName: suite + ".old"); new.removePersistentDomain(forName: suite) }
+        old.set("/Volumes/Mine", forKey: "vaultVolume")
+        old.set("ctrl-opt-shift-l", forKey: "panicHotkey")
+        old.set(120.0, forKey: "pollSeconds")
+        new.set("off", forKey: SettingsKey.panicHotkey)   // already chosen here: never overwritten
+        AppModel.importParanoidBarSettings(new, from: old)
+        XCTAssertEqual(new.string(forKey: SettingsKey.vaultVolume), "/Volumes/Mine")
+        XCTAssertEqual(new.string(forKey: SettingsKey.panicHotkey), "off")
+        XCTAssertEqual(new.double(forKey: SettingsKey.pollSeconds), 120)
+
+        let junkOld = UserDefaults(suiteName: suite + ".junk")!, fresh = UserDefaults(suiteName: suite + ".fresh")!
+        defer { junkOld.removePersistentDomain(forName: suite + ".junk"); fresh.removePersistentDomain(forName: suite + ".fresh") }
+        junkOld.set("relative/path", forKey: "vaultVolume")
+        junkOld.set("ctrl-alt-del", forKey: "panicHotkey")
+        junkOld.set(2.0, forKey: "pollSeconds")
+        AppModel.importParanoidBarSettings(fresh, from: junkOld)
+        XCTAssertNil(fresh.object(forKey: SettingsKey.vaultVolume))
+        XCTAssertNil(fresh.object(forKey: SettingsKey.panicHotkey))
+        XCTAssertNil(fresh.object(forKey: SettingsKey.pollSeconds))
+    }
 }

@@ -31,6 +31,7 @@ final class AppModel {
         guard !started else { return }
         started = true
         requestNotificationPermission()
+        Self.importParanoidBarSettings()
         Self.migrateHotkeySetting()
         applyHotkey()
         restartPolling()
@@ -69,14 +70,9 @@ final class AppModel {
         snapshot = s
         readAt = Date()
         checkForUpdates(launcher: s.cliPaths["paranoid"])
-        // R6: unknown raises nothing — and resets nothing either: one unreadable poll must not restart the
-        // 30-minute "left open" clock of a vault that is in fact still open.
-        guard s.vault != .unknown else { return }
-        let open = s.vault == .open
-        // TTL only over a really open vault: an orphaned session file must not count down over a closed one.
-        let ttl = open ? s.guardSession?.remaining : nil
-        let (events, next) = decideNotifications(open: open, ttl: ttl, guarded: s.guardSession != nil,
-                                                 now: Date(), state: notifyState)
+        let ttl = s.vault == .open ? s.guardSession?.remaining : nil
+        let (events, next) = notificationsFor(verdict: s.vault, ttl: ttl, guarded: s.guardSession != nil,
+                                              now: Date(), state: notifyState)
         notifyState = next
         for e in events {
             switch e {
@@ -96,14 +92,22 @@ final class AppModel {
                       file: readUpdateState("update-consent")) == "on"
     }
 
-    func setUpdateCheck(_ on: Bool) {
+    /// PARANOID_UPDATE_CHECK=1/0 beats the saved answer: Settings then shows it and does not offer a switch
+    /// that would change nothing.
+    var updateCheckForcedByEnv: Bool { ["0", "1"].contains(ProcessInfo.processInfo.environment["PARANOID_UPDATE_CHECK"]) }
+
+    /// false = the answer could not be saved; the check stays as it was.
+    func setUpdateCheck(_ on: Bool) -> Bool {
         let fm = FileManager.default
-        try? fm.createDirectory(atPath: updateStateDir, withIntermediateDirectories: true)
-        try? (on ? "on" : "off").write(toFile: updateStateDir + "/update-consent", atomically: true, encoding: .utf8)
+        do {
+            try fm.createDirectory(atPath: updateStateDir, withIntermediateDirectories: true)
+            try (on ? "on" : "off").write(toFile: updateStateDir + "/update-consent", atomically: true, encoding: .utf8)
+        } catch { return false }
         // The cached summary was computed under the previous answer.
         try? fm.removeItem(atPath: updateStateDir + "/update-check")
         updateSummary = ""
         Task { await refresh() }
+        return true
     }
 
     private var updateStateDir: String {
@@ -120,14 +124,14 @@ final class AppModel {
         let cache = updateStateDir + "/update-check"
         let mtime = (try? FileManager.default.attributesOfItem(atPath: cache))?[.modificationDate] as? Date
         updateSummary = (readUpdateState("update-check") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if updateCacheStale(mtime: mtime, now: Date()),
-           updateCheckStartedAt.map({ Date().timeIntervalSince($0) >= 3600 }) ?? true,
-           let launcher {
+        let stale = updateCacheStale(mtime: mtime, now: Date())
+        if stale, updateCheckStartedAt.map({ Date().timeIntervalSince($0) >= 3600 }) ?? true, let launcher {
             updateCheckStartedAt = Date()
             startUpdateCheck(launcher)
         }
+        // Announced only from a fresh cache: a day-old one may name a version installed by hand since.
         // Marked as said only once a notification really went out (permission may not be answered yet).
-        if shouldAnnounceUpdate(summary: updateSummary, lastAnnounced: readUpdateState("update-notified") ?? ""),
+        if !stale, shouldAnnounceUpdate(summary: updateSummary, lastAnnounced: readUpdateState("update-notified") ?? ""),
            notify(String(localized: "Update available: \(updateSummary). Install it from the menu bar.")) {
             try? updateSummary.write(toFile: updateStateDir + "/update-notified", atomically: true, encoding: .utf8)
         }
@@ -135,8 +139,10 @@ final class AppModel {
 
     /// The launcher's check, in the background: no Terminal window, nothing waits for it. PATH is set so the
     /// launcher finds the five tools the way a login shell would.
+    /// A check still running an hour later is hung (a tool that never answers `version`): it is stopped,
+    /// so one stuck run cannot block every later check until the app restarts.
     private func startUpdateCheck(_ launcher: String) {
-        if updateCheckProcess?.isRunning == true { return }
+        if let old = updateCheckProcess, old.isRunning { old.terminate() }
         let env = ProcessInfo.processInfo.environment
         let p = Process()
         p.executableURL = URL(fileURLWithPath: launcher)
@@ -154,6 +160,25 @@ final class AppModel {
     func reportActionError(_ text: String) {
         actionError = text
         notify(text)
+    }
+
+    /// This app replaces ParanoidBar: its vault mount point, panic hotkey and poll interval come along, once —
+    /// a key this app already has is never overwritten. Same key names and values; each one is validated.
+    static func importParanoidBarSettings(_ d: UserDefaults = .standard,
+                                          from old: UserDefaults? = UserDefaults(suiteName: "com.di-kairos.paranoidbar")) {
+        guard let old else { return }
+        if d.object(forKey: SettingsKey.vaultVolume) == nil,
+           let v = old.string(forKey: "vaultVolume"), isUsablePath(v) {
+            d.set(v, forKey: SettingsKey.vaultVolume)
+        }
+        if d.object(forKey: SettingsKey.panicHotkey) == nil,
+           let v = old.string(forKey: "panicHotkey"), HotkeyPreset(rawValue: v) != nil {
+            d.set(v, forKey: SettingsKey.panicHotkey)
+        }
+        if d.object(forKey: SettingsKey.pollSeconds) == nil,
+           let v = (old.object(forKey: "pollSeconds") as? NSNumber)?.doubleValue, v >= 5 {
+            d.set(Double(pollSeconds(v)), forKey: SettingsKey.pollSeconds)
+        }
     }
 
     /// An early build of this app stored the hotkey as a Bool under the same key. Read as a preset it would
