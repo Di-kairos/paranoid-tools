@@ -21,3 +21,7 @@ gui/macos/*.dmg
 gui/macos/*.zip
 __pycache__/
 *.pyc
+
+# Window app (ark-hub D-006) — Xcode user state and local builds
+gui/macos-app/**/xcuserdata/
+gui/macos-app/build/

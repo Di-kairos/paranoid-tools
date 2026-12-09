@@ -1,0 +1,449 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		099D908F1D857C1E42BAEAA9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B5DF5C48D5457558D5A4BB21 /* Localizable.xcstrings */; };
+		4FE12ABBC04FAF49B59DA7FC /* ParanoidToolsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9634DEDFF30ED1AB5406520B /* ParanoidToolsApp.swift */; };
+		5C57F13B4439D2497146902E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B26A3C9A29D34729F1248E7 /* Theme.swift */; };
+		670913B98C33B4A27E32DF5E /* VaultStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A8181F330CBEDFB28FCBFD9 /* VaultStateTests.swift */; };
+		685C9394164DF9268940D300 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 659E34AFBCDB8B38DB5A002A /* Assets.xcassets */; };
+		9FDBB520B22D344A431359B0 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EB6E54AE6EAC272004EA1C /* RootView.swift */; };
+		D407C1FA005BC472B9CFF301 /* VaultState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BEFE27EFDCFDD07AEB56D4 /* VaultState.swift */; };
+		D9E5AA37E0320D91E7B3CAC2 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AADA7103AC2EF9FCE1A2F2B5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D637BF9E605E32B548987682 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 488348ECA013B7C8C5B86089;
+			remoteInfo = ParanoidTools;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0E826828030DFFD3A89B65B0 /* ParanoidToolsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ParanoidToolsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A8181F330CBEDFB28FCBFD9 /* VaultStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultStateTests.swift; sourceTree = "<group>"; };
+		48F484D994544F11BF4B03E9 /* ParanoidTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParanoidTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		52520991ED2534A5CD85F926 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		659E34AFBCDB8B38DB5A002A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		73EB6E54AE6EAC272004EA1C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		86BEFE27EFDCFDD07AEB56D4 /* VaultState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultState.swift; sourceTree = "<group>"; };
+		9634DEDFF30ED1AB5406520B /* ParanoidToolsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParanoidToolsApp.swift; sourceTree = "<group>"; };
+		9B26A3C9A29D34729F1248E7 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B5DF5C48D5457558D5A4BB21 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		03752505C485112A2C1B6915 = {
+			isa = PBXGroup;
+			children = (
+				6EE30A978CFBF1355EBB23C9 /* ParanoidTools */,
+				339F79B87BFB928CA749C5F7 /* ParanoidToolsTests */,
+				9DE23FB400E9DBBEB9BFB199 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		339F79B87BFB928CA749C5F7 /* ParanoidToolsTests */ = {
+			isa = PBXGroup;
+			children = (
+				1A8181F330CBEDFB28FCBFD9 /* VaultStateTests.swift */,
+			);
+			path = ParanoidToolsTests;
+			sourceTree = "<group>";
+		};
+		6EE30A978CFBF1355EBB23C9 /* ParanoidTools */ = {
+			isa = PBXGroup;
+			children = (
+				659E34AFBCDB8B38DB5A002A /* Assets.xcassets */,
+				52520991ED2534A5CD85F926 /* Info.plist */,
+				B5DF5C48D5457558D5A4BB21 /* Localizable.xcstrings */,
+				6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */,
+				9634DEDFF30ED1AB5406520B /* ParanoidToolsApp.swift */,
+				73EB6E54AE6EAC272004EA1C /* RootView.swift */,
+				9B26A3C9A29D34729F1248E7 /* Theme.swift */,
+				86BEFE27EFDCFDD07AEB56D4 /* VaultState.swift */,
+			);
+			path = ParanoidTools;
+			sourceTree = "<group>";
+		};
+		9DE23FB400E9DBBEB9BFB199 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				48F484D994544F11BF4B03E9 /* ParanoidTools.app */,
+				0E826828030DFFD3A89B65B0 /* ParanoidToolsTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		46E6BB420B69A0C517FDD6CB /* ParanoidToolsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D3A901F3C4947704025EC72A /* Build configuration list for PBXNativeTarget "ParanoidToolsTests" */;
+			buildPhases = (
+				8012AD3BB832B19066DB6658 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B19E48AD7605CD2D3FE0B530 /* PBXTargetDependency */,
+			);
+			name = ParanoidToolsTests;
+			packageProductDependencies = (
+			);
+			productName = ParanoidToolsTests;
+			productReference = 0E826828030DFFD3A89B65B0 /* ParanoidToolsTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		488348ECA013B7C8C5B86089 /* ParanoidTools */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 70907E419804231379D14F86 /* Build configuration list for PBXNativeTarget "ParanoidTools" */;
+			buildPhases = (
+				3D514C1794A059F849FB52E5 /* Sources */,
+				7A0AE4AC28668FFE192BCBF3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ParanoidTools;
+			packageProductDependencies = (
+			);
+			productName = ParanoidTools;
+			productReference = 48F484D994544F11BF4B03E9 /* ParanoidTools.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D637BF9E605E32B548987682 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					46E6BB420B69A0C517FDD6CB = {
+						DevelopmentTeam = TA24A89R8H;
+						ProvisioningStyle = Automatic;
+					};
+					488348ECA013B7C8C5B86089 = {
+						DevelopmentTeam = TA24A89R8H;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 1B42B68DB457204EAEC98145 /* Build configuration list for PBXProject "ParanoidTools" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				ru,
+			);
+			mainGroup = 03752505C485112A2C1B6915;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9DE23FB400E9DBBEB9BFB199 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				488348ECA013B7C8C5B86089 /* ParanoidTools */,
+				46E6BB420B69A0C517FDD6CB /* ParanoidToolsTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7A0AE4AC28668FFE192BCBF3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				685C9394164DF9268940D300 /* Assets.xcassets in Resources */,
+				099D908F1D857C1E42BAEAA9 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3D514C1794A059F849FB52E5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9E5AA37E0320D91E7B3CAC2 /* OverviewView.swift in Sources */,
+				4FE12ABBC04FAF49B59DA7FC /* ParanoidToolsApp.swift in Sources */,
+				9FDBB520B22D344A431359B0 /* RootView.swift in Sources */,
+				5C57F13B4439D2497146902E /* Theme.swift in Sources */,
+				D407C1FA005BC472B9CFF301 /* VaultState.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8012AD3BB832B19066DB6658 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				670913B98C33B4A27E32DF5E /* VaultStateTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B19E48AD7605CD2D3FE0B530 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 488348ECA013B7C8C5B86089 /* ParanoidTools */;
+			targetProxy = AADA7103AC2EF9FCE1A2F2B5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01283EA83AD9E4B6E737C884 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dikairos.paranoidtools.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ParanoidTools.app/Contents/MacOS/ParanoidTools";
+			};
+			name = Debug;
+		};
+		2EE32B02B2842FE010FDF211 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = ParanoidTools/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dikairos.paranoidtools;
+				PRODUCT_NAME = ParanoidTools;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		8AE9B753F6EF4E3506A25730 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = TA24A89R8H;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B38AFA8926D8CB5525F2184F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dikairos.paranoidtools.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ParanoidTools.app/Contents/MacOS/ParanoidTools";
+			};
+			name = Release;
+		};
+		D017757939DE92538573D015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = TA24A89R8H;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F8ADADF6CC6BF80EA6033048 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = ParanoidTools/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dikairos.paranoidtools;
+				PRODUCT_NAME = ParanoidTools;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1B42B68DB457204EAEC98145 /* Build configuration list for PBXProject "ParanoidTools" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D017757939DE92538573D015 /* Debug */,
+				8AE9B753F6EF4E3506A25730 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		70907E419804231379D14F86 /* Build configuration list for PBXNativeTarget "ParanoidTools" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2EE32B02B2842FE010FDF211 /* Debug */,
+				F8ADADF6CC6BF80EA6033048 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D3A901F3C4947704025EC72A /* Build configuration list for PBXNativeTarget "ParanoidToolsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01283EA83AD9E4B6E737C884 /* Debug */,
+				B38AFA8926D8CB5525F2184F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D637BF9E605E32B548987682 /* Project object */;
+}
