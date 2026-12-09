@@ -27,6 +27,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Paranoid Tools opens Terminal to run the command you picked. Passwords are typed there, never into this window.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
 </dict>

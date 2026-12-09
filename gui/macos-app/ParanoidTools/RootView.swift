@@ -66,6 +66,7 @@ struct RootView: View {
             Group {
                 switch selection {
                 case .overview: OverviewView()
+                case .vault: VaultView()
                 default:
                     // ponytail: placeholder until each tool gets its screen (next packs); the launcher covers them today.
                     Page(title: selection.title, subtitle: selection.subtitle) {

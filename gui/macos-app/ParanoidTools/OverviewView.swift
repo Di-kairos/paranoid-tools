@@ -2,16 +2,15 @@
 import SwiftUI
 
 struct OverviewView: View {
-    @State private var snapshot: Snapshot?
-    @State private var readAt = Date()
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Page(title: "Overview", subtitle: "What is protected right now") {
-            if let s = snapshot {
+            if let s = model.snapshot {
                 PageSection("Vault") {
-                    LeaderRow(title: Text("State")) { vaultText(s.vault) }
+                    LeaderRow(title: Text("State")) { VaultStateText(verdict: s.vault) }
                     LeaderRow(title: Text("Mount point")) { Text(verbatim: s.mountPoint) }
-                    LeaderRow(title: Text("Container")) { Text(verbatim: abbreviated(s.containerPath)) }
+                    LeaderRow(title: Text("Container")) { Text(verbatim: abbreviatedPath(s.containerPath)) }
                 }
                 PageSection("Disk encryption") {
                     LeaderRow(title: Text(verbatim: "FileVault")) {
@@ -28,7 +27,7 @@ struct OverviewView: View {
                             if let r = g.remaining {
                                 // Ticks between reads: the countdown runs from the time of the last read.
                                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                                    let left = max(0, r - Int(ctx.date.timeIntervalSince(readAt)))
+                                    let left = max(0, r - Int(ctx.date.timeIntervalSince(model.readAt)))
                                     Text("Closes in \(formatDuration(left))")
                                 }
                             } else {
@@ -52,29 +51,5 @@ struct OverviewView: View {
                 ProgressView().controlSize(.small)
             }
         }
-        .task {
-            // ponytail: fixed 15 s poll, as ParanoidBar's default; a setting when someone needs another pace.
-            while !Task.isCancelled {
-                let s = await Task.detached { readSnapshot() }.value
-                snapshot = s
-                readAt = Date()
-                try? await Task.sleep(for: .seconds(15))
-            }
-        }
-    }
-
-    @ViewBuilder private func vaultText(_ v: VaultVerdict) -> some View {
-        switch v {
-        case .open: Text("Open — data is reachable").foregroundStyle(Theme.danger)
-        case .closed: Text("Closed")
-        case .none: Text("Not created")
-        // R6: unknown is not an alarm, but it is named — never passed off as closed.
-        case .unknown: Text("Unknown — the volume list could not be read").foregroundStyle(Theme.warning)
-        }
-    }
-
-    private func abbreviated(_ path: String) -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 }

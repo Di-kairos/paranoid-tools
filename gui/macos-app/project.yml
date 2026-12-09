@@ -49,6 +49,8 @@ targets:
         CFBundleLocalizations: [en, ru]
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: ""
+        # Actions are handed to Terminal through Apple Events (osascript `do script`); macOS asks once, with this reason.
+        NSAppleEventsUsageDescription: Paranoid Tools opens Terminal to run the command you picked. Passwords are typed there, never into this window.
     settings:
       base:
         PRODUCT_NAME: ParanoidTools

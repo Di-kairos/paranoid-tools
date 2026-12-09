@@ -330,6 +330,96 @@
           }
         }
       }
+    },
+    "Actions": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия"
+          }
+        }
+      }
+    },
+    "Full status": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробный статус"
+          }
+        }
+      }
+    },
+    "Delete the vault…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сейф…"
+          }
+        }
+      }
+    },
+    "Each button opens Terminal. The password is typed there, never in this window.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая кнопка открывает Терминал. Пароль вводится там, а не в этом окне."
+          }
+        }
+      }
+    },
+    "securetrash is not installed. Install Paranoid Tools from the README first.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "securetrash не установлен. Сначала установите Paranoid Tools по инструкции из README."
+          }
+        }
+      }
+    },
+    "Close the vault": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть сейф"
+          }
+        }
+      }
+    },
+    "Open the vault": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть сейф"
+          }
+        }
+      }
+    },
+    "Create a vault": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать сейф"
+          }
+        }
+      }
+    },
+    "Ask securetrash": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросить securetrash"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

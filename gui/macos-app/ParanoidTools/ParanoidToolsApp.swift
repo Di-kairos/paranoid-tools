@@ -3,10 +3,16 @@ import SwiftUI
 @main
 struct ParanoidToolsApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @State private var model = AppModel()
 
     var body: some Scene {
         Window("Paranoid Tools", id: "main") {
             RootView()
+                .environment(model)
+                .task { await model.run() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { await model.refresh() }
+                }
         }
         .defaultSize(width: 860, height: 620)
     }
