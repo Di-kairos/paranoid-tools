@@ -30,6 +30,9 @@ final class AppModel {
     private var updateCheckProcess: Process?
     /// The summary whose notice is on its way to macOS: not sent again meanwhile.
     private var updateNoticeInFlight: String?
+    /// The last summary macOS took — kept in memory too, so a failed write of update-notified does not repeat it
+    /// every poll.
+    private var updateNoticeShown: String?
 
     func start() {
         guard !started else { return }
@@ -139,16 +142,19 @@ final class AppModel {
         // Shown and announced only from a fresh cache: a day-old one may name a version installed by hand since.
         updateSummary = stale ? "" : (readUpdateState("update-check") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if stale, updateCheckStartedAt.map({ Date().timeIntervalSince($0) >= 3600 }) ?? true, let launcher {
-            updateCheckStartedAt = Date()
             startUpdateCheck(launcher)
         }
         let summary = updateSummary
-        guard updateNoticeInFlight != summary,
-              shouldAnnounceUpdate(summary: summary, lastAnnounced: readUpdateState("update-notified") ?? "") else { return }
+        // One notice on its way at a time; the next poll decides again from the then-current summary.
+        guard updateNoticeInFlight == nil,
+              shouldAnnounceUpdate(summary: summary,
+                                   lastAnnounced: updateNoticeShown ?? readUpdateState("update-notified") ?? "") else { return }
         let dir = updateStateDir
         let sent = notify(String(localized: "Update available: \(summary). Install it from the menu bar.")) { [weak self] ok in
             self?.updateNoticeInFlight = nil
-            if ok { try? summary.write(toFile: dir + "/update-notified", atomically: true, encoding: .utf8) }
+            guard ok else { return }
+            self?.updateNoticeShown = summary
+            try? summary.write(toFile: dir + "/update-notified", atomically: true, encoding: .utf8)
         }
         if sent { updateNoticeInFlight = summary }
     }
@@ -157,7 +163,8 @@ final class AppModel {
     /// launcher finds the five tools the way a login shell would.
     /// One run at a time. A run still going an hour later is hung (a tool that never answers `version`): it is
     /// stopped by its own timer, and the next one starts only after it has ended.
-    // ponytail: SIGTERM reaches the launcher, not a child it left hanging; curl in it has its own timeouts.
+    // ponytail: SIGTERM reaches the launcher (bash, which exits on it), not a child it left hanging; curl in it
+    // has its own timeouts. A launcher that outlives SIGTERM would block later checks until the app restarts.
     private func startUpdateCheck(_ launcher: String) {
         if let old = updateCheckProcess, old.isRunning { return }
         let env = ProcessInfo.processInfo.environment
@@ -172,6 +179,7 @@ final class AppModel {
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return }
+        updateCheckStartedAt = Date()   // the hourly retry counts from a run that really started
         updateCheckProcess = p
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(3600))
