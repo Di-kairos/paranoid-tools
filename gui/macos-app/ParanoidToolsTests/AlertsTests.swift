@@ -66,4 +66,33 @@ final class AlertsTests: XCTestCase {
         XCTAssertNil(parseVersion("✗ unknown command"))
         XCTAssertNil(parseVersion(""))
     }
+
+    // Same cases as ParanoidBar's --selftest: the two apps and the launcher must agree on consent.
+    func testUpdateConsent() {
+        XCTAssertEqual(updateConsent(env: nil, file: nil), "")
+        XCTAssertEqual(updateConsent(env: nil, file: "on\n"), "on")
+        XCTAssertEqual(updateConsent(env: nil, file: "maybe"), "")
+        XCTAssertEqual(updateConsent(env: "0", file: "on"), "off")
+        XCTAssertEqual(updateConsent(env: "1", file: "off"), "on")
+    }
+
+    func testUpdateCacheStaleAndAnnounceOnce() {
+        XCTAssertTrue(updateCacheStale(mtime: nil, now: t0))
+        XCTAssertFalse(updateCacheStale(mtime: t0.addingTimeInterval(-3600), now: t0))
+        XCTAssertTrue(updateCacheStale(mtime: t0.addingTimeInterval(-86400), now: t0))
+        XCTAssertFalse(shouldAnnounceUpdate(summary: "", lastAnnounced: ""))
+        XCTAssertTrue(shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.20", lastAnnounced: ""))
+        XCTAssertFalse(shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.20", lastAnnounced: "panic 0.1.19→0.1.20\n"))
+        XCTAssertTrue(shouldAnnounceUpdate(summary: "panic 0.1.19→0.1.21", lastAnnounced: "panic 0.1.19→0.1.20"))
+    }
+
+    func testPollSecondsClamped() {
+        XCTAssertEqual(pollSeconds(0), 15)        // never set
+        XCTAssertEqual(pollSeconds(4), 15)
+        XCTAssertEqual(pollSeconds(5), 5)
+        XCTAssertEqual(pollSeconds(300), 300)
+        XCTAssertEqual(pollSeconds(1e12), 3600)
+        XCTAssertEqual(pollSeconds(.infinity), 3600)
+        XCTAssertEqual(pollSeconds(.nan), 15)
+    }
 }

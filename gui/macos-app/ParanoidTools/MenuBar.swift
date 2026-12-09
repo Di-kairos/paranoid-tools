@@ -45,6 +45,10 @@ struct MenuBarContent: View {
             .disabled(model.snapshot?.cliPaths["panic"] == nil)
         Button("Open the launcher") { runInTerminal("paranoid") }
             .disabled(model.snapshot?.cliPaths["paranoid"] == nil)
+        if !model.updateSummary.isEmpty {
+            Button("Update available: \(model.updateSummary)") { runInTerminal("paranoid", ["update"]) }
+                .disabled(model.snapshot?.cliPaths["paranoid"] == nil)
+        }
         Divider()
         // A menu bar click does not activate the app (cooperative activation, macOS 14+): activate first,
         // or the window opens behind the frontmost app. SettingsLink is unreliable inside MenuBarExtra.

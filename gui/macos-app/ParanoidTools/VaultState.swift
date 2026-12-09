@@ -130,6 +130,7 @@ enum SettingsKey {
     static let vaultVolume = "vaultVolume"
     static let vaultPath = "vaultPath"
     static let panicHotkey = "panicHotkey"
+    static let pollSeconds = "pollSeconds"
 }
 
 /// One read of the machine. Paths: `vaultLocation()`; vaultwatch sessions honor VW_STATE_DIR like the CLI.

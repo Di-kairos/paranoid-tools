@@ -31,6 +31,34 @@ func decideNotifications(open: Bool, ttl: Int?, guarded: Bool, now: Date, state:
     return (events, s)
 }
 
+// --- update check: the rules shared with the launcher (paranoid _update_consent), ParanoidBar and the
+// Windows tray. The app never goes online itself: the launcher's `_update-check` does, with consent.
+/// PARANOID_UPDATE_CHECK=1/0 beats the saved answer; otherwise the file's "on"/"off"; anything else is "" —
+/// never asked, and the check stays off.
+func updateConsent(env: String?, file: String?) -> String {
+    if env == "1" { return "on" }
+    if env == "0" { return "off" }
+    let v = (file ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    return (v == "on" || v == "off") ? v : ""
+}
+
+/// The launcher's cache is a day old (or missing) → time to start its check again.
+func updateCacheStale(mtime: Date?, now: Date) -> Bool {
+    guard let m = mtime else { return true }
+    return now.timeIntervalSince(m) >= 86400
+}
+
+/// One notification per new set of versions: the last one announced is kept on disk.
+func shouldAnnounceUpdate(summary: String, lastAnnounced: String) -> Bool {
+    !summary.isEmpty && summary != lastAnnounced.trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// Status poll interval, seconds: unset or under 5 → 15 (ParanoidBar's default); capped at an hour, or TTL
+/// warnings come too late to help. Mirrors ParanoidBar and the Windows tray.
+func pollSeconds(_ stored: Double) -> Int {
+    stored >= 5 ? Int(min(stored, 3600)) : 15
+}
+
 /// Native notifications under this app's own name. ParanoidBar used osascript `display notification`
 /// because a bare binary cannot; that route posts as Script Editor and is dropped silently when Script Editor
 /// has no notification permission (Antigravity research, s70). No secrets in the text — state only.
@@ -49,10 +77,12 @@ func requestNotificationPermission() {
     }
 }
 
-@MainActor
-func notify(_ text: String) {
-    guard permissionAnswered else { return }
+/// false = not sent (no answer to the permission prompt yet): a once-only notice must not count as said.
+@MainActor @discardableResult
+func notify(_ text: String) -> Bool {
+    guard permissionAnswered else { return false }
     post(text)
+    return true
 }
 
 private func post(_ text: String) {

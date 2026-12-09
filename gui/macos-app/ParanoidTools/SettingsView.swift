@@ -1,4 +1,4 @@
-// Settings: where the vault lives, the panic hotkey, opening at login.
+// Settings: where the vault lives, the panic hotkey, opening at login, the status pace, the update check.
 import ServiceManagement
 import SwiftUI
 
@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.vaultVolume) private var volume = ""
     @AppStorage(SettingsKey.vaultPath) private var path = ""
     @AppStorage(SettingsKey.panicHotkey) private var hotkey = HotkeyPreset.ctrlOptShiftP.rawValue
+    @AppStorage(SettingsKey.pollSeconds) private var poll = 15.0
+    @State private var updateCheck = AppModel.shared.updateCheckOn
     /// .requiresApproval counts as "on": the person asked for it, macOS is waiting for their approval.
     @State private var atLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
     @State private var loginError: String?
@@ -37,13 +39,27 @@ struct SettingsView: View {
                         Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
                     }
                 }
+                Picker("Refresh the status every", selection: $poll) {
+                    Text("5 seconds").tag(5.0)
+                    Text("15 seconds").tag(15.0)
+                    Text("30 seconds").tag(30.0)
+                    Text("1 minute").tag(60.0)
+                    Text("5 minutes").tag(300.0)
+                }
             } header: { Text("Background") }
+            Section {
+                Toggle("Check for updates once a day", isOn: $updateCheck)
+                Text("One request to github.com, made by the paranoid launcher. Off until you turn it on.")
+                    .font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
+            } header: { Text("Updates") }
         }
         .formStyle(.grouped)
         .frame(width: 460)
         .onChange(of: volume) { Task { await model.refresh() } }
         .onChange(of: path) { Task { await model.refresh() } }
         .onChange(of: hotkey) { model.applyHotkey() }
+        .onChange(of: poll) { model.restartPolling() }
+        .onChange(of: updateCheck) { _, on in model.setUpdateCheck(on) }
         .onChange(of: atLogin) { _, on in
             do {
                 if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
