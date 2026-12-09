@@ -39,7 +39,9 @@ final class AppModel {
 
     /// Forget what was announced and decide again from the next read (after notification permission arrives).
     func reannounce() {
-        notifyState = NotifyState()
+        generation += 1   // a read started before the answer must not land and announce an old session
+        // Only the "already said" marks go: the 30-minute clock of a vault open all along keeps running.
+        notifyState = NotifyState(openSince: notifyState.openSince)
         Task { await refresh() }
     }
 
