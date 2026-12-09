@@ -273,8 +273,8 @@ func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) 
         p.terminate()
         DispatchQueue.global().asyncAfter(deadline: .now() + 1) { if p.isRunning { kill(pid, SIGKILL) } }
     }
+    // Not cancelled on return: a child that closed stdout and then hung is still killed (the item checks isRunning).
     DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
-    defer { killer.cancel() }
     // The read runs aside and is waited for with a deadline: a grandchild holding stdout open must not
     // hang the poll. On timeout the reader thread is abandoned (ponytail: one leaked thread per hang).
     let box = CaptureBox()
