@@ -51,7 +51,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ru]
+        CFBundleLocalizations: [en, ru, uk]
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: ""
         # Actions are handed to Terminal through Apple Events (osascript `do script`); macOS asks once, with this reason.

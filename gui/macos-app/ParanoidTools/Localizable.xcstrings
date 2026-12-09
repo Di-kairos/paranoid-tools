@@ -8,12 +8,24 @@
             "state": "translated",
             "value": "Обзор"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Огляд"
+          }
         }
       }
     },
     "Vault": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Сейф"
@@ -28,6 +40,12 @@
             "state": "translated",
             "value": "Охрана"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охорона"
+          }
         }
       }
     },
@@ -37,6 +55,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Черновик"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чернетка"
           }
         }
       }
@@ -48,6 +72,12 @@
             "state": "translated",
             "value": "Доли"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частки"
+          }
         }
       }
     },
@@ -57,6 +87,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Паника"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Паніка"
           }
         }
       }
@@ -68,6 +104,12 @@
             "state": "translated",
             "value": "Проверка"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірка"
+          }
         }
       }
     },
@@ -77,6 +119,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Инструменты"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Інструменти"
           }
         }
       }
@@ -88,6 +136,12 @@
             "state": "translated",
             "value": "Доверие"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Довіра"
+          }
         }
       }
     },
@@ -97,6 +151,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что защищено прямо сейчас"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що захищено просто зараз"
           }
         }
       }
@@ -108,6 +168,12 @@
             "state": "translated",
             "value": "Зашифрованный образ для файлов, которые не должны утечь"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зашифрований образ диска для файлів, які не повинні витекти"
+          }
         }
       }
     },
@@ -117,6 +183,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разделить секрет, чтобы целиком он не лежал нигде"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розділити секрет, щоб цілком він не лежав ніде"
           }
         }
       }
@@ -128,6 +200,12 @@
             "state": "translated",
             "value": "Спрятать всё и запереть экран одним движением"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховати все й заблокувати екран одним рухом"
+          }
         }
       }
     },
@@ -137,6 +215,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Состояние"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стан"
           }
         }
       }
@@ -148,12 +232,24 @@
             "state": "translated",
             "value": "Точка монтирования"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точка монтування"
+          }
         }
       }
     },
     "Container": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Контейнер"
@@ -168,6 +264,12 @@
             "state": "translated",
             "value": "Шифрование диска"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шифрування диска"
+          }
         }
       }
     },
@@ -177,6 +279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Включено"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкнено"
           }
         }
       }
@@ -188,6 +296,12 @@
             "state": "translated",
             "value": "Выключено"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вимкнено"
+          }
         }
       }
     },
@@ -197,6 +311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестно"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Невідомо"
           }
         }
       }
@@ -208,6 +328,12 @@
             "state": "translated",
             "value": "Включена, без срока"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкнено, без терміну"
+          }
         }
       }
     },
@@ -217,6 +343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Установлено"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встановлено"
           }
         }
       }
@@ -228,6 +360,12 @@
             "state": "translated",
             "value": "Не найден"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не знайдено"
+          }
         }
       }
     },
@@ -237,6 +375,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это окно только показывает состояние. Пароли и всё, что меняет файлы, остаётся за самими инструментами — в Терминале."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вікно лише показує стан. Паролі й усе, що змінює ваші файли, лишається за самими інструментами — у Терміналі."
           }
         }
       }
@@ -248,6 +392,12 @@
             "state": "translated",
             "value": "Открыт — данные доступны"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрито — дані доступні"
+          }
         }
       }
     },
@@ -257,6 +407,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыт"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрито"
           }
         }
       }
@@ -268,6 +424,12 @@
             "state": "translated",
             "value": "Не создан"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не створено"
+          }
         }
       }
     },
@@ -277,6 +439,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестно — не удалось прочитать список томов"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Невідомо — не вдалося прочитати список томів"
           }
         }
       }
@@ -288,6 +456,12 @@
             "state": "translated",
             "value": "Действия"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дії"
+          }
         }
       }
     },
@@ -297,6 +471,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подробный статус"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Детальний стан"
           }
         }
       }
@@ -308,6 +488,12 @@
             "state": "translated",
             "value": "Удалить сейф…"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити сейф…"
+          }
         }
       }
     },
@@ -317,6 +503,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Каждая кнопка открывает Терминал. Пароль вводится там, а не в этом окне."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кожна кнопка відкриває Термінал. Пароль вводиться там, а не в цьому вікні."
           }
         }
       }
@@ -328,6 +520,12 @@
             "state": "translated",
             "value": "securetrash не установлен. Сначала установите Paranoid Tools по инструкции из README."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "securetrash не встановлено. Спершу встановіть Paranoid Tools за інструкцією з README."
+          }
         }
       }
     },
@@ -337,6 +535,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть сейф"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрити сейф"
           }
         }
       }
@@ -348,6 +552,12 @@
             "state": "translated",
             "value": "Открыть сейф"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити сейф"
+          }
         }
       }
     },
@@ -357,6 +567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Создать сейф"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Створити сейф"
           }
         }
       }
@@ -368,6 +584,12 @@
             "state": "translated",
             "value": "Спросить securetrash"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запитати securetrash"
+          }
         }
       }
     },
@@ -377,6 +599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ не установлен. Сначала установите Paranoid Tools по инструкции из README."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не встановлено. Спершу встановіть Paranoid Tools за інструкцією з README."
           }
         }
       }
@@ -388,6 +616,12 @@
             "state": "translated",
             "value": "1 час"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 година"
+          }
         }
       }
     },
@@ -397,6 +631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "2 часа"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 години"
           }
         }
       }
@@ -408,6 +648,12 @@
             "state": "translated",
             "value": "30 минут"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 хвилин"
+          }
         }
       }
     },
@@ -417,6 +663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 часа"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 години"
           }
         }
       }
@@ -428,6 +680,12 @@
             "state": "translated",
             "value": "В фоне"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У фоні"
+          }
         }
       }
     },
@@ -437,6 +695,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "По умолчанию секрет делится на 3 доли, и любые 2 собирают его обратно. Храните их в разных местах: одна доля сама по себе ничего не раскрывает. Учебное восстановление проверяет, что доли по-прежнему работают, и не показывает секрет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Типово секрет ділиться на 3 частки, і будь-які 2 відновлюють його. Зберігайте їх у різних місцях: одна частка сама по собі нічого не розкриває. Навчальне відновлення перевіряє, що частки досі працюють, і не показує секрет."
           }
         }
       }
@@ -448,6 +712,12 @@
             "state": "translated",
             "value": "Проверить опубликованные релизы"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірити опубліковані релізи"
+          }
         }
       }
     },
@@ -457,6 +727,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Проверяет, что доли по-прежнему собирают секрет, и не показывает его"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевіряє, що частки досі відновлюють секрет, і не показує його"
           }
         }
       }
@@ -468,6 +744,12 @@
             "state": "translated",
             "value": "Закрыть через"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрити через"
+          }
         }
       }
     },
@@ -477,6 +759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Собрать из долей"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зібрати з часток"
           }
         }
       }
@@ -488,6 +776,12 @@
             "state": "translated",
             "value": "Отключает сейф и другие образы дисков, очищает буфер обмена, останавливает облачную синхронизацию и запирает экран."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Від'єднує сейф та інші образи дисків, очищає буфер обміну, зупиняє хмарну синхронізацію й блокує екран."
+          }
         }
       }
     },
@@ -497,6 +791,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скачивает релиз каждого инструмента с github.com и проверяет в Терминале подпись Ed25519 и контрольные суммы. Это единственное действие в приложении, которое выходит в сеть, и только по нажатию. Ту же подпись проверяет install.sh при установке."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завантажує реліз кожного інструмента з github.com і перевіряє в Терміналі підпис Ed25519 та контрольні суми. Це єдина дія в застосунку, що виходить у мережу, і лише після натискання. Той самий підпис перевіряє install.sh під час встановлення."
           }
         }
       }
@@ -508,6 +808,12 @@
             "state": "translated",
             "value": "Поставить под охрану"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставити під охорону"
+          }
         }
       }
     },
@@ -517,6 +823,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Охрана: включена, без срока"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охорона: увімкнено, без терміну"
           }
         }
       }
@@ -528,6 +840,12 @@
             "state": "translated",
             "value": "Горячая клавиша"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гаряча клавіша"
+          }
         }
       }
     },
@@ -537,6 +855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Оставьте пустым — будут пути securetrash по умолчанию. Эти пути уходят с каждой командой, поэтому окно и инструменты смотрят на один и тот же сейф."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Залиште порожнім — будуть типові шляхи securetrash. Ці шляхи передаються з кожною командою, тож вікно й інструменти бачать той самий сейф."
           }
         }
       }
@@ -548,6 +872,12 @@
             "state": "translated",
             "value": "Посмотреть вставленный текст"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглянути вставлений текст"
+          }
         }
       }
     },
@@ -557,6 +887,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Без таймера — пока не закрою сам"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без таймера — поки не закрию сам"
           }
         }
       }
@@ -568,6 +904,12 @@
             "state": "translated",
             "value": "Открыть Paranoid Tools"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити Paranoid Tools"
+          }
         }
       }
     },
@@ -577,6 +919,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запускать при входе"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкривати під час входу"
           }
         }
       }
@@ -588,6 +936,12 @@
             "state": "translated",
             "value": "Сначала откройте сейф — под охрану ставится только открытый."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спершу відкрийте сейф — під охорону ставиться лише відкритий."
+          }
         }
       }
     },
@@ -597,6 +951,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ПАНИКА"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПАНІКА"
           }
         }
       }
@@ -608,6 +968,12 @@
             "state": "translated",
             "value": "ПАНИКА — спрятать и запереть"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПАНІКА — сховати й заблокувати"
+          }
         }
       }
     },
@@ -617,6 +983,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите дважды в пределах 2 секунд: второе нажатие и есть подтверждение. Работает из любого приложения. Отключается в настройках."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть двічі протягом 2 секунд: друге натискання і є підтвердженням. Працює з будь-якого застосунку. Вимикається в параметрах."
           }
         }
       }
@@ -628,6 +1000,12 @@
             "state": "translated",
             "value": "Завершить Paranoid Tools"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершити Paranoid Tools"
+          }
         }
       }
     },
@@ -637,6 +1015,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Учебное восстановление"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навчальне відновлення"
           }
         }
       }
@@ -648,6 +1032,12 @@
             "state": "translated",
             "value": "Настройки…"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Параметри…"
+          }
         }
       }
     },
@@ -657,6 +1047,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доли защищены ровно настолько, насколько надёжны места, где они лежат. С SLIP-39 и аппаратными кошельками seedsplit пока не совместим."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частки захищені рівно настільки, наскільки надійні місця, де вони лежать. З SLIP-39 та апаратними гаманцями seedsplit поки не сумісний."
           }
         }
       }
@@ -668,6 +1064,12 @@
             "state": "translated",
             "value": "Подписанные релизы, которые можно проверить самому"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підписані релізи, які можна перевірити самому"
+          }
         }
       }
     },
@@ -677,6 +1079,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разделить секрет"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розділити секрет"
           }
         }
       }
@@ -688,6 +1096,12 @@
             "state": "translated",
             "value": "Снять охрану"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зняти охорону"
+          }
         }
       }
     },
@@ -697,6 +1111,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Занята другим приложением"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зайнята іншим застосунком"
           }
         }
       }
@@ -708,6 +1128,12 @@
             "state": "translated",
             "value": "Занята другим приложением — может, ещё запущен ParanoidBar?"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зайнята іншим застосунком — можливо, ще запущено ParanoidBar?"
+          }
         }
       }
     },
@@ -717,6 +1143,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Время охраны вышло, а сейф всё ещё ОТКРЫТ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Час охорони сплив, а сейф досі ВІДКРИТИЙ"
           }
         }
       }
@@ -728,6 +1160,12 @@
             "state": "translated",
             "value": "Заметка живёт в открытом сейфе или на RAM-диске. Когда вы закрываете редактор, файл затирается, а история редактора чистится. Вставленный текст показывается в Терминале и никуда не записывается."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нотатка живе у відкритому сейфі або на RAM-диску. Коли ви закриваєте редактор, файл затирається, а історія редактора очищується. Вставлений текст показується в Терміналі й нікуди не записується."
+          }
         }
       }
     },
@@ -737,6 +1175,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейф открыт уже больше 30 минут"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф відкритий уже понад 30 хвилин"
           }
         }
       }
@@ -748,6 +1192,12 @@
             "state": "translated",
             "value": "Сейф закрыт"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф закрито"
+          }
         }
       }
     },
@@ -758,12 +1208,24 @@
             "state": "translated",
             "value": "Сейф открыт"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф відкрито"
+          }
         }
       }
     },
     "Vault: %@": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф: %@"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Сейф: %@"
@@ -778,6 +1240,12 @@
             "state": "translated",
             "value": "Что делает"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що робить"
+          }
         }
       }
     },
@@ -787,6 +1255,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чего не обещает"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чого не обіцяє"
           }
         }
       }
@@ -798,6 +1272,12 @@
             "state": "translated",
             "value": "Что произойдёт"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що станеться"
+          }
         }
       }
     },
@@ -807,6 +1287,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Написать заметку"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Написати нотатку"
           }
         }
       }
@@ -818,6 +1304,12 @@
             "state": "translated",
             "value": "закрыт"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "закрито"
+          }
         }
       }
     },
@@ -827,6 +1319,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS всё же может оставить копию в swap или в истории прокрутки Терминала. ghostdraft называет эти места, а не обещает «ноль следов»."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS усе ж може лишити копію у swap або в історії прокручування Термінала. ghostdraft називає ці місця, а не обіцяє «нуль слідів»."
           }
         }
       }
@@ -838,6 +1336,12 @@
             "state": "translated",
             "value": "не создан"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не створено"
+          }
         }
       }
     },
@@ -847,6 +1351,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "открыт"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "відкрито"
           }
         }
       }
@@ -858,6 +1368,12 @@
             "state": "translated",
             "value": "panic прячет и запирает — ничего не уничтожает. Файлы, открытые в сейфе, могут повредиться при принудительном отключении: это цена скорости."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "panic ховає й блокує — нічого не знищує. Файли, відкриті в сейфі, можуть пошкодитися під час примусового від'єднання: це ціна швидкості."
+          }
         }
       }
     },
@@ -867,6 +1383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "неизвестно"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "невідомо"
           }
         }
       }
@@ -878,6 +1400,12 @@
             "state": "translated",
             "value": "macOS ждёт вашего разрешения в разделе «Объекты входа»."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS чекає на ваш дозвіл у розділі «Елементи входу»."
+          }
         }
       }
     },
@@ -887,6 +1415,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть «Объекты входа»"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити «Елементи входу»"
           }
         }
       }
@@ -898,6 +1432,12 @@
             "state": "translated",
             "value": "Заметка, которая затирается, когда вы её закрываете"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нотатка, що затирається, щойно ви її закриєте"
+          }
         }
       }
     },
@@ -907,6 +1447,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скрыть"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховати"
           }
         }
       }
@@ -918,6 +1464,12 @@
             "state": "translated",
             "value": "Полный аудит"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повний аудит"
+          }
         }
       }
     },
@@ -927,6 +1479,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейфа нет"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейфа немає"
           }
         }
       }
@@ -938,6 +1496,12 @@
             "state": "translated",
             "value": "Открыть лаунчер"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити лаунчер"
+          }
         }
       }
     },
@@ -947,6 +1511,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Клавиша паники"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавіша паніки"
           }
         }
       }
@@ -958,6 +1528,12 @@
             "state": "translated",
             "value": "Клавиша паники (нажать дважды)"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавіша паніки (натиснути двічі)"
+          }
         }
       }
     },
@@ -967,6 +1543,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите клавишу паники ещё раз в течение 2 секунд"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть клавішу паніки ще раз протягом 2 секунд"
           }
         }
       }
@@ -978,6 +1560,12 @@
             "state": "translated",
             "value": "Терминал не принял команду. Разрешите Paranoid Tools управлять Терминалом: Системные настройки → Конфиденциальность и безопасность → Автоматизация."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Термінал не прийняв команду. Дозвольте Paranoid Tools керувати Терміналом: Системні параметри → Приватність і безпека → Автоматизація."
+          }
         }
       }
     },
@@ -987,6 +1575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Охрана попробует закрыть сейф через %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охорона спробує закрити сейф через %@"
           }
         }
       }
@@ -998,6 +1592,12 @@
             "state": "translated",
             "value": "Клавиша паники занята другим приложением"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавішу паніки зайняв інший застосунок"
+          }
         }
       }
     },
@@ -1007,6 +1607,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Время вышло — сейф всё ещё открыт"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Час сплив — сейф досі відкритий"
           }
         }
       }
@@ -1018,6 +1624,12 @@
             "state": "translated",
             "value": "Состояние сейфа неизвестно"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стан сейфа невідомий"
+          }
         }
       }
     },
@@ -1027,6 +1639,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока сейф под охраной, Spotlight его не индексирует, Time Machine пропускает, а облачная синхронизация под проверкой. Когда время выходит, охрана пробует закрыть сейф; открытые в нём файлы могут этому помешать. Снятие охраны возвращает всё как было и печатает отчёт."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поки сейф під охороною, Spotlight його не індексує, Time Machine пропускає, а хмарна синхронізація під перевіркою. Коли час спливає, охорона пробує закрити сейф; відкриті в ньому файли можуть цьому завадити. Зняття охорони повертає все як було й друкує звіт."
           }
         }
       }
@@ -1038,6 +1656,12 @@
             "state": "translated",
             "value": "Путь к сейфу в настройках не полный (должен начинаться с /) или содержит управляющий символ. Исправьте его в настройках."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шлях до сейфа в параметрах не повний (має починатися з /) або містить керівний символ. Виправте його в параметрах."
+          }
         }
       }
     },
@@ -1047,6 +1671,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Время вышло — проверяю…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Час сплив — перевіряю…"
           }
         }
       }
@@ -1058,6 +1688,12 @@
             "state": "translated",
             "value": "Попробует закрыть через %@"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спробує закрити через %@"
+          }
         }
       }
     },
@@ -1067,6 +1703,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Попытаться закрыть сейф через заданное время"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спробувати закрити сейф через заданий час"
           }
         }
       }
@@ -1078,6 +1720,12 @@
             "state": "translated",
             "value": "Охрана: попробует закрыть через %@"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охорона: спробує закрити через %@"
+          }
         }
       }
     },
@@ -1087,6 +1735,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Статус охраны"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стан охорони"
           }
         }
       }
@@ -1098,6 +1752,12 @@
             "state": "translated",
             "value": "Сейф в настройках сменился. Проверьте экран и нажмите ещё раз."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф у параметрах змінився. Перевірте екран і натисніть ще раз."
+          }
         }
       }
     },
@@ -1107,6 +1767,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запущен ParanoidBar, и он может слушать ту же клавишу. Завершите ParanoidBar: это приложение его заменяет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запущено ParanoidBar, і він може слухати ту саму клавішу. Завершіть ParanoidBar: цей застосунок його замінює."
           }
         }
       }
@@ -1118,6 +1784,12 @@
             "state": "translated",
             "value": "Доступно обновление: %@. Установить — из строки меню."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступне оновлення: %@. Встановити — з рядка меню."
+          }
         }
       }
     },
@@ -1127,6 +1799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доступно обновление: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступне оновлення: %@"
           }
         }
       }
@@ -1138,12 +1816,24 @@
             "state": "translated",
             "value": "Обновлять состояние каждые"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оновлювати стан кожні"
+          }
         }
       }
     },
     "5 seconds": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 секунд"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "5 секунд"
@@ -1158,12 +1848,24 @@
             "state": "translated",
             "value": "15 секунд"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 секунд"
+          }
         }
       }
     },
     "30 seconds": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 секунд"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "30 секунд"
@@ -1178,6 +1880,12 @@
             "state": "translated",
             "value": "1 минуту"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 хвилину"
+          }
         }
       }
     },
@@ -1187,6 +1895,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "5 минут"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 хвилин"
           }
         }
       }
@@ -1198,6 +1912,12 @@
             "state": "translated",
             "value": "Проверять обновления раз в сутки"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевіряти оновлення раз на добу"
+          }
         }
       }
     },
@@ -1207,6 +1927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Один запрос к github.com, его делает лаунчер paranoid. Выключено, пока вы не включите."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один запит до github.com, його робить лаунчер paranoid. Вимкнено, доки ви не ввімкнете."
           }
         }
       }
@@ -1218,12 +1944,24 @@
             "state": "translated",
             "value": "Обновления"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оновлення"
+          }
         }
       }
     },
     "%lld seconds": {
       "localizations": {
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld с"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld с"
@@ -1238,6 +1976,12 @@
             "state": "translated",
             "value": "Задано переменной окружения PARANOID_UPDATE_CHECK."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задано змінною оточення PARANOID_UPDATE_CHECK."
+          }
         }
       }
     },
@@ -1247,6 +1991,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось сохранить ответ."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося зберегти відповідь."
           }
         }
       }

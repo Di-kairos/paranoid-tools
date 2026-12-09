@@ -188,6 +188,7 @@
 				Base,
 				en,
 				ru,
+				uk,
 			);
 			mainGroup = 03752505C485112A2C1B6915;
 			minimizedProjectReferenceProxies = 1;
