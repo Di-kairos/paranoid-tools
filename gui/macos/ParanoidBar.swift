@@ -361,7 +361,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // used to hold fileExists — i.e. exactly the directory check the ecosystem moved away from.
     private func vaultMountState() -> String {
         let vols = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes])
+            // Hidden volumes too: ST_VAULT_HIDDEN=1 mounts the vault -nobrowse, and skipping hidden
+            // volumes called that open vault closed (found in the s70 review of the window app).
+            includingResourceValuesForKeys: nil, options: [])
         return vaultVerdict(mountedVolumes: vols?.map { $0.path }, mountPoint: vaultVolume)
     }
     // For the glyph and notifications "don't know" = "not open": there is no ground to alarm
@@ -1036,8 +1038,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 // R3-table-unreadable: no table at all → unknown, NEVER closed.
 func vaultVerdict(mountedVolumes: [String]?, mountPoint: String) -> String {
     guard let vols = mountedVolumes else { return "unknown" }        // R3
-    let target = URL(fileURLWithPath: mountPoint).standardizedFileURL
-    if vols.contains(where: { URL(fileURLWithPath: $0).standardizedFileURL == target }) {
+    // sameMount compares .path: URL equality keeps a trailing slash, so a mount point set as
+    // "/Volumes/X/" read as closed while open.
+    if vols.contains(where: { sameMount($0, mountPoint) }) {
         return "open"                                                // R1
     }
     return "closed"                                                  // R2
@@ -1067,6 +1070,8 @@ private func runSelfTests() -> Never {
            == "closed", "R2-path-exists-not-mounted")
     expect(vaultVerdict(mountedVolumes: nil, mountPoint: "/Volumes/SecretVault")
            == "unknown", "R3-table-unreadable")
+    expect(vaultVerdict(mountedVolumes: ["/Volumes/SecretVault"], mountPoint: "/Volumes/SecretVault/")
+           == "open", "R1-mounted: trailing slash in the setting")
     expect(vaultLabelState(verdict: "closed", containerExists: false) == "none", "R4-no-container")
     expect(vaultLabelState(verdict: "closed", containerExists: true) == "closed", "R4-no-container container present")
     // --- update check: consent, staleness, one notification per new summary ---
