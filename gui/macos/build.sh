@@ -27,7 +27,7 @@ cd "$(dirname "$0")"
 
 APP="ParanoidBar"
 BUNDLE="$APP.app"
-VERSION="${VERSION:-0.1.3}"
+VERSION="${VERSION:-0.1.4}"
 ICON="ParanoidBar.icns"            # mark from assets/logo.svg, 16…1024 (@1x+@2x)
 
 # --- argument parsing ---
