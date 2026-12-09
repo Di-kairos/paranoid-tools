@@ -281,11 +281,13 @@ func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) 
     defer { try? handle.close() }
     let fd = handle.fileDescriptor
     _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
-    let deadline = Date().addingTimeInterval(timeout + 1)
+    // Monotonic: a wall-clock change mid-read must not stretch the wait.
+    let deadline = DispatchTime.now().uptimeNanoseconds + UInt64((timeout + 1) * 1e9)
     var data = Data()
     var chunk = [UInt8](repeating: 0, count: 4096)
     while true {
-        let left = Int32(max(0, deadline.timeIntervalSinceNow * 1000))
+        let now = DispatchTime.now().uptimeNanoseconds
+        let left = now < deadline ? Int32(min((deadline - now) / 1_000_000, UInt64(Int32.max))) : 0
         guard left > 0 else { return "" }
         var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
         let r = poll(&pfd, 1, left)

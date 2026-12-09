@@ -37,6 +37,12 @@ final class AppModel {
         }
     }
 
+    /// Forget what was announced and decide again from the next read (after notification permission arrives).
+    func reannounce() {
+        notifyState = NotifyState()
+        Task { await refresh() }
+    }
+
     func refresh() async {
         generation += 1
         let mine = generation

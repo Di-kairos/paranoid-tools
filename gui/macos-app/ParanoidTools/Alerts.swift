@@ -34,28 +34,24 @@ func decideNotifications(open: Bool, ttl: Int?, guarded: Bool, now: Date, state:
 /// Native notifications under this app's own name. ParanoidBar used osascript `display notification`
 /// because a bare binary cannot; that route posts as Script Editor and is dropped silently when Script Editor
 /// has no notification permission (Antigravity research, s70). No secrets in the text — state only.
-/// Until the person answers the permission prompt, notices wait here instead of being lost: on first launch
-/// a short guard TTL could otherwise warn into the void. Delivered once the answer is yes.
-@MainActor private var pendingNotices: [(text: String, mount: String?)]? = []
+/// Until the person answers the permission prompt, notices are not sent (they would be lost). After a yes the
+/// episode is reset and re-decided from the live state, so only what is true now is announced — never a text
+/// queued for a session that has since ended.
+@MainActor private var permissionAnswered = false
 
 @MainActor
 func requestNotificationPermission() {
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
         Task { @MainActor in
-            let waiting = pendingNotices ?? []
-            pendingNotices = nil
-            // Only the newest notice, and only if the vault is still open: a warning queued before the answer
-            // may describe a vault that has closed since.
-            if granted, let last = waiting.last, let s = AppModel.shared.snapshot, s.vault == .open, s.mountPoint == last.mount {
-                post(last.text)
-            }
+            permissionAnswered = true
+            if granted { AppModel.shared.reannounce() }
         }
     }
 }
 
 @MainActor
 func notify(_ text: String) {
-    if pendingNotices != nil { pendingNotices?.append((text, AppModel.shared.snapshot?.mountPoint)); return }
+    guard permissionAnswered else { return }
     post(text)
 }
 
