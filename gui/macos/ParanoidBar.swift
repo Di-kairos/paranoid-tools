@@ -1037,7 +1037,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 // R2-path-exists-not-mounted: it does not → closed, even though the folder may still be there.
 // R3-table-unreadable: no table at all → unknown, NEVER closed.
 func vaultVerdict(mountedVolumes: [String]?, mountPoint: String) -> String {
-    guard let vols = mountedVolumes else { return "unknown" }        // R3
+    // R3: no table, or an empty one (`/` is always mounted, so empty means the read failed)
+    guard let vols = mountedVolumes, !vols.isEmpty else { return "unknown" }
     // sameMount compares .path: URL equality keeps a trailing slash, so a mount point set as
     // "/Volumes/X/" read as closed while open.
     if vols.contains(where: { sameMount($0, mountPoint) }) {
@@ -1070,6 +1071,8 @@ private func runSelfTests() -> Never {
            == "closed", "R2-path-exists-not-mounted")
     expect(vaultVerdict(mountedVolumes: nil, mountPoint: "/Volumes/SecretVault")
            == "unknown", "R3-table-unreadable")
+    expect(vaultVerdict(mountedVolumes: [], mountPoint: "/Volumes/SecretVault")
+           == "unknown", "R3-table-unreadable: empty table")
     expect(vaultVerdict(mountedVolumes: ["/Volumes/SecretVault"], mountPoint: "/Volumes/SecretVault/")
            == "open", "R1-mounted: trailing slash in the setting")
     expect(vaultLabelState(verdict: "closed", containerExists: false) == "none", "R4-no-container")

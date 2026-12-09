@@ -111,16 +111,6 @@
         }
       }
     },
-    "Close the vault on its own after a set time": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сейф закроется сам через заданное время"
-          }
-        }
-      }
-    },
     "Split a secret so no single place holds all of it": {
       "localizations": {
         "ru": {
@@ -207,16 +197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестно"
-          }
-        }
-      }
-    },
-    "Closes in %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Закроется через %@"
           }
         }
       }
@@ -527,16 +507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поставить под охрану"
-          }
-        }
-      }
-    },
-    "Guard: closes in %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Охрана: закроется через %@"
           }
         }
       }
@@ -931,16 +901,6 @@
         }
       }
     },
-    "A vault path contains a line break or another control character. Fix it in Settings.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В пути к сейфу есть перевод строки или другой управляющий символ. Исправьте его в настройках."
-          }
-        }
-      }
-    },
     "Dismiss": {
       "localizations": {
         "ru": {
@@ -1067,6 +1027,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока сейф под охраной, Spotlight его не индексирует, Time Machine пропускает, а облачная синхронизация под проверкой. Когда время выходит, охрана пробует закрыть сейф; открытые в нём файлы могут этому помешать. Снятие охраны возвращает всё как было и печатает отчёт."
+          }
+        }
+      }
+    },
+    "A vault path in Settings is not a full path (starting with /) or contains a control character. Fix it in Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Путь к сейфу в настройках не полный (должен начинаться с /) или содержит управляющий символ. Исправьте его в настройках."
+          }
+        }
+      }
+    },
+    "Time is up — checking…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время вышло — проверяю…"
+          }
+        }
+      }
+    },
+    "Tries to close in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробует закрыть через %@"
+          }
+        }
+      }
+    },
+    "Try to close the vault after a set time": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попытаться закрыть сейф через заданное время"
+          }
+        }
+      }
+    },
+    "Guard: tries to close in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охрана: попробует закрыть через %@"
           }
         }
       }

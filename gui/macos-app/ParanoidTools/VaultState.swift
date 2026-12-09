@@ -22,10 +22,20 @@ func sameMount(_ a: String, _ b: String) -> Bool {
     URL(fileURLWithPath: a).standardizedFileURL.path == URL(fileURLWithPath: b).standardizedFileURL.path
 }
 
-/// R4-no-container: nothing to open is a different answer from closed.
-func vaultLabelState(verdict: VaultVerdict, containerExists: Bool) -> VaultVerdict {
-    verdict == .closed && !containerExists ? .none : verdict
+/// R4-no-container: nothing to open is a different answer from closed. `containerExists == nil` (the path could
+/// not be checked — no permission, say) is unknown: "not created" would invite creating a second vault.
+func vaultLabelState(verdict: VaultVerdict, containerExists: Bool?) -> VaultVerdict {
+    guard verdict == .closed else { return verdict }
+    switch containerExists {
+    case true?: return .closed
+    case false?: return .none
+    case nil: return .unknown
+    }
 }
+
+/// A vault path the window can stand behind: absolute (GUI and Terminal resolve relative paths from different
+/// folders) and free of control characters (a newline would end the command early).
+func isUsablePath(_ p: String) -> Bool { p.hasPrefix("/") && !hasControlCharacters(p) }
 
 struct GuardSession: Equatable, Sendable {
     let mount: String
@@ -33,12 +43,13 @@ struct GuardSession: Equatable, Sendable {
     let remaining: Int?
 }
 
-/// vaultwatch session file: key=value lines (mount / started / ttl_secs), as the CLI writes them.
-/// Numbers are bounded before any arithmetic: a damaged file must not overflow and take the app (and the
-/// panic hotkey) down with it.
+/// vaultwatch session file: key=value lines (mount / started / ttl_secs), as the CLI writes them — it always
+/// writes all three, so a file missing one is damaged, not "guarded forever". Numbers are bounded before any
+/// arithmetic: a damaged file must not overflow and take the app (and the panic hotkey) down with it.
+/// `started` is a Unix time (bounded far past 2038), `ttl_secs` a duration.
 func parseGuardSession(_ text: String, now: Int) -> GuardSession? {
-    let limit = Int(Int32.max)
-    var mount = "", started = 0, ttl = 0
+    let maxTime = 100_000_000_000, maxTTL = Int(Int32.max)
+    var mount = "", started = -1, ttl = -1
     for line in text.split(separator: "\n") {
         guard let eq = line.firstIndex(of: "=") else { continue }
         let v = String(line[line.index(after: eq)...])
@@ -49,7 +60,7 @@ func parseGuardSession(_ text: String, now: Int) -> GuardSession? {
         default: break
         }
     }
-    guard !mount.isEmpty, (0...limit).contains(started), (0...limit).contains(ttl) else { return nil }
+    guard !mount.isEmpty, (0...maxTime).contains(started), (0...maxTTL).contains(ttl) else { return nil }
     return GuardSession(mount: mount, remaining: ttl > 0 ? max(0, started + ttl - now) : nil)
 }
 
@@ -80,6 +91,11 @@ struct Snapshot: Equatable, Sendable {
     var containerPath = ""
     var fileVaultOn: Bool?
     var guardSession: GuardSession?
+    /// The session folder could not be read in full: the guard state is unknown, never a calm "Off".
+    var guardUnknown = false
+    /// vaultwatch's session folder as the window read it — sent with every command, so a guard started from
+    /// here is recorded where the window looks.
+    var stateDir = ""
     /// Absolute path of each CLI found. Commands run THIS file, not whatever the Terminal shell resolves
     /// the bare name to (an alias or another copy could stand in for panic or seedsplit).
     var cliPaths: [String: String] = [:]
@@ -123,40 +139,102 @@ func readSnapshot() -> Snapshot {
     let home = fm.homeDirectoryForCurrentUser.path
     var s = Snapshot()
     (s.mountPoint, s.containerPath) = vaultLocation()
+    s.stateDir = env["VW_STATE_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.vaultwatch/sessions"
+    s.cliPaths = findCLIs(env: env, home: home)
+    // A path the window cannot stand behind gives no verdict at all.
+    guard isUsablePath(s.mountPoint), isUsablePath(s.containerPath), isUsablePath(s.stateDir) else {
+        s.guardUnknown = true
+        return s
+    }
 
     // Hidden volumes too: `ST_VAULT_HIDDEN=1` mounts the vault -nobrowse, and skipping hidden volumes
     // would then call an open vault closed (Codex review, s70).
     let vols = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [])
     s.vault = vaultLabelState(verdict: vaultVerdict(mountedVolumes: vols?.map(\.path), mountPoint: s.mountPoint),
-                              containerExists: fm.fileExists(atPath: s.containerPath))
+                              containerExists: pathExists(s.containerPath))
 
     let fv = capture("/usr/bin/fdesetup", ["status"])
     s.fileVaultOn = fv.contains("FileVault is On") ? true : fv.contains("FileVault is Off") ? false : nil
 
-    let dir = URL(fileURLWithPath: env["VW_STATE_DIR"] ?? home + "/.vaultwatch/sessions")
     let now = Int(Date().timeIntervalSince1970)
-    let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
-    let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: Array(keys))) ?? []
-    let sessions = files.compactMap { url -> GuardSession? in
-        // Only small regular files: a symlink, a FIFO or a huge file in there is not a session and must not
-        // be followed, block the poll or be read into memory.
-        guard let rv = try? url.resourceValues(forKeys: keys), rv.isRegularFile == true, rv.isSymbolicLink != true,
-              (rv.fileSize ?? .max) <= 4096,
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-        return parseGuardSession(text, now: now)
-    }
-    // Only this vault's sessions: a stale file of another volume must not show this one as guarded.
-    s.guardSession = mergeGuardSessions(sessions, mountPoint: s.mountPoint)
-
-    let dirs = cliSearchDirs(path: env["PATH"], home: home)
-    for name in ecosystemCLIs {
-        if let found = dirs.map({ $0 + "/" + name }).first(where: fm.isExecutableFile(atPath:)) { s.cliPaths[name] = found }
+    switch readGuardSessions(dir: s.stateDir, now: now) {
+    case .some(let sessions):
+        // Only this vault's sessions: a stale file of another volume must not show this one as guarded.
+        s.guardSession = mergeGuardSessions(sessions, mountPoint: s.mountPoint)
+    case .none:
+        s.guardUnknown = true
     }
     return s
 }
 
-/// stdout of a short command; arguments as an array → no shell in between.
-func capture(_ launchPath: String, _ args: [String]) -> String {
+/// true / false when known; nil when the path could not be checked (permission, I/O) — not the same as absent.
+func pathExists(_ path: String) -> Bool? {
+    do {
+        _ = try FileManager.default.attributesOfItem(atPath: path)
+        return true
+    } catch let e as NSError where e.domain == NSCocoaErrorDomain && e.code == NSFileReadNoSuchFileError {
+        return false
+    } catch {
+        return nil
+    }
+}
+
+/// Every session in vaultwatch's folder, or nil when the folder could not be read in full (then the guard
+/// state is unknown). A missing folder is a known answer: no sessions.
+func readGuardSessions(dir: String, now: Int) -> [GuardSession]? {
+    let fm = FileManager.default
+    guard let exists = pathExists(dir) else { return nil }
+    guard exists else { return [] }
+    guard let names = try? fm.contentsOfDirectory(atPath: dir) else { return nil }
+    var out: [GuardSession] = []
+    // vaultwatch names its files from the mount point with [^a-zA-Z0-9] → "_", so they never start with "." —
+    // a .DS_Store from Finder is not a damaged session.
+    for name in names where !name.hasPrefix(".") {
+        guard let text = readSmallRegularFile(dir + "/" + name, limit: 4096),
+              let session = parseGuardSession(text, now: now) else { return nil }
+        out.append(session)
+    }
+    return out
+}
+
+/// Reads a file only if it is a small regular file, checked on the SAME descriptor that is read (no window
+/// between the check and the read): no symlink is followed (O_NOFOLLOW), a FIFO cannot block (O_NONBLOCK),
+/// and more than `limit` bytes is refused rather than loaded.
+func readSmallRegularFile(_ path: String, limit: Int) -> String? {
+    let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+    guard fd >= 0 else { return nil }
+    defer { close(fd) }
+    var st = stat()
+    guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return nil }
+    let cap = limit + 1
+    var buf = [UInt8](repeating: 0, count: cap)
+    var total = 0
+    while total < cap {
+        let n = buf.withUnsafeMutableBytes { read(fd, $0.baseAddress! + total, cap - total) }
+        if n < 0 { return nil }
+        if n == 0 { break }
+        total += n
+    }
+    guard total <= limit else { return nil }
+    return String(decoding: buf[..<total], as: UTF8.self)
+}
+
+/// Absolute path of each CLI: only absolute PATH entries count — a relative one would mean one file to the
+/// window and another to Terminal. Also used at the moment of a click before the first poll has landed.
+func findCLIs(env: [String: String] = ProcessInfo.processInfo.environment,
+              home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> [String: String] {
+    let fm = FileManager.default
+    let dirs = cliSearchDirs(path: env["PATH"], home: home).filter { $0.hasPrefix("/") }
+    var out: [String: String] = [:]
+    for name in ecosystemCLIs {
+        if let found = dirs.map({ $0 + "/" + name }).first(where: fm.isExecutableFile(atPath:)) { out[name] = found }
+    }
+    return out
+}
+
+/// stdout of a short command; arguments as an array → no shell in between. Killed after `timeout`: a hung
+/// child must not freeze the status for good.
+func capture(_ launchPath: String, _ args: [String], timeout: TimeInterval = 5) -> String {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: launchPath)
     p.arguments = args
@@ -164,6 +242,9 @@ func capture(_ launchPath: String, _ args: [String]) -> String {
     p.standardOutput = out
     p.standardError = FileHandle.nullDevice   // an unread stderr pipe can fill up and hang the child
     do { try p.run() } catch { return "" }
+    let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+    defer { killer.cancel() }
     let data = out.fileHandleForReading.readDataToEndOfFile()
     p.waitUntilExit()
     return String(data: data, encoding: .utf8) ?? ""

@@ -26,6 +26,7 @@ final class AppModel {
         guard !started else { return }
         started = true
         requestNotificationPermission()
+        Self.migrateHotkeySetting()
         applyHotkey()
         Task {
             // ponytail: fixed 15 s poll, as ParanoidBar's default; a setting when someone needs another pace.
@@ -68,6 +69,15 @@ final class AppModel {
     func reportActionError(_ text: String) {
         actionError = text
         notify(text)
+    }
+
+    /// An early build of this app stored the hotkey as a Bool under the same key. Read as a preset it would
+    /// silently turn a deliberately disabled panic hotkey back on — so it is migrated, once, before first use.
+    static func migrateHotkeySetting(_ d: UserDefaults = .standard) {
+        // A stored Bool comes back as NSNumber; the presets are strings.
+        guard d.object(forKey: SettingsKey.panicHotkey) is NSNumber else { return }
+        let on = d.bool(forKey: SettingsKey.panicHotkey)
+        d.set(on ? HotkeyPreset.ctrlOptShiftP.rawValue : HotkeyPreset.off.rawValue, forKey: SettingsKey.panicHotkey)
     }
 
     var hotkeyPreset: HotkeyPreset {

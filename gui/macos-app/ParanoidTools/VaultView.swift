@@ -17,14 +17,14 @@ struct VaultView: View {
                 PageSection("Actions") {
                     HStack(spacing: 12) {
                         let (title, args) = vaultAction(s.vault)
-                        Button(title) { runInTerminal("securetrash", args) }
+                        Button(title) { runInTerminal("securetrash", args, snapshot: s) }
                             .buttonStyle(OutlineButtonStyle())
-                        Button("Full status") { runInTerminal("securetrash", ["vault", "status"]) }
+                        Button("Full status") { runInTerminal("securetrash", ["vault", "status"], snapshot: s) }
                             .buttonStyle(.link)
                         Spacer()
                         // Deleting over an unknown state is not ours to offer — the launcher refuses it too.
                         if s.vault == .open || s.vault == .closed {
-                            Button("Delete the vault…") { runInTerminal("paranoid", ["delete-vault"]) }
+                            Button("Delete the vault…") { runInTerminal("paranoid", ["delete-vault"], snapshot: s) }
                                 .buttonStyle(.link).foregroundStyle(Theme.danger)
                                 .disabled(s.installed["paranoid"] != true)
                         }

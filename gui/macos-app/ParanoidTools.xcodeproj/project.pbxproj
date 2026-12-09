@@ -23,6 +23,7 @@
 		CE1746537C70C8D1DFDAEC63 /* TerminalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80F558D99F05550C56F209B6 /* TerminalTests.swift */; };
 		D3E43FD75C12FCFD106494DE /* VaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B49A0C5593AC57930097279 /* VaultView.swift */; };
 		D407C1FA005BC472B9CFF301 /* VaultState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BEFE27EFDCFDD07AEB56D4 /* VaultState.swift */; };
+		D5EFC79C877EAB8F0B1D334D /* ReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67426FAD39BE76D1DF6E631B /* ReadingTests.swift */; };
 		D9E5AA37E0320D91E7B3CAC2 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */; };
 		DA78F1706ED7B755006081E4 /* Terminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99CCBF9526DF81BE0547FF35 /* Terminal.swift */; };
 /* End PBXBuildFile section */
@@ -47,6 +48,7 @@
 		3860AB6DC2A5CD49D3934907 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		48F484D994544F11BF4B03E9 /* ParanoidTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParanoidTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		659E34AFBCDB8B38DB5A002A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		67426FAD39BE76D1DF6E631B /* ReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTests.swift; sourceTree = "<group>"; };
 		6AEA6571C2E3DDCFBD69FC1C /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
 		73EB6E54AE6EAC272004EA1C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		7FE793F2806384864002CECD /* verify-releases.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "verify-releases.sh"; sourceTree = "<group>"; };
@@ -84,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				1A42A60A0274DAC386EE0647 /* AlertsTests.swift */,
+				67426FAD39BE76D1DF6E631B /* ReadingTests.swift */,
 				80F558D99F05550C56F209B6 /* TerminalTests.swift */,
 				1A8181F330CBEDFB28FCBFD9 /* VaultStateTests.swift */,
 			);
@@ -237,6 +240,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				58874281620BCCE397116A12 /* AlertsTests.swift in Sources */,
+				D5EFC79C877EAB8F0B1D334D /* ReadingTests.swift in Sources */,
 				CE1746537C70C8D1DFDAEC63 /* TerminalTests.swift in Sources */,
 				670913B98C33B4A27E32DF5E /* VaultStateTests.swift in Sources */,
 			);

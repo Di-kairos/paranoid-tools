@@ -33,12 +33,12 @@ struct MenuBarContent: View {
         if let s = model.snapshot {
             Text("Vault: \(Text(verdictWord(s.vault)))")
             if let g = s.guardSession, s.vault == .open {
-                if let r = g.remaining { Text("Guard: closes in \(formatDuration(r))") } else { Text("Guard: on, no time limit") }
+                if let r = g.remaining { Text("Guard: tries to close in \(formatDuration(r))") } else { Text("Guard: on, no time limit") }
             }
             Divider()
             if s.installed["securetrash"] == true {
                 let (title, args) = vaultAction(s.vault)
-                Button(title) { runInTerminal("securetrash", args) }
+                Button(title) { runInTerminal("securetrash", args, snapshot: s) }
             }
         }
         Button("PANIC NOW — hide and lock") { runInTerminal("panic", ["now", "--hard"]) }

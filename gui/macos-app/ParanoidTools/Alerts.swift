@@ -80,13 +80,21 @@ private let hotkeySignature = OSType(0x50544F4C)   // 'PTOL'
 nonisolated(unsafe) private var hotkeyAction: (() -> Void)?
 nonisolated(unsafe) private var hotkeyRef: EventHotKeyRef?
 nonisolated(unsafe) private var handlerInstalled = false
+/// Each registration gets its own id: an event queued by an old one (P before a switch to L) is ignored.
+nonisolated(unsafe) private var currentHotkeyID: UInt32 = 0
 
 /// true = the hotkey is in the requested state (registered, or deliberately off); false = a real failure,
 /// e.g. the combination is taken by another app (ParanoidBar running at the same time holds the same one).
 @MainActor
 func setPanicHotkey(_ preset: HotkeyPreset, action: @escaping () -> Void) -> Bool {
-    if let ref = hotkeyRef { UnregisterEventHotKey(ref); hotkeyRef = nil }
+    if let ref = hotkeyRef {
+        // A failed unregister leaves the old combination live: report it as a failure, do not stack a second one.
+        guard UnregisterEventHotKey(ref) == noErr else { return false }
+        hotkeyRef = nil
+    }
     hotkeyAction = nil   // an event already queued from the old registration finds nothing to run
+    currentHotkeyID &+= 1
+    let myID = currentHotkeyID
     guard let key = preset.keyCode else { return true }
     if !handlerInstalled {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -95,14 +103,15 @@ func setPanicHotkey(_ preset: HotkeyPreset, action: @escaping () -> Void) -> Boo
             var id = EventHotKeyID()
             let got = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                                         nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard got == noErr, id.signature == hotkeySignature, id.id == 1 else { return OSStatus(eventNotHandledErr) }
-            DispatchQueue.main.async { hotkeyAction?() }
+            guard got == noErr, id.signature == hotkeySignature, id.id == currentHotkeyID else { return OSStatus(eventNotHandledErr) }
+            let pressed = id.id
+            DispatchQueue.main.async { if pressed == currentHotkeyID { hotkeyAction?() } }
             return noErr
         }, 1, &spec, nil, nil)
         guard st == noErr else { return false }
         handlerInstalled = true
     }
-    let st = RegisterEventHotKey(key, UInt32(controlKey | optionKey | shiftKey), EventHotKeyID(signature: hotkeySignature, id: 1),
+    let st = RegisterEventHotKey(key, UInt32(controlKey | optionKey | shiftKey), EventHotKeyID(signature: hotkeySignature, id: myID),
                                  GetApplicationEventTarget(), 0, &hotkeyRef)
     if st != noErr { hotkeyRef = nil; return false }
     hotkeyAction = action

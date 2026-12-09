@@ -22,7 +22,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "What is protected right now"
         case .vault: "An encrypted disk image for files that must not leak"
-        case .guardian: "Close the vault on its own after a set time"
+        case .guardian: "Try to close the vault after a set time"
         case .draft: "A note that is shredded when you close it"
         case .shares: "Split a secret so no single place holds all of it"
         case .panic: "Hide everything and lock the screen in one move"

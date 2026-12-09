@@ -35,14 +35,14 @@ struct GuardView: View {
                         if s.vault != .open {
                             Text("Open the vault first — only an open vault can be guarded.").foregroundStyle(Theme.textSecondary)
                         } else if s.guardSession != nil {
-                            Button("Stop guarding") { runInTerminal("vaultwatch", ["stop", s.mountPoint]) }.buttonStyle(OutlineButtonStyle())
+                            Button("Stop guarding") { runInTerminal("vaultwatch", ["stop", s.mountPoint], snapshot: s) }.buttonStyle(OutlineButtonStyle())
                         } else {
                             Picker("Close after", selection: $ttl) {
                                 ForEach(ttls, id: \.0) { Text($0.1).tag($0.0) }
                             }
                             .fixedSize()
                             Button("Guard the vault") {
-                                runInTerminal("vaultwatch", ["start"] + (ttl.isEmpty ? [] : ["--ttl", ttl]) + [s.mountPoint])
+                                runInTerminal("vaultwatch", ["start"] + (ttl.isEmpty ? [] : ["--ttl", ttl]) + [s.mountPoint], snapshot: s)
                             }
                             .buttonStyle(OutlineButtonStyle())
                         }
@@ -62,15 +62,18 @@ struct GuardStateText: View {
     let readAt: Date
     var body: some View {
         // R6: over an unknown vault the guard is unknown too — never a calm "Off".
-        if snapshot.vault == .unknown {
+        if snapshot.vault == .unknown || snapshot.guardUnknown {
             Text("Unknown").foregroundStyle(Theme.warning)
         } else if let g = snapshot.guardSession, snapshot.vault == .open {
             if let r = g.remaining {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     let left = max(0, r - Int(ctx.date.timeIntervalSince(readAt)))
                     // vaultwatch tries to close without --force: open files can keep the vault open past its time.
-                    if left == 0 { Text("Time is up — the vault is still open").foregroundStyle(Theme.danger) }
-                    else { Text("Closes in \(formatDuration(left))") }
+                    // "Still open" only on a read taken AFTER the deadline (r == 0); a local countdown that just
+                    // reached zero has not seen the result yet.
+                    if r == 0 { Text("Time is up — the vault is still open").foregroundStyle(Theme.danger) }
+                    else if left == 0 { Text("Time is up — checking…") }
+                    else { Text("Tries to close in \(formatDuration(left))") }
                 }
             } else {
                 Text("On, no time limit")

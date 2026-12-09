@@ -36,26 +36,29 @@ func withPanicTrigger(tool: String, args: [String], now: Date = Date()) -> [Stri
     return args + ["--trigger-ms", String(Int(now.timeIntervalSince1970 * 1000))]
 }
 
-/// Runs `tool args…` in Terminal against the vault the window is SHOWING (the last snapshot), so a button
-/// always acts on what is on screen. `tool` is an ecosystem CLI name (run by its absolute path) or an absolute
-/// executable path. Any failure to hand the command over is said out loud — a PANIC that silently did not
-/// start is the worst outcome here.
+/// Runs `tool args…` in Terminal against the vault the window is SHOWING: the snapshot the button was drawn
+/// from (or the latest one), so a button always acts on what is on screen. `tool` is an ecosystem CLI name (run
+/// by its absolute path) or an absolute executable path. Any failure to hand the command over is said out loud
+/// — a PANIC that silently did not start is the worst outcome here.
 @MainActor
-func runInTerminal(_ tool: String, _ args: [String] = []) {
-    let snap = AppModel.shared.snapshot
+func runInTerminal(_ tool: String, _ args: [String] = [], snapshot: Snapshot? = nil) {
+    let model = AppModel.shared
+    let snap = snapshot ?? model.snapshot
     let (volume, path) = snap.map { ($0.mountPoint, $0.containerPath) } ?? vaultLocation()
-    let executable = tool.hasPrefix("/") ? tool : snap?.cliPaths[tool]
+    let stateDir = snap?.stateDir ?? (ProcessInfo.processInfo.environment["VW_STATE_DIR"]
+        ?? FileManager.default.homeDirectoryForCurrentUser.path + "/.vaultwatch/sessions")
+    // Before the first poll lands (a hotkey pressed right after login), look the tool up now.
+    let executable = tool.hasPrefix("/") ? tool : (snap?.cliPaths[tool] ?? findCLIs()[tool])
     guard let executable else {
-        AppModel.shared.reportActionError(String(localized: "\(tool) is not installed. Install Paranoid Tools from the README first."))
+        model.reportActionError(String(localized: "\(tool) is not installed. Install Paranoid Tools from the README first."))
         return
     }
     let finalArgs = withPanicTrigger(tool: tool, args: args)
-    guard !([volume, path, executable] + finalArgs).contains(where: hasControlCharacters) else {
-        AppModel.shared.reportActionError(String(localized: "A vault path contains a line break or another control character. Fix it in Settings."))
+    guard [volume, path, stateDir, executable].allSatisfy(isUsablePath), !finalArgs.contains(where: hasControlCharacters) else {
+        model.reportActionError(String(localized: "A vault path in Settings is not a full path (starting with /) or contains a control character. Fix it in Settings."))
         return
     }
-    let full = terminalCommand(executable: executable, args: finalArgs, volume: volume, path: path,
-                               vwStateDir: ProcessInfo.processInfo.environment["VW_STATE_DIR"])
+    let full = terminalCommand(executable: executable, args: finalArgs, volume: volume, path: path, vwStateDir: stateDir)
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
     p.arguments = ["-e", terminalScript(full)]
@@ -70,6 +73,6 @@ func runInTerminal(_ tool: String, _ args: [String] = []) {
         }
     }
     do { try p.run() } catch {
-        AppModel.shared.reportActionError(String(localized: "Terminal did not accept the command. Allow Paranoid Tools to control Terminal in System Settings → Privacy & Security → Automation."))
+        model.reportActionError(String(localized: "Terminal did not accept the command. Allow Paranoid Tools to control Terminal in System Settings → Privacy & Security → Automation."))
     }
 }
