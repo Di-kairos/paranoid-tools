@@ -16,15 +16,15 @@ struct VaultView: View {
                 }
                 PageSection("Actions") {
                     HStack(spacing: 12) {
-                        let (title, command) = mainAction(s.vault)
-                        Button(title) { runInTerminal(command, snapshot: s) }
+                        let (title, command) = vaultAction(s.vault)
+                        Button(title) { runInTerminal(command) }
                             .buttonStyle(OutlineButtonStyle())
-                        Button("Full status") { runInTerminal("securetrash vault status", snapshot: s) }
+                        Button("Full status") { runInTerminal("securetrash vault status") }
                             .buttonStyle(.link)
                         Spacer()
                         // Deleting over an unknown state is not ours to offer — the launcher refuses it too.
                         if s.vault == .open || s.vault == .closed {
-                            Button("Delete the vault…") { runInTerminal("paranoid delete-vault", snapshot: s) }
+                            Button("Delete the vault…") { runInTerminal("paranoid delete-vault") }
                                 .buttonStyle(.link).foregroundStyle(Theme.danger)
                                 .disabled(s.installed["paranoid"] != true)
                         }
@@ -42,16 +42,16 @@ struct VaultView: View {
             }
         }
     }
+}
 
-    /// The one action that fits the state. Unknown → ask the tool instead of guessing.
-    private func mainAction(_ v: VaultVerdict) -> (LocalizedStringKey, String) {
-        switch v {
-        case .open: ("Close the vault", "securetrash vault close")
-        case .closed: ("Open the vault", "securetrash vault open")
-        // --open: someone who presses "Create" is asking for a disk, not for a container file (s55).
-        case .none: ("Create a vault", "securetrash vault create --open")
-        case .unknown: ("Ask securetrash", "securetrash vault status")
-        }
+/// The one action that fits the vault's state (window and menu bar alike). Unknown → ask the tool instead of guessing.
+func vaultAction(_ v: VaultVerdict) -> (LocalizedStringKey, String) {
+    switch v {
+    case .open: ("Close the vault", "securetrash vault close")
+    case .closed: ("Open the vault", "securetrash vault open")
+    // --open: someone who presses "Create" is asking for a disk, not for a container file (s55).
+    case .none: ("Create a vault", "securetrash vault create --open")
+    case .unknown: ("Ask securetrash", "securetrash vault status")
     }
 }
 

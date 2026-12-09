@@ -22,21 +22,7 @@ struct OverviewView: View {
                     }
                 }
                 PageSection("Guard") {
-                    LeaderRow(title: Text(verbatim: "vaultwatch")) {
-                        if let g = s.guardSession {
-                            if let r = g.remaining {
-                                // Ticks between reads: the countdown runs from the time of the last read.
-                                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                                    let left = max(0, r - Int(ctx.date.timeIntervalSince(model.readAt)))
-                                    Text("Closes in \(formatDuration(left))")
-                                }
-                            } else {
-                                Text("On, no time limit")
-                            }
-                        } else {
-                            Text("Off")
-                        }
-                    }
+                    LeaderRow(title: Text(verbatim: "vaultwatch")) { GuardStateText(snapshot: s, readAt: model.readAt) }
                 }
                 PageSection("Installed") {
                     ForEach(ecosystemCLIs, id: \.self) { name in

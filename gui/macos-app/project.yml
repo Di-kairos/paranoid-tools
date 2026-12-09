@@ -38,6 +38,10 @@ targets:
     platform: macOS
     sources:
       - path: ParanoidTools
+      # The repo's own release checker, shipped inside the signed app: the Verify screen runs this copy,
+      # never a script fetched from the network.
+      - path: ../../verify-releases.sh
+        buildPhase: resources
     info:
       path: ParanoidTools/Info.plist
       properties:

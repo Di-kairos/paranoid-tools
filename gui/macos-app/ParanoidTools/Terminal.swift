@@ -19,9 +19,18 @@ func terminalScript(_ full: String) -> String {
     return "tell application \"Terminal\"\n  activate\n  do script \"\(escaped)\"\nend tell"
 }
 
-func runInTerminal(_ command: String, snapshot: Snapshot) {
+/// The moment of the click travels with a panic command: panic's own stopwatch starts only after Terminal,
+/// the shell and the script are up, and would flatter us (audit 2026-09-07, §16.4). Wall-clock ms.
+func withPanicTrigger(_ command: String, now: Date = Date()) -> String {
+    guard command.hasPrefix("panic now"), !command.contains("--trigger-ms") else { return command }
+    return command + " --trigger-ms \(Int(now.timeIntervalSince1970 * 1000))"
+}
+
+/// Paths come from Settings at the moment of the click, not from the last poll: a changed setting is obeyed at once.
+func runInTerminal(_ command: String) {
+    let (volume, path) = vaultLocation()
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-    p.arguments = ["-e", terminalScript(terminalCommand(command, volume: snapshot.mountPoint, path: snapshot.containerPath))]
+    p.arguments = ["-e", terminalScript(terminalCommand(withPanicTrigger(command), volume: volume, path: path))]
     try? p.run()
 }

@@ -151,26 +151,6 @@
         }
       }
     },
-    "Check that the tools are the ones that were signed": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убедиться, что инструменты — те самые, что подписаны"
-          }
-        }
-      }
-    },
-    "This screen comes next. Until then, the same commands are in the paranoid launcher in Terminal.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот экран — следующий. Пока те же команды есть в лаунчере paranoid в Терминале."
-          }
-        }
-      }
-    },
     "State": {
       "localizations": {
         "ru": {
@@ -417,6 +397,566 @@
           "stringUnit": {
             "state": "translated",
             "value": "Спросить securetrash"
+          }
+        }
+      }
+    },
+    "%@ is not installed. Install Paranoid Tools from the README first.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не установлен. Сначала установите Paranoid Tools по инструкции из README."
+          }
+        }
+      }
+    },
+    "1 hour": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 час"
+          }
+        }
+      }
+    },
+    "2 hours": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 часа"
+          }
+        }
+      }
+    },
+    "30 minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 минут"
+          }
+        }
+      }
+    },
+    "4 hours": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 часа"
+          }
+        }
+      }
+    },
+    "Background": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В фоне"
+          }
+        }
+      }
+    },
+    "By default the secret becomes 3 shares, and any 2 of them rebuild it. Keep them in different places: one share alone reveals nothing. The recovery drill checks that your shares still work, without printing the secret.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По умолчанию секрет делится на 3 доли, и любые 2 собирают его обратно. Храните их в разных местах: одна доля сама по себе ничего не раскрывает. Учебное восстановление проверяет, что доли по-прежнему работают, и не показывает секрет."
+          }
+        }
+      }
+    },
+    "Check the published releases": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить опубликованные релизы"
+          }
+        }
+      }
+    },
+    "Checks that your shares still rebuild the secret, without showing it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяет, что доли по-прежнему собирают секрет, и не показывает его"
+          }
+        }
+      }
+    },
+    "Close after": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть через"
+          }
+        }
+      }
+    },
+    "Combine shares": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собрать из долей"
+          }
+        }
+      }
+    },
+    "Detaches the vault and other disk images, clears the clipboard, stops cloud sync and locks the screen.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключает сейф и другие образы дисков, очищает буфер обмена, останавливает облачную синхронизацию и запирает экран."
+          }
+        }
+      }
+    },
+    "Downloads each tool's release from github.com and checks its Ed25519 signature and checksums in Terminal. This is the only action here that goes online, and only when you press it. install.sh checks the same signature when it installs the tools.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачивает релиз каждого инструмента с github.com и проверяет в Терминале подпись Ed25519 и контрольные суммы. Это единственное действие в приложении, которое выходит в сеть, и только по нажатию. Ту же подпись проверяет install.sh при установке."
+          }
+        }
+      }
+    },
+    "Guard the vault": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставить под охрану"
+          }
+        }
+      }
+    },
+    "Guard: closes in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охрана: закроется через %@"
+          }
+        }
+      }
+    },
+    "Guard: on, no time limit": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охрана: включена, без срока"
+          }
+        }
+      }
+    },
+    "Hotkey": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горячая клавиша"
+          }
+        }
+      }
+    },
+    "Leave empty for the securetrash defaults. Every command gets these paths, so the window and the tools look at one vault.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставьте пустым — будут пути securetrash по умолчанию. Эти пути уходят с каждой командой, поэтому окно и инструменты смотрят на один и тот же сейф."
+          }
+        }
+      }
+    },
+    "Look at pasted text": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть вставленный текст"
+          }
+        }
+      }
+    },
+    "No timer — until I close it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без таймера — пока не закрою сам"
+          }
+        }
+      }
+    },
+    "Open Paranoid Tools": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Paranoid Tools"
+          }
+        }
+      }
+    },
+    "Open at login": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускать при входе"
+          }
+        }
+      }
+    },
+    "Open the vault first — only an open vault can be guarded.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала откройте сейф — под охрану ставится только открытый."
+          }
+        }
+      }
+    },
+    "PANIC NOW": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПАНИКА"
+          }
+        }
+      }
+    },
+    "PANIC NOW — hide and lock": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПАНИКА — спрятать и запереть"
+          }
+        }
+      }
+    },
+    "Panic hotkey ⌃⌥⇧P (press twice)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша паники ⌃⌥⇧P (нажать дважды)"
+          }
+        }
+      }
+    },
+    "Press it twice within 2 seconds: the second press is the confirmation. It works from any app. Turn it off in Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите дважды в пределах 2 секунд: второе нажатие и есть подтверждение. Работает из любого приложения. Отключается в настройках."
+          }
+        }
+      }
+    },
+    "Press ⌃⌥⇧P again within 2 seconds to panic": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ⌃⌥⇧P ещё раз в течение 2 секунд — сработает паника"
+          }
+        }
+      }
+    },
+    "Quit Paranoid Tools": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить Paranoid Tools"
+          }
+        }
+      }
+    },
+    "Recovery drill": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учебное восстановление"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки…"
+          }
+        }
+      }
+    },
+    "Shares are only as safe as the places you keep them. seedsplit does not work with SLIP-39 or hardware wallets yet.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доли защищены ровно настолько, насколько надёжны места, где они лежат. С SLIP-39 и аппаратными кошельками seedsplit пока не совместим."
+          }
+        }
+      }
+    },
+    "Signed releases you can check yourself": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписанные релизы, которые можно проверить самому"
+          }
+        }
+      }
+    },
+    "Split a secret": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разделить секрет"
+          }
+        }
+      }
+    },
+    "Stop guarding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снять охрану"
+          }
+        }
+      }
+    },
+    "Taken by another app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занята другим приложением"
+          }
+        }
+      }
+    },
+    "Taken by another app — is ParanoidBar still running?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занята другим приложением — может, ещё запущен ParanoidBar?"
+          }
+        }
+      }
+    },
+    "The guard's time is up, but the vault is still OPEN": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время охраны вышло, а сейф всё ещё ОТКРЫТ"
+          }
+        }
+      }
+    },
+    "The note lives in the open vault or in a RAM disk. When you close the editor, the file is shredded and the editor history is cleaned. Pasted text is shown in Terminal and written nowhere.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка живёт в открытом сейфе или на RAM-диске. Когда вы закрываете редактор, файл затирается, а история редактора чистится. Вставленный текст показывается в Терминале и никуда не записывается."
+          }
+        }
+      }
+    },
+    "The panic hotkey ⌃⌥⇧P is taken by another app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша паники ⌃⌥⇧P занята другим приложением"
+          }
+        }
+      }
+    },
+    "The vault closes on its own in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф закроется сам через %@"
+          }
+        }
+      }
+    },
+    "The vault has been open for over 30 minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф открыт уже больше 30 минут"
+          }
+        }
+      }
+    },
+    "Vault closed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф закрыт"
+          }
+        }
+      }
+    },
+    "Vault open": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф открыт"
+          }
+        }
+      }
+    },
+    "Vault: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейф: %@"
+          }
+        }
+      }
+    },
+    "What it does": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что делает"
+          }
+        }
+      }
+    },
+    "What it does not promise": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чего не обещает"
+          }
+        }
+      }
+    },
+    "What would happen": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что произойдёт"
+          }
+        }
+      }
+    },
+    "While the vault is guarded, Spotlight does not index it, Time Machine skips it, and cloud sync is checked. When the time is up, the vault is closed. Stopping restores everything and prints a report.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока сейф под охраной, Spotlight его не индексирует, Time Machine пропускает, а облачная синхронизация под проверкой. Когда время выходит, сейф закрывается. Снятие охраны возвращает всё как было и печатает отчёт."
+          }
+        }
+      }
+    },
+    "Write a note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Написать заметку"
+          }
+        }
+      }
+    },
+    "closed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "закрыт"
+          }
+        }
+      }
+    },
+    "macOS may still keep a copy in swap or in Terminal's scrollback. ghostdraft names these places instead of promising zero traces.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS всё же может оставить копию в swap или в истории прокрутки Терминала. ghostdraft называет эти места, а не обещает «ноль следов»."
+          }
+        }
+      }
+    },
+    "not created": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не создан"
+          }
+        }
+      }
+    },
+    "open": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "открыт"
+          }
+        }
+      }
+    },
+    "panic hides and locks — it destroys nothing. Files left open in the vault may be damaged by the forced detach: that is the price of speed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "panic прячет и запирает — ничего не уничтожает. Файлы, открытые в сейфе, могут повредиться при принудительном отключении: это цена скорости."
+          }
+        }
+      }
+    },
+    "unknown": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "неизвестно"
           }
         }
       }

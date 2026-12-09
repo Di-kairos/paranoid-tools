@@ -115,15 +115,18 @@ struct SectionLabel: View {
 
 /// Главное действие — контур золотом, не заливка (Rubis «Play»: заливные кнопки грубые).
 struct OutlineButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { OutlineLabel(configuration: configuration) }
+    /// Paranoid Tools: `Theme.danger` for the one irreversible-feeling action (PANIC); gold everywhere else.
+    var color: Color = Theme.accent
+    func makeBody(configuration: Configuration) -> some View { OutlineLabel(configuration: configuration, tint: color) }
 
     /// Отдельная View: `isEnabled` из окружения доступен только во View, не в самом стиле.
     private struct OutlineLabel: View {
         let configuration: Configuration
+        let tint: Color
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
-            let color = isEnabled ? Theme.accent : Theme.textTertiary
+            let color = isEnabled ? tint : Theme.textTertiary
             configuration.label
                 .font(Theme.Font.headline).foregroundStyle(color)
                 .padding(.horizontal, 16).padding(.vertical, 8)

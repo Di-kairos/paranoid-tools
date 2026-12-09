@@ -26,7 +26,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .draft: "Write a secret where nothing keeps a copy"
         case .shares: "Split a secret so no single place holds all of it"
         case .panic: "Hide everything and lock the screen in one move"
-        case .verify: "Check that the tools are the ones that were signed"
+        case .verify: "Signed releases you can check yourself"
         }
     }
 
@@ -67,11 +67,11 @@ struct RootView: View {
                 switch selection {
                 case .overview: OverviewView()
                 case .vault: VaultView()
-                default:
-                    // ponytail: placeholder until each tool gets its screen (next packs); the launcher covers them today.
-                    Page(title: selection.title, subtitle: selection.subtitle) {
-                        Note("This screen comes next. Until then, the same commands are in the paranoid launcher in Terminal.")
-                    }
+                case .guardian: GuardView()
+                case .draft: DraftView()
+                case .shares: SharesView()
+                case .panic: PanicView()
+                case .verify: VerifyView()
                 }
             }
             .scrollContentBackground(.hidden)

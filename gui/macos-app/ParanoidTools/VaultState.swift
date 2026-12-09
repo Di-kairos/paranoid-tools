@@ -71,15 +71,35 @@ struct Snapshot: Equatable, Sendable {
     var installed: [String: Bool] = [:]
 }
 
-/// One read of the machine. Paths honor the same overrides as the CLIs (ST_VAULT_VOLUME, ST_VAULT_PATH, VW_STATE_DIR).
-// ASSUMPTION: no settings screen yet — a vault at a custom path is seen only through the environment.
+/// Where the vault lives: Settings → the CLIs' own environment overrides → the CLIs' defaults.
+/// Whatever is picked here travels to Terminal with every command, so window and tool look at one vault.
+func vaultLocation(defaults: UserDefaults = .standard, env: [String: String] = ProcessInfo.processInfo.environment,
+                   home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> (mount: String, container: String) {
+    func pick(_ key: String, _ envKey: String, _ fallback: String) -> String {
+        // `~` is expanded here: the CLI receives the path single-quoted, where no shell would expand it.
+        if let v = defaults.string(forKey: key)?.trimmingCharacters(in: .whitespaces), !v.isEmpty {
+            return v.hasPrefix("~") ? home + v.dropFirst() : v
+        }
+        if let v = env[envKey], !v.isEmpty { return v }
+        return fallback
+    }
+    return (pick(SettingsKey.vaultVolume, "ST_VAULT_VOLUME", "/Volumes/SecretVault"),
+            pick(SettingsKey.vaultPath, "ST_VAULT_PATH", home + "/SecureVault.sparsebundle"))
+}
+
+enum SettingsKey {
+    static let vaultVolume = "vaultVolume"
+    static let vaultPath = "vaultPath"
+    static let panicHotkey = "panicHotkey"
+}
+
+/// One read of the machine. Paths: `vaultLocation()`; vaultwatch sessions honor VW_STATE_DIR like the CLI.
 func readSnapshot() -> Snapshot {
     let env = ProcessInfo.processInfo.environment
     let fm = FileManager.default
     let home = fm.homeDirectoryForCurrentUser.path
     var s = Snapshot()
-    s.mountPoint = env["ST_VAULT_VOLUME"].flatMap { $0.isEmpty ? nil : $0 } ?? "/Volumes/SecretVault"
-    s.containerPath = env["ST_VAULT_PATH"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/SecureVault.sparsebundle"
+    (s.mountPoint, s.containerPath) = vaultLocation()
 
     let vols = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes])
     s.vault = vaultLabelState(verdict: vaultVerdict(mountedVolumes: vols?.map(\.path), mountPoint: s.mountPoint),
@@ -104,7 +124,7 @@ func readSnapshot() -> Snapshot {
 }
 
 /// stdout of a short command; arguments as an array → no shell in between.
-private func capture(_ launchPath: String, _ args: [String]) -> String {
+func capture(_ launchPath: String, _ args: [String]) -> String {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: launchPath)
     p.arguments = args
