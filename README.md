@@ -167,13 +167,13 @@ them in one place.
 
 `ParanoidBar.app` is a menu-bar front end for the five CLIs — it runs them, it does not
 replace them, and it is useless without them, so install the tools above first. Download
-the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.3),
+the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.4),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.3/ParanoidBar-0.1.3.dmg
-shasum -a 256 ParanoidBar-0.1.3.dmg
-# 12f78941450968dcc4f3a3da2758ed864396d1340af4a6b8880b8db5af9f2770
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.4/ParanoidBar-0.1.4.dmg
+shasum -a 256 ParanoidBar-0.1.4.dmg
+# 41d746b2725eb3f7804a41e2f256f0d180ad93e7b1f371f5515b8eb438ed7cb5
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so
@@ -181,9 +181,9 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.4.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.3.dmg
+xcrun stapler validate ParanoidBar-0.1.4.dmg
 ```
 
 Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs

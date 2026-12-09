@@ -171,13 +171,13 @@ securetrash, vaultwatch, panic и ghostdraft построены на прими�
 
 `ParanoidBar.app` — обёртка над теми же пятью CLI: она их запускает, а не заменяет, и без них
 бесполезна, так что сначала поставь инструменты командой выше. Образ лежит в
-[GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.3): открой его и
+[GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.1.4): открой его и
 перетащи приложение на `/Applications`.
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.3/ParanoidBar-0.1.3.dmg
-shasum -a 256 ParanoidBar-0.1.3.dmg
-# 12f78941450968dcc4f3a3da2758ed864396d1340af4a6b8880b8db5af9f2770
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.1.4/ParanoidBar-0.1.4.dmg
+shasum -a 256 ParanoidBar-0.1.4.dmg
+# 41d746b2725eb3f7804a41e2f256f0d180ad93e7b1f371f5515b8eb438ed7cb5
 ```
 
 Приложение подписано сертификатом Developer ID и нотаризовано Apple, тикет вшит в образ —
@@ -185,9 +185,9 @@ Gatekeeper пропускает его без плясок с «неустано
 машине, которая видит его впервые. Не верь на слово — проверь до запуска:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.3.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidBar-0.1.4.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidBar-0.1.3.dmg
+xcrun stapler validate ParanoidBar-0.1.4.dmg
 ```
 
 Честная оговорка: Ed25519-подписи `SHA256SUMS`, как у релизов CLI, у образа нет. Тем ключом

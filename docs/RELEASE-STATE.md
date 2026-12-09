@@ -322,6 +322,13 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 на обеих долях, `--selftest` OK нативно и под `arch -x86_64`. Живого Intel нет — x86_64 проверен Rosetta.
 `0.1.2` помечен Superseded; README EN/RU → «Intel and Apple silicon».
 
+**`gui-v0.1.4` — 2026-12-09, s71.** С MacBook Pro M5 Max: `build.sh --bundle --sign … --notarize paranoid-notary
+--dmg --version 0.1.4` (шаг dmg теперь в общем `make-dmg.sh`); тег на `4c595ac`, submission образа
+`9bc799f5-483f-4249-964b-f0d5ee5be0bd`, Accepted. `ParanoidBar-0.1.4.dmg`, sha256
+`41d746b2725eb3f7804a41e2f256f0d180ad93e7b1f371f5515b8eb438ed7cb5` (совпадает со скачанным с GitHub; `spctl` →
+`Notarized Developer ID`, `stapler validate` ok). Внутри — `fd8246d` (скрытый открытый сейф читался как закрытый;
+путь со слэшем в конце не совпадал) и часть `05adb88` (пустая таблица томов = unknown, R3). `0.1.3` помечен Superseded.
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).
