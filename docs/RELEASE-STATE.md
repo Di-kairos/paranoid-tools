@@ -336,6 +336,13 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 `minos 14.0`). Перед выпуском перенесены интервал опроса и проверка обновлений, импорт настроек ParanoidBar,
 четвёртый адаптер контракта; ревью Codex — три прохода. `gui-v0.1.4` помечен Superseded (остаётся для macOS 13).
 
+**`gui-v0.2.1` — 2026-12-12, s71. Иконка в стиле экосистемы и украинский интерфейс.**
+С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; тег на `7e2ebbe`, submission образа
+`9169ba1e-1cc7-4ec8-b44a-65a9b5098beb`, Accepted. `ParanoidTools-0.2.1.dmg`, sha256
+`a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39` (совпадает со скачанным с GitHub, stapler ok).
+Внутри — `3518258` (иконка, генератор `gui/macos-app/tools/render_icon.swift`) и `0aba6d9` (`uk`, все 125 строк).
+CLI и лаунчер по-прежнему en/ru.
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).

@@ -167,13 +167,13 @@ them in one place.
 
 `Paranoid Tools.app` is a window and a menu-bar icon over the five CLIs — it runs them, it
 does not replace them, and it is useless without them, so install the tools above first.
-Download the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.0),
+Download the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.1),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.0/ParanoidTools-0.2.0.dmg
-shasum -a 256 ParanoidTools-0.2.0.dmg
-# aa9d7c143533f3891eaa7400e27db9d9907fadac169f3852a65eca6755c73a5a
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.1/ParanoidTools-0.2.1.dmg
+shasum -a 256 ParanoidTools-0.2.1.dmg
+# a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so
@@ -181,9 +181,9 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.0.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.1.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidTools-0.2.0.dmg
+xcrun stapler validate ParanoidTools-0.2.1.dmg
 ```
 
 Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs

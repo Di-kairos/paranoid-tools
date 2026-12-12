@@ -171,13 +171,13 @@ securetrash, vaultwatch, panic и ghostdraft построены на прими�
 
 `Paranoid Tools.app` — окно и значок в строке меню поверх тех же пяти CLI: приложение их
 запускает, а не заменяет, и без них бесполезно, так что сначала поставь инструменты командой
-выше. Образ лежит в [GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.0):
+выше. Образ лежит в [GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.1):
 открой его и перетащи приложение на `/Applications`.
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.0/ParanoidTools-0.2.0.dmg
-shasum -a 256 ParanoidTools-0.2.0.dmg
-# aa9d7c143533f3891eaa7400e27db9d9907fadac169f3852a65eca6755c73a5a
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.1/ParanoidTools-0.2.1.dmg
+shasum -a 256 ParanoidTools-0.2.1.dmg
+# a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39
 ```
 
 Приложение подписано сертификатом Developer ID и нотаризовано Apple, тикет вшит в образ —
@@ -185,9 +185,9 @@ Gatekeeper пропускает его без плясок с «неустано
 машине, которая видит его впервые. Не верь на слово — проверь до запуска:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.0.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.1.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidTools-0.2.0.dmg
+xcrun stapler validate ParanoidTools-0.2.1.dmg
 ```
 
 Честная оговорка: Ed25519-подписи `SHA256SUMS`, как у релизов CLI, у образа нет. Тем ключом
