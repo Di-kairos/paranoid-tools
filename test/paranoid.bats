@@ -410,6 +410,32 @@ STUB
   [[ "$output" == *"Статус — полная проверка"* ]]
 }
 
+@test "uk chrome shows Ukrainian menu string" {
+  run_paranoid $'0\n' ST_LANG=uk ST_LOCALE=uk
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Стан — повна перевірка"* ]]
+}
+
+@test "uk is picked from the system locale (LANG=uk_UA)" {
+  run_paranoid $'0\n' LC_ALL= ST_LOCALE= LANG=uk_UA.UTF-8
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Стан — повна перевірка"* ]]
+}
+
+@test "every en string has a ru and a uk twin (t and _exp_t)" {
+  # A missing key prints its own name to the user ("m_status"), so parity is checked here.
+  local fn lang missing=""
+  for fn in t _exp_t; do
+    local body en
+    body="$(awk -v f="$fn() {" '$0==f{on=1;next} on&&$0=="}"{exit} on' "$SCRIPT")"
+    en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+    for lang in ru uk; do
+      missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$fn $lang:/")"
+    done
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
 # --- quit ---
 
 @test "quit via 0 exits cleanly" {
