@@ -23,15 +23,9 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   _ST_COMMON_LOADED=1
 
   # --- locale ---
-  # en by default; ru — if ST_LANG or the system locale starts with 'ru'.
+  # en by default; ru / uk — if ST_LANG or the system locale starts with it.
   _st_detect_locale() {
-    local want="${ST_LANG:-}"
-    if [[ -n "$want" ]]; then
-      case "$want" in ru*) echo ru ;; *) echo en ;; esac
-      return
-    fi
-    local sys="${LC_ALL:-${LANG:-}}"
-    case "$sys" in ru*) echo ru ;; *) echo en ;; esac
+    case "${ST_LANG:-${LC_ALL:-${LANG:-}}}" in ru*) echo ru ;; uk*) echo uk ;; *) echo en ;; esac
   }
   # Respect a pre-set ST_LOCALE (the host may override it).
   ST_LOCALE="${ST_LOCALE:-$(_st_detect_locale)}"
@@ -54,7 +48,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   confirm() {
     local prompt="$1" ans suffix
     [[ "${ST_ASSUME_YES:-0}" == "1" ]] && return 0
-    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; *) suffix="[type yes]" ;; esac
+    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; uk) suffix="[введіть yes]" ;; *) suffix="[type yes]" ;; esac
     read -r -p "$prompt $suffix: " ans
     [[ "$ans" == "yes" ]]
   }
@@ -64,6 +58,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
     if [[ "$(uname -s)" != "Darwin" ]]; then
       case "$ST_LOCALE" in
         ru) err "работает только на macOS." ;;
+        uk) err "працює лише на macOS." ;;
         *)  err "runs on macOS only." ;;
       esac
       exit 1

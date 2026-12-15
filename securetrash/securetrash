@@ -5,17 +5,12 @@ set -euo pipefail
 VERSION="0.5.17"
 
 # --- language detection ---
-# Output language selection. English (en) by default; Russian is opt-in.
-# Priority: ST_LANG=ru* → ru. Otherwise autodetect via $LANG/$LC_ALL (ru* → ru).
+# Output language selection. English (en) by default; Russian and Ukrainian are opt-in.
+# Priority: ST_LANG (ru* → ru, uk* → uk). Otherwise autodetect via $LC_ALL/$LANG.
 # Otherwise — en. The result is fixed once in the global ST_LOCALE.
 # A pre-set ST_LOCALE is respected (the host — launcher/GUI — may override it).
 _detect_locale() {
-  local want="${ST_LANG:-}"
-  if [[ -n "$want" ]]; then
-    case "$want" in ru*) echo "ru"; return ;; *) echo "en"; return ;; esac
-  fi
-  local sys="${LC_ALL:-${LANG:-}}"
-  case "$sys" in ru*) echo "ru" ;; *) echo "en" ;; esac
+  case "${ST_LANG:-${LC_ALL:-${LANG:-}}}" in ru*) echo ru ;; uk*) echo uk ;; *) echo en ;; esac
 }
 ST_LOCALE="${ST_LOCALE:-$(_detect_locale)}"
 
@@ -26,9 +21,11 @@ t() {
   case "$ST_LOCALE:$key" in
     en:only_macos)       echo "securetrash runs on macOS only." ;;
     ru:only_macos)       echo "securetrash работает только на macOS." ;;
+    uk:only_macos) echo "securetrash працює лише на macOS." ;;
 
     en:confirm_suffix)   echo "[type yes]" ;;
     ru:confirm_suffix)   echo "[введите yes]" ;;
+    uk:confirm_suffix) echo "[введіть yes]" ;;
 
     en:usage)
       cat <<'EOF'
@@ -62,214 +59,302 @@ Commands:
   --yes                       Пропустить подтверждение (то же, что ST_ASSUME_YES=1)
 EOF
       ;;
+    uk:usage)
+      cat <<'EOF'
+Usage: securetrash <command> [args]
+
+Commands:
+  check                       Аудит середовища й чесний вердикт про гарантії
+  setup                       Створити ~/SecureTrash, alias, перевірити FileVault
+  empty                       Спорожнити ~/SecureTrash
+  shred <path>...             Видалити файл/теку (best-effort; на SSD НЕ гарантія — див. check)
+  vault create|open|close|reset|destroy|status|destroy-old   Зашифрований контейнер (crypto-shred)
+  version                     Показати версію
+
+Прапорці:
+  --yes                       Пропустити підтвердження (те саме, що ST_ASSUME_YES=1)
+EOF
+      ;;
 
     en:setup_dir_ready)  printf 'Folder ready: %s' "$1" ;;
     ru:setup_dir_ready)  printf 'Папка готова: %s' "$1" ;;
+    uk:setup_dir_ready) printf 'Тека готова: %s' "$1" ;;
 
     en:alias_present)    echo "alias sectrash is already installed." ;;
     ru:alias_present)    echo "alias sectrash уже установлен." ;;
+    uk:alias_present) echo "alias sectrash уже встановлено." ;;
 
     en:alias_added)      echo "alias sectrash added to ~/.zshrc (restart your terminal)." ;;
     ru:alias_added)      echo "alias sectrash добавлен в ~/.zshrc (перезапусти терминал)." ;;
+    uk:alias_added) echo "alias sectrash додано в ~/.zshrc (перезапусти термінал)." ;;
 
     en:fv_off_setup)     echo "FileVault is OFF — turn it on, otherwise deletion on SSD gives no guarantees." ;;
     ru:fv_off_setup)     echo "FileVault ВЫКЛЮЧЕН — включи его, иначе удаление на SSD не даёт гарантий." ;;
+    uk:fv_off_setup) echo "FileVault ВИМКНЕНО — увімкни його, інакше видалення на SSD не дає гарантій." ;;
 
     en:check_header)     echo "=== SecureTrash: environment audit ===" ;;
     ru:check_header)     echo "=== SecureTrash: аудит окружения ===" ;;
+    uk:check_header) echo "=== SecureTrash: аудит середовища ===" ;;
 
     en:fv_on)            echo "FileVault: ON — disk is encrypted, base protection present." ;;
     ru:fv_on)            echo "FileVault: ВКЛЮЧЕН — диск зашифрован, базовая защита есть." ;;
+    uk:fv_on) echo "FileVault: УВІМКНЕНО — диск зашифрований, базовий захист є." ;;
 
     en:fv_off_check)     echo "FileVault is OFF — the main protection is missing! Enable it: System Settings → Privacy & Security → FileVault." ;;
     ru:fv_off_check)     echo "FileVault ВЫКЛЮЧЕН — главная защита отсутствует! Включи: System Settings → Privacy & Security → FileVault." ;;
+    uk:fv_off_check) echo "FileVault ВИМКНЕНО — головного захисту немає! Увімкни: System Settings → Privacy & Security → FileVault." ;;
     en:fv_unknown_check) echo "FileVault: unknown — could not determine status; assume the disk is NOT protected." ;;
     ru:fv_unknown_check) echo "FileVault: неизвестно — не удалось определить статус; считай, что диск НЕ защищён." ;;
+    uk:fv_unknown_check) echo "FileVault: невідомо — стан визначити не вдалося; вважай, що диск НЕ захищений." ;;
 
     en:disk_ssd)         echo "  Disk: SSD/APFS." ;;
     ru:disk_ssd)         echo "  Диск: SSD/APFS." ;;
+    uk:disk_ssd) echo "  Диск: SSD/APFS." ;;
 
     en:ssd_no_guarantee) echo "Deleting a file on SSD gives NO guarantee the data is gone (wear leveling, COW, TRIM)." ;;
     ru:ssd_no_guarantee) echo "Удаление файла на SSD НЕ гарантирует, что данные исчезли (wear leveling, COW, TRIM)." ;;
+    uk:ssd_no_guarantee) echo "Видалення файлу на SSD НЕ гарантує, що дані зникли (wear leveling, COW, TRIM)." ;;
 
     en:ssd_real_guarantee) echo "Real guarantee on SSD: FileVault + crypto-shred via 'securetrash vault'." ;;
     ru:ssd_real_guarantee) echo "Реальная гарантия на SSD: FileVault + crypto-shred через 'securetrash vault'." ;;
+    uk:ssd_real_guarantee) echo "Справжня гарантія на SSD: FileVault + crypto-shred через 'securetrash vault'." ;;
 
     en:disk_hdd)         echo "  Disk: HDD." ;;
     ru:disk_hdd)         echo "  Диск: HDD." ;;
+    uk:disk_hdd) echo "  Диск: HDD." ;;
 
     en:hdd_effective)    echo "On HDD, shred/empty is an ordinary deletion: current macOS rm no longer overwrites (rm -P does nothing), so the blocks stay readable until reused. NOT a guarantee." ;;
     ru:hdd_effective)    echo "На HDD shred/empty — обычное удаление: rm в текущей macOS больше не перезаписывает (rm -P ничего не делает), блоки читаемы, пока их не займут. Это НЕ гарантия." ;;
+    uk:hdd_effective) echo "На HDD shred/empty — звичайне видалення: rm у сучасній macOS більше не перезаписує (rm -P нічого не робить), блоки читаються, доки їх не займуть. Це НЕ гарантія." ;;
 
     en:disk_unknown)     echo "  Disk: type could not be determined." ;;
     ru:disk_unknown)     echo "  Диск: тип определить не удалось." ;;
+    uk:disk_unknown) echo "  Диск: тип визначити не вдалося." ;;
 
     en:unknown_no_guarantee) echo "Could not determine the disk type — assume NO erasure guarantee from overwriting. Rely on FileVault + vault." ;;
     ru:unknown_no_guarantee) echo "Тип диска определить не удалось — считайте, что перезапись НЕ даёт гарантии. Полагайтесь на FileVault + vault." ;;
+    uk:unknown_no_guarantee) echo "Тип диска визначити не вдалося — вважай, що перезапис НЕ дає гарантії. Покладайся на FileVault + vault." ;;
 
     en:check_verdict)    echo "Verdict: for secrets, use 'securetrash vault' (preventively)." ;;
     ru:check_verdict)    echo "Итог: для секретов используй 'securetrash vault' (превентивно)." ;;
+    uk:check_verdict) echo "Підсумок: для секретів використовуй 'securetrash vault' (превентивно)." ;;
 
     en:snap_present)     printf 'Local APFS snapshots: %s. A snapshot taken while the file was still outside the vault holds a FULL copy of it, and shred cannot reach into one. A single file cannot be removed from a snapshot — only the whole snapshot: sudo tmutil deletelocalsnapshots <date>, where <date> is the YYYY-MM-DD-HHMMSS part of the name from tmutil listlocalsnapshots /. Files kept inside the vault are safe from this: a snapshot captures the container as ciphertext.' "$1" ;;
     ru:snap_present)     printf 'Локальных снимков APFS: %s. Снимок, сделанный пока файл ещё лежал вне сейфа, хранит его ПОЛНУЮ копию, и shred туда не дотянется. Убрать из снимка один файл нельзя — только снимок целиком: sudo tmutil deletelocalsnapshots <дата>, где <дата> — часть YYYY-MM-DD-HHMMSS из имени в tmutil listlocalsnapshots /. На то, что лежит В СЕЙФЕ, это не действует: снимок захватывает контейнер шифротекстом.' "$1" ;;
+    uk:snap_present) printf 'Локальних знімків APFS: %s. Знімок, зроблений, поки файл ще лежав поза сейфом, зберігає його ПОВНУ копію, і shred туди не дістанеться. Прибрати зі знімка один файл не можна — лише знімок цілком: sudo tmutil deletelocalsnapshots <дата>, де <дата> — частина YYYY-MM-DD-HHMMSS з імені в tmutil listlocalsnapshots /. На те, що лежить У СЕЙФІ, це не діє: знімок захоплює контейнер шифротекстом.' "$1" ;;
     en:snap_none)        echo "Local APFS snapshots: none right now. They appear on their own once Time Machine (or a backup tool like CCC/Arq) runs, so a file left outside the vault can end up inside one later. Files created inside the vault are unaffected." ;;
     ru:snap_none)        echo "Локальных снимков APFS сейчас нет. Они появляются сами, как только отработает Time Machine (или бэкап-утилита вроде CCC/Arq), — файл вне сейфа может попасть в снимок позже. На созданное внутри сейфа это не влияет." ;;
+    uk:snap_none) echo "Локальних знімків APFS зараз немає. Вони зʼявляються самі, щойно відпрацює Time Machine (або бекап-утиліта на кшталт CCC/Arq), — файл поза сейфом може потрапити в знімок пізніше. На створене всередині сейфа це не впливає." ;;
     en:snap_unknown)     echo "Could not read local snapshots (tmutil unavailable) — assume a snapshot may hold a copy of anything that was outside the vault." ;;
     ru:snap_unknown)     echo "Не удалось прочитать локальные снимки (tmutil недоступен) — считай, что копия того, что лежало вне сейфа, может быть в снимке." ;;
+    uk:snap_unknown) echo "Не вдалося прочитати локальні знімки (tmutil недоступний) — вважай, що копія того, що лежало поза сейфом, може бути в знімку." ;;
 
     en:ssd_note)         echo "SSD: overwriting is not a guarantee. Real protection is FileVault." ;;
     ru:ssd_note)         echo "SSD: перезапись не гарантия. Реальная защита — FileVault." ;;
+    uk:ssd_note) echo "SSD: перезапис — не гарантія. Справжній захист — FileVault." ;;
 
     en:ssd_fv_off_note)  echo "And FileVault is OFF — data may be recoverable." ;;
     ru:ssd_fv_off_note)  echo "И FileVault ВЫКЛЮЧЕН — данные могут быть восстановимы." ;;
+    uk:ssd_fv_off_note) echo "І FileVault ВИМКНЕНО — дані можуть бути відновлювані." ;;
 
     en:hdd_note)         echo "HDD: deleted, not overwritten (current macOS rm no longer overwrites). NOT an erasure guarantee — rely on FileVault + vault." ;;
     ru:hdd_note)         echo "HDD: удалено, но не перезаписано (rm в текущей macOS больше не перезаписывает). Гарантии стирания НЕТ — полагайтесь на FileVault + vault." ;;
+    uk:hdd_note) echo "HDD: видалено, але не перезаписано (rm у сучасній macOS більше не перезаписує). Гарантії стирання НЕМАЄ — покладайся на FileVault + vault." ;;
 
     en:unknown_note)     echo "Disk type unknown: ordinary deletion, no erasure guarantee. Rely on FileVault + vault." ;;
     ru:unknown_note)     echo "Тип диска неизвестен: обычное удаление, гарантии стирания нет. Полагайтесь на FileVault + vault." ;;
+    uk:unknown_note) echo "Тип диска невідомий: звичайне видалення, гарантії стирання немає. Покладайся на FileVault + vault." ;;
 
     en:shred_need_path)  echo "shred: provide a path." ;;
     ru:shred_need_path)  echo "shred: укажи путь." ;;
+    uk:shred_need_path) echo "shred: вкажи шлях." ;;
 
     en:not_found)        printf 'Not found: %s' "$1" ;;
     ru:not_found)        printf 'Не найдено: %s' "$1" ;;
+    uk:not_found) printf 'Не знайдено: %s' "$1" ;;
 
     en:shred_confirm)    printf 'Permanently delete %s?' "$1" ;;
     ru:shred_confirm)    printf 'Удалить безвозвратно %s?' "$1" ;;
+    uk:shred_confirm) printf 'Видалити безповоротно %s?' "$1" ;;
 
     en:shred_protected)  printf 'Refusing to shred a protected system path: %s' "$1" ;;
     ru:shred_protected)  printf 'Отказ: защищённый системный путь не удаляем: %s' "$1" ;;
+    uk:shred_protected) printf 'Відмова: захищений системний шлях не видаляємо: %s' "$1" ;;
 
     en:cancelled)        echo "Cancelled." ;;
     ru:cancelled)        echo "Отменено." ;;
+    uk:cancelled) echo "Скасовано." ;;
 
     en:deleted)          printf 'Deleted: %s' "$1" ;;
     ru:deleted)          printf 'Удалено: %s' "$1" ;;
+    uk:deleted) printf 'Видалено: %s' "$1" ;;
 
     en:empty_no_dir)     printf 'No %s folder (run '\''securetrash setup'\'').' "$1" ;;
     ru:empty_no_dir)     printf 'Нет папки %s (запусти '\''securetrash setup'\'').' "$1" ;;
+    uk:empty_no_dir) printf 'Немає теки %s (запусти '\''securetrash setup'\'').' "$1" ;;
 
     en:empty_already)    echo "Folder is already empty." ;;
     ru:empty_already)    echo "Папка уже пуста." ;;
+    uk:empty_already) echo "Тека вже порожня." ;;
 
     en:empty_confirm)    printf 'Empty %s permanently?' "$1" ;;
     ru:empty_confirm)    printf 'Опустошить %s безвозвратно?' "$1" ;;
+    uk:empty_confirm) printf 'Спорожнити %s безповоротно?' "$1" ;;
 
     en:emptied)          printf 'Folder emptied: %s' "$1" ;;
     ru:emptied)          printf 'Папка опустошена: %s' "$1" ;;
+    uk:emptied) printf 'Теку спорожнено: %s' "$1" ;;
 
     en:vault_pass)       echo "Container password: " ;;
     ru:vault_pass)       echo "Пароль контейнера: " ;;
+    uk:vault_pass) echo "Пароль контейнера: " ;;
 
     en:vault_pass_again) echo "Repeat the password: " ;;
     ru:vault_pass_again) echo "Повтори пароль: " ;;
+    uk:vault_pass_again) echo "Повтори пароль: " ;;
 
     en:vault_pass_short) printf 'That password is %s characters; %s is where this stops warning. A forgotten password cannot be recovered, and the password is the whole attack surface (see THREAT-MODEL.md) — 5-6 diceware words beat any length rule. Your call.' "$1" "$2" ;;
     ru:vault_pass_short) printf 'В пароле %s символов; предупреждать перестаём с %s. Забытый пароль не восстановить, а сам пароль — это вся поверхность атаки (см. THREAT-MODEL.md); 5-6 слов diceware надёжнее любого правила о длине. Решать тебе.' "$1" "$2" ;;
+    uk:vault_pass_short) printf 'У паролі %s символів; попереджати перестаємо з %s. Забутий пароль не відновити, а сам пароль — це вся поверхня атаки (див. THREAT-MODEL.md); 5-6 слів diceware надійніші за будь-яке правило про довжину. Вирішувати тобі.' "$1" "$2" ;;
     en:vault_pass_short_use) echo 'Use this short password anyway?' ;;
     ru:vault_pass_short_use) echo 'Всё равно использовать этот короткий пароль?' ;;
+    uk:vault_pass_short_use) echo 'Однаково використати цей короткий пароль?' ;;
     en:vault_pass_empty) echo 'Empty password — nothing was created. Run create again when you have one in mind.' ;;
     ru:vault_pass_empty) echo 'Пустой пароль — ничего не создано. Запусти create снова, когда придумаешь пароль.' ;;
+    uk:vault_pass_empty) echo 'Порожній пароль — нічого не створено. Запусти create знову, коли вигадаєш пароль.' ;;
 
     en:vault_pass_mismatch) echo "The passwords do not match — let us take it from the top. A typo here would lock the vault forever: a password cannot be recovered." ;;
     ru:vault_pass_mismatch) echo "Пароли не совпали — начнём сначала. Опечатка здесь заперла бы сейф навсегда: пароль не восстановить." ;;
+    uk:vault_pass_mismatch) echo "Паролі не збіглися — почнімо спочатку. Друкарська помилка тут замкнула б сейф назавжди: пароль не відновити." ;;
 
     en:vault_exists)     printf 'Container already exists: %s' "$1" ;;
     ru:vault_exists)     printf 'Контейнер уже существует: %s' "$1" ;;
+    uk:vault_exists) printf 'Контейнер уже існує: %s' "$1" ;;
 
     en:vault_created)    printf 'Container created: %s (size %s).' "$1" "$2" ;;
     ru:vault_created)    printf 'Контейнер создан: %s (размер %s).' "$1" "$2" ;;
+    uk:vault_created) printf 'Контейнер створено: %s (розмір %s).' "$1" "$2" ;;
 
     en:vault_create_next) echo "The vault is closed — there is no disk yet. Open it: securetrash vault open" ;;
     ru:vault_create_next) echo "Сейф закрыт — диска ещё нет. Чтобы он появился: securetrash vault open" ;;
+    uk:vault_create_next) echo "Сейф закритий — диска ще немає. Щоб він зʼявився: securetrash vault open" ;;
 
     en:vault_preventive) echo "Vault protects only what is created/moved INSIDE it. Plaintext that already existed outside is not erased by this — for that you need FileVault. While mounted, contents can still leak via Spotlight, swap, Time Machine or cloud sync." ;;
     ru:vault_preventive) echo "Vault защищает только то, что создано/перемещено ВНУТРЬ. Уже лежавший снаружи plaintext этим не стирается — для него нужен FileVault. Пока контейнер смонтирован, содержимое может утечь через Spotlight, swap, Time Machine или облачную синхронизацию." ;;
+    uk:vault_preventive) echo "Vault захищає лише те, що створено/переміщено ВСЕРЕДИНУ. Відкритий текст, що вже лежав зовні, цим не стирається — для нього потрібен FileVault. Поки контейнер змонтовано, вміст може витекти через Spotlight, swap, Time Machine або хмарну синхронізацію." ;;
 
     en:vault_no_container_open) echo "No container. Run 'securetrash vault create' first." ;;
     ru:vault_no_container_open) echo "Нет контейнера. Сначала 'securetrash vault create'." ;;
+    uk:vault_no_container_open) echo "Немає контейнера. Спершу 'securetrash vault create'." ;;
 
     en:vault_mounted)    printf 'Mounted: %s' "$1" ;;
     ru:vault_mounted)    printf 'Смонтировано: %s' "$1" ;;
+    uk:vault_mounted) printf 'Змонтовано: %s' "$1" ;;
 
     en:vault_detach_fail) echo "Could not unmount (not open?)." ;;
     ru:vault_detach_fail) echo "Не удалось размонтировать (не открыт?)." ;;
+    uk:vault_detach_fail) echo "Не вдалося розмонтувати (не відкритий?)." ;;
 
     en:vault_closed)     echo "Unmounted — data is encrypted again." ;;
     ru:vault_closed)     echo "Размонтировано — данные снова зашифрованы." ;;
+    uk:vault_closed) echo "Розмонтовано — дані знову зашифровані." ;;
 
     en:vault_no_container) printf 'No container: %s' "$1" ;;
     ru:vault_no_container) printf 'Нет контейнера: %s' "$1" ;;
+    uk:vault_no_container) printf 'Немає контейнера: %s' "$1" ;;
 
     en:vault_bad_container) printf 'Not a valid vault container (expected an encrypted sparsebundle): %s' "$1" ;;
     ru:vault_bad_container) printf 'Невалидный контейнер (ожидается зашифрованный sparsebundle): %s' "$1" ;;
+    uk:vault_bad_container) printf 'Невалідний контейнер (очікується зашифрований sparsebundle): %s' "$1" ;;
     en:vault_bad_size) printf 'Invalid size: %s (use e.g. 500m, 1g, 2t)' "$1" ;;
     ru:vault_bad_size) printf 'Неверный размер: %s (например 500m, 1g, 2t)' "$1" ;;
+    uk:vault_bad_size) printf 'Неправильний розмір: %s (наприклад 500m, 1g, 2t)' "$1" ;;
 
     en:vault_create_fail) printf 'Could not create the container (%s).' "$1" ;;
     ru:vault_create_fail) printf 'Не удалось создать контейнер (%s).' "$1" ;;
+    uk:vault_create_fail) printf 'Не вдалося створити контейнер (%s).' "$1" ;;
 
     en:vault_aside_exists) printf 'A previous container is still set aside at %s — an interrupted reset, or your own backup. It holds real data, so it will not be removed automatically. Move or delete it yourself, then run reset again.' "$1" ;;
     ru:vault_aside_exists) printf 'Рядом лежит отставленный контейнер %s — прерванный reset или твой бэкап. В нём реальные данные, автоматически он не удаляется. Убери или удали его сам, затем повтори reset.' "$1" ;;
+    uk:vault_aside_exists) printf 'Поруч лежить відставлений контейнер %s — перерваний reset або твій бекап. У ньому справжні дані, автоматично він не видаляється. Прибери чи видали його сам, потім повтори reset.' "$1" ;;
 
     en:vault_aside_notice) printf 'Note: %s is on disk — a container set aside by an interrupted reset. Your older data is in there, not in the active vault. Open it to get the data back: hdiutil attach %s. Destroy it for good: securetrash vault destroy-old.' "$1" "$1" ;;
     ru:vault_aside_notice) printf 'Внимание: на диске лежит %s — контейнер, отставленный прерванным reset. Прежние данные там, а не в активном сейфе. Открыть и забрать данные: hdiutil attach %s. Уничтожить насовсем: securetrash vault destroy-old.' "$1" "$1" ;;
+    uk:vault_aside_notice) printf 'Увага: на диску лежить %s — контейнер, відставлений перерваним reset. Попередні дані там, а не в активному сейфі. Відкрити й забрати дані: hdiutil attach %s. Знищити назовсім: securetrash vault destroy-old.' "$1" "$1" ;;
 
     en:vault_old_none)   printf 'Nothing is set aside: %s does not exist.' "$1" ;;
     ru:vault_old_none)   printf 'Отставленного контейнера нет: %s не существует.' "$1" ;;
+    uk:vault_old_none) printf 'Відставленого контейнера немає: %s не існує.' "$1" ;;
 
     en:vault_old_confirm) printf 'DESTROY the set-aside container and everything inside (%s)?' "$1" ;;
     ru:vault_old_confirm) printf 'УНИЧТОЖИТЬ отставленный контейнер и всё внутри (%s)?' "$1" ;;
+    uk:vault_old_confirm) printf 'ЗНИЩИТИ відставлений контейнер і все всередині (%s)?' "$1" ;;
 
     en:vault_old_destroyed) printf 'Set-aside container removed (crypto-shred): %s.' "$1" ;;
     ru:vault_old_destroyed) printf 'Отставленный контейнер удалён (crypto-shred): %s.' "$1" ;;
+    uk:vault_old_destroyed) printf 'Відставлений контейнер видалено (crypto-shred): %s.' "$1" ;;
 
     en:vault_reset_rolled_back) printf 'Reset rolled back: the previous vault is back in place (%s). Nothing was destroyed.' "$1" ;;
     ru:vault_reset_rolled_back) printf 'Reset откачен: прежний сейф вернулся на место (%s). Ничего не уничтожено.' "$1" ;;
+    uk:vault_reset_rolled_back) printf 'Reset відкочено: попередній сейф повернувся на місце (%s). Нічого не знищено.' "$1" ;;
 
     en:vault_restore_fail) printf 'Could not move the vault back. Your data is NOT lost — it is at %s. Move it to %s manually.' "$1" "$2" ;;
     ru:vault_restore_fail) printf 'Не удалось вернуть сейф на место. Данные НЕ потеряны — они в %s. Перенеси их в %s вручную.' "$1" "$2" ;;
+    uk:vault_restore_fail) printf 'Не вдалося повернути сейф на місце. Дані НЕ втрачено — вони в %s. Перенеси їх у %s вручну.' "$1" "$2" ;;
 
     en:vault_aside_busy) printf 'The old container at %s appears to be MOUNTED — refusing to crypto-shred a live decrypted volume. Eject it, then delete %s yourself. The new vault is already in place.' "$1" "$1" ;;
     ru:vault_aside_busy) printf 'Старый контейнер %s выглядит СМОНТИРОВАННЫМ — не уничтожаю живой расшифрованный том. Извлеки его и удали %s сам. Новый сейф уже на месте.' "$1" "$1" ;;
+    uk:vault_aside_busy) printf 'Старий контейнер %s має вигляд ЗМОНТОВАНОГО — не знищую живий розшифрований том. Витягни його й видали %s сам. Новий сейф уже на місці.' "$1" "$1" ;;
 
     en:vault_aside_left) printf 'The new vault was created, but the old container could NOT be removed: %s is still on disk and is still decryptable with the old password. Delete it yourself — until then the crypto-shred promise does not hold.' "$1" ;;
     ru:vault_aside_left) printf 'Новый сейф создан, но старый контейнер удалить НЕ удалось: %s остался на диске и по-прежнему расшифровывается старым паролем. Удали его сам — до этого обещание crypto-shred не выполнено.' "$1" ;;
+    uk:vault_aside_left) printf 'Новий сейф створено, але старий контейнер видалити НЕ вдалося: %s лишився на диску й досі розшифровується старим паролем. Видали його сам — доти обіцянку crypto-shred не виконано.' "$1" ;;
 
     en:vault_destroy_confirm) printf 'DESTROY the container and everything inside (%s)?' "$1" ;;
     ru:vault_destroy_confirm) printf 'УНИЧТОЖИТЬ контейнер и всё внутри (%s)?' "$1" ;;
+    uk:vault_destroy_confirm) printf 'ЗНИЩИТИ контейнер і все всередині (%s)?' "$1" ;;
 
     en:vault_destroyed)  echo "Container removed (crypto-shred). Recovery now depends on password strength and that no copies/backups/snapshots remain." ;;
     ru:vault_destroyed)  echo "Контейнер удалён (crypto-shred). Восстановление теперь зависит от стойкости пароля и того, что не осталось копий/бэкапов/снимков." ;;
+    uk:vault_destroyed) echo "Контейнер видалено (crypto-shred). Відновлення тепер залежить від стійкості пароля й того, чи не лишилося копій/бекапів/знімків." ;;
 
     en:vault_destroy_busy) echo "Vault is still MOUNTED and could not be unmounted — refusing to delete while the volume is decrypted and live. Close it first: 'securetrash vault close', then destroy." ;;
     ru:vault_destroy_busy) echo "Контейнер ещё СМОНТИРОВАН и размонтировать не удалось — не удаляю, пока том расшифрован и активен. Сначала закрой: 'securetrash vault close', потом destroy." ;;
+    uk:vault_destroy_busy) echo "Контейнер ще ЗМОНТОВАНО, і розмонтувати не вдалося — не видаляю, поки том розшифрований і активний. Спершу закрий: 'securetrash vault close', потім destroy." ;;
 
     en:vault_already_open) printf 'Already open: %s' "$1" ;;
     ru:vault_already_open) printf 'Уже открыт: %s' "$1" ;;
+    uk:vault_already_open) printf 'Уже відкритий: %s' "$1" ;;
 
     en:vault_status_open) printf 'Container is OPEN (mounted at %s).' "$1" ;;
     ru:vault_status_open) printf 'Контейнер ОТКРЫТ (смонтирован: %s).' "$1" ;;
+    uk:vault_status_open) printf 'Контейнер ВІДКРИТИЙ (змонтовано: %s).' "$1" ;;
 
     en:vault_status_closed) printf 'Container exists but is CLOSED (not mounted): %s' "$1" ;;
     ru:vault_status_closed) printf 'Контейнер существует, но ЗАКРЫТ (не смонтирован): %s' "$1" ;;
+    uk:vault_status_closed) printf 'Контейнер існує, але ЗАКРИТИЙ (не змонтовано): %s' "$1" ;;
 
     en:vault_status_unknown) printf 'Container exists, but its state could NOT be determined (hdiutil did not answer or its output did not parse): %s. Do not assume it is closed.' "$1" ;;
     ru:vault_status_unknown) printf 'Контейнер есть, но состояние определить НЕ удалось (hdiutil не ответил или его вывод не разобрался): %s. Не считай его закрытым.' "$1" ;;
+    uk:vault_status_unknown) printf 'Контейнер є, але стан визначити НЕ вдалося (hdiutil не відповів або його вивід не розібрано): %s. Не вважай його закритим.' "$1" ;;
 
     en:vault_usage)      echo "vault: provide create|open|close|reset|destroy|status|destroy-old" ;;
     ru:vault_usage)      echo "vault: укажи create|open|close|reset|destroy|status|destroy-old" ;;
+    uk:vault_usage) echo "vault: вкажи create|open|close|reset|destroy|status|destroy-old" ;;
     en:vault_reset_confirm) printf 'RESET the vault — destroy %s and EVERYTHING inside, then create a fresh empty one?' "$1" ;;
     ru:vault_reset_confirm) printf 'СБРОСИТЬ сейф — уничтожить %s и ВСЁ внутри, затем создать новый пустой?' "$1" ;;
+    uk:vault_reset_confirm) printf 'СКИНУТИ сейф — знищити %s і ВСЕ всередині, потім створити новий порожній?' "$1" ;;
     en:vault_reset_done) echo "Vault reset — old container crypto-shredded, fresh empty vault created. It is closed: open it with the NEW password. (Old contents are unrecoverable only if your password was strong and no copies/backups/snapshots remain.)" ;;
     ru:vault_reset_done) echo "Сейф сброшен — старый контейнер crypto-shred, создан новый пустой. Он закрыт: открывай НОВЫМ паролем. (Старое невосстановимо только если пароль был стойким и не осталось копий/бэкапов/снимков.)" ;;
+    uk:vault_reset_done) echo "Сейф скинуто — старий контейнер crypto-shred, створено новий порожній. Він закритий: відкривай НОВИМ паролем. (Старе невідновне, лише якщо пароль був стійким і не лишилося копій/бекапів/знімків.)" ;;
 
     en:vault_hook_failed) printf 'vault %s hook failed (ignored)' "$1" ;;
     ru:vault_hook_failed) printf 'хук vault %s завершился с ошибкой (игнорирую)' "$1" ;;
+    uk:vault_hook_failed) printf 'хук vault %s завершився з помилкою (ігнорую)' "$1" ;;
 
     en:unknown_cmd)      printf 'Unknown command: %s' "$1" ;;
     ru:unknown_cmd)      printf 'Неизвестная команда: %s' "$1" ;;
+    uk:unknown_cmd) printf 'Невідома команда: %s' "$1" ;;
 
     *) echo "$key" ;;
   esac

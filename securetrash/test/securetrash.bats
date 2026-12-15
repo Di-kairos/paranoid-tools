@@ -67,6 +67,27 @@ setup() {
   [[ "$output" == *"ВКЛЮЧЕН"* ]]
 }
 
+@test "check in Ukrainian: ST_LANG=uk and system LANG=uk_UA" {
+  run env ST_LANG=uk PATH="${BATS_TEST_DIRNAME}/mocks:$PATH" bash "$SCRIPT" check
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"УВІМКНЕНО"* ]]
+  run env -u ST_LANG -u ST_LOCALE -u LC_ALL LANG=uk_UA.UTF-8 PATH="${BATS_TEST_DIRNAME}/mocks:$PATH" bash "$SCRIPT" check
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"УВІМКНЕНО"* ]]
+}
+
+@test "every en string has a ru and a uk twin" {
+  # A missing key falls through to the default branch, so parity is checked here.
+  local body en lang missing=""
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT")"
+  en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  [ -n "$en" ]
+  for lang in ru uk; do
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
 @test "pre-set ST_LOCALE is respected (host override, no re-detection)" {
   run env ST_LOCALE=ru PATH="${BATS_TEST_DIRNAME}/mocks:$PATH" bash "$SCRIPT" check
   [ "$status" -eq 0 ]

@@ -21,6 +21,8 @@ setup() {
   [[ "$output" == *"en"* ]]
   run bash -c "ST_LANG=ru_RU source '$LIB'; echo \$ST_LOCALE"
   [[ "$output" == *"ru"* ]]
+  run bash -c "ST_LANG=uk_UA source '$LIB'; echo \$ST_LOCALE"
+  [ "$output" = "uk" ]
 }
 
 @test "confirm passes with ST_ASSUME_YES" {
