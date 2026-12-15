@@ -165,3 +165,9 @@ setup() {
   [[ "$output" == *"ДРЕЙФ"* ]] || [[ "$output" == *"drift"* ]]
   rm -rf "$work"
 }
+
+@test "a locale without its own strings (uk) falls back to en, not to key names" {
+  run env ST_LANG=uk ST_LOCALE= bash "$SCRIPT" --help
+  [[ "$output" == *"Usage"* ]]
+  [[ "$output" != "usage" ]]
+}

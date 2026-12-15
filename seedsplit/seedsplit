@@ -17,7 +17,7 @@ set -euo pipefail
 
 VERSION="0.5.11"
 
-# === BEGIN vendored common (pin: 42fc268) ===
+# === BEGIN vendored common (pin: 6e49c54) ===
 # shellcheck shell=bash
 # common.sh — reusable primitives of the Paranoid Tools ecosystem.
 #
@@ -43,15 +43,9 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   _ST_COMMON_LOADED=1
 
   # --- locale ---
-  # en by default; ru — if ST_LANG or the system locale starts with 'ru'.
+  # en by default; ru / uk — if ST_LANG or the system locale starts with it.
   _st_detect_locale() {
-    local want="${ST_LANG:-}"
-    if [[ -n "$want" ]]; then
-      case "$want" in ru*) echo ru ;; *) echo en ;; esac
-      return
-    fi
-    local sys="${LC_ALL:-${LANG:-}}"
-    case "$sys" in ru*) echo ru ;; *) echo en ;; esac
+    case "${ST_LANG:-${LC_ALL:-${LANG:-}}}" in ru*) echo ru ;; uk*) echo uk ;; *) echo en ;; esac
   }
   # Respect a pre-set ST_LOCALE (the host may override it).
   ST_LOCALE="${ST_LOCALE:-$(_st_detect_locale)}"
@@ -74,7 +68,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   confirm() {
     local prompt="$1" ans suffix
     [[ "${ST_ASSUME_YES:-0}" == "1" ]] && return 0
-    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; *) suffix="[type yes]" ;; esac
+    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; uk) suffix="[введіть yes]" ;; *) suffix="[type yes]" ;; esac
     read -r -p "$prompt $suffix: " ans
     [[ "$ans" == "yes" ]]
   }
@@ -84,6 +78,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
     if [[ "$(uname -s)" != "Darwin" ]]; then
       case "$ST_LOCALE" in
         ru) err "работает только на macOS." ;;
+        uk) err "працює лише на macOS." ;;
         *)  err "runs on macOS only." ;;
       esac
       exit 1
@@ -314,7 +309,9 @@ EOF
     en:pp_locked_noss)      printf 'combine: these shares are passphrase-encrypted but openssl is not on PATH. Decrypt elsewhere: the reconstructed bytes are a standard openssl enc -aes-256-cbc -pbkdf2 container. The authenticated format prefixes it with 5 ASCII bytes and appends a 16-byte sha256 tag to the plaintext: SSPP2 was written with -iter 600000 -md sha256, SSPP1 with -iter 200000. Strip the 5 magic bytes before decrypting.' ;;
     ru:pp_locked_noss)      printf 'combine: доли зашифрованы passphrase, но openssl нет в PATH. Расшифруй в другом месте: восстановленные байты — стандартный контейнер openssl enc -aes-256-cbc -pbkdf2. В аутентифицированном формате перед ним стоят 5 ASCII-байт, а к открытому тексту добавлен 16-байтовый sha256-тег: SSPP2 записан с -iter 600000 -md sha256, SSPP1 — с -iter 200000. Пять байт магии убери перед расшифровкой.' ;;
 
-    *) echo "$key" ;;
+    # A key not yet written in this locale (uk while the tool has only en/ru) falls back to en,
+    # never to the bare key name.
+    *) if [[ "$ST_LOCALE" != en ]]; then ST_LOCALE=en t "$key" "$@"; else echo "$key"; fi ;;
   esac
 }
 
