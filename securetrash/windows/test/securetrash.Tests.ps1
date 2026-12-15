@@ -602,6 +602,30 @@ Describe 'check' {
         $script:ST_LOCALE = 'en'
     }
 
+    It 'i18n: ST_LANG=uk -> Ukrainian substring' {
+        $env:ST_LANG = 'uk'
+        $script:ST_LOCALE = Get-StLocale
+        Mock Get-StDiskKind { 'ssd' }
+        Mock Get-StBitLockerState { 'on' }
+        Mock Get-StBitLockerCapable { $true }
+        Mock Get-StVeraCryptPath { $null }
+
+        $out = Get-StCombinedOutput { Invoke-StCheck }
+        $out | Should -Match 'УВІМКНЕНО'
+        Remove-Item Env:\ST_LANG -ErrorAction SilentlyContinue
+        $script:ST_LOCALE = 'en'
+    }
+
+    It 'i18n: every en string has a ru and a uk twin' {
+        # A missing key prints its own name to the user, so parity is checked here.
+        $en = $script:Messages.Keys | Where-Object { $_ -like 'en:*' } | ForEach-Object { $_.Substring(3) }
+        $en.Count | Should -BeGreaterThan 0
+        $missing = foreach ($lang in 'ru', 'uk') {
+            $en | Where-Object { -not $script:Messages.ContainsKey("${lang}:$_") } | ForEach-Object { "${lang}:$_" }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
+
     It 'i18n: pre-set ST_LOCALE is respected by the script itself (subprocess)' {
         $out = & pwsh -NoProfile -Command @"
 `$env:ST_NO_MAIN='1'; `$env:ST_LOCALE='ru'; . '$script:ScriptPath'

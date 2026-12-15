@@ -6,15 +6,13 @@
 $VERSION = '0.5.17'
 
 # --- language detection ---
-# Output language selection. English by default. Russian — if ST_LANG starts
-# with 'ru' OR $PSUICulture starts with 'ru'. The result is fixed once.
+# Output language selection. English by default. Russian / Ukrainian — if ST_LANG
+# (or, when it is unset, $PSUICulture) starts with 'ru' / 'uk'. The result is fixed once.
 # A pre-set ST_LOCALE is respected (the host — launcher/GUI — may override it).
 function Get-StLocale {
-    $want = $env:ST_LANG
-    if ($want) {
-        if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' }
-    }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:ST_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-StLocale }
@@ -24,9 +22,11 @@ $script:ST_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-StLocale }
 $script:Messages = @{
     'en:beta_banner'        = 'BETA: Windows port. Logic tested via Pester; BitLocker/VHDX/VeraCrypt behavior NOT validated on real hardware.'
     'ru:beta_banner'        = 'BETA: порт под Windows. Логика проверена через Pester; поведение BitLocker/VHDX/VeraCrypt на реальном железе НЕ проверено.'
+    'uk:beta_banner'        = 'BETA: порт під Windows. Логіку перевірено через Pester; поведінку BitLocker/VHDX/VeraCrypt на реальному залізі НЕ перевірено.'
 
     'en:confirm_suffix'     = '[type yes]'
     'ru:confirm_suffix'     = '[введите yes]'
+    'uk:confirm_suffix'     = '[введіть yes]'
 
     'en:usage'              = @'
 Usage: securetrash <command> [args]
@@ -56,298 +56,417 @@ Commands:
 Flags:
   --yes                       Пропустить подтверждения (для скриптов)
 '@
+    'uk:usage'              = @'
+Usage: securetrash <command> [args]
+
+Commands:
+  check                       Аудит середовища й чесний вердикт про гарантії
+  setup                       Створити %USERPROFILE%\SecureTrash, перевірити BitLocker
+  empty                       Спорожнити %USERPROFILE%\SecureTrash
+  shred <path>...             Видалити файл/теку (best-effort; на SSD НЕ гарантія — див. check)
+  vault create|open|close|reset|destroy|status|destroy-old   Зашифрований контейнер (crypto-shred)
+  version                     Показати версію
+
+Flags:
+  --yes                       Пропустити підтвердження (для скриптів)
+'@
 
     'en:setup_dir_ready'    = 'Folder ready: {0}'
     'ru:setup_dir_ready'    = 'Папка готова: {0}'
+    'uk:setup_dir_ready'    = 'Тека готова: {0}'
 
     'en:bl_off_setup'       = 'BitLocker is OFF — turn it on, otherwise deletion on SSD gives no guarantees.'
     'ru:bl_off_setup'       = 'BitLocker ВЫКЛЮЧЕН — включи его, иначе удаление на SSD не даёт гарантий.'
+    'uk:bl_off_setup'       = 'BitLocker ВИМКНЕНО — увімкни його, інакше видалення на SSD не дає гарантій.'
 
     'en:check_header'       = '=== SecureTrash: environment audit ==='
     'ru:check_header'       = '=== SecureTrash: аудит окружения ==='
+    'uk:check_header'       = '=== SecureTrash: аудит середовища ==='
 
     'en:bl_on'              = 'BitLocker: ON — system drive is encrypted, base protection present.'
     'ru:bl_on'              = 'BitLocker: ВКЛЮЧЕН — системный диск зашифрован, базовая защита есть.'
+    'uk:bl_on'              = 'BitLocker: УВІМКНЕНО — системний диск зашифрований, базовий захист є.'
 
     'en:bl_off_check'       = 'BitLocker is OFF — the main protection is missing! Enable it: Settings -> Privacy & security -> Device encryption / BitLocker.'
     'ru:bl_off_check'       = 'BitLocker ВЫКЛЮЧЕН — главная защита отсутствует! Включи: Параметры -> Конфиденциальность и защита -> Шифрование устройства / BitLocker.'
+    'uk:bl_off_check'       = 'BitLocker ВИМКНЕНО — головного захисту немає! Увімкни: Параметри -> Конфіденційність і захист -> Шифрування пристрою / BitLocker.'
     'en:bl_unknown_check'   = 'BitLocker: unknown — could not determine status; assume the drive is NOT protected.'
     'ru:bl_unknown_check'   = 'BitLocker: неизвестно — не удалось определить статус; считай, что диск НЕ защищён.'
+    'uk:bl_unknown_check'   = 'BitLocker: невідомо — стан визначити не вдалося; вважай, що диск НЕ захищений.'
 
     'en:bl_unknown_elevate' = 'BitLocker: unknown — reading the status needs an elevated prompt. Assume the drive is NOT protected; re-run this from an administrator PowerShell to get a verdict.'
     'ru:bl_unknown_elevate' = 'BitLocker: неизвестно — чтобы прочитать статус, нужны права администратора. Считай, что диск НЕ защищён; для вердикта повтори из PowerShell от имени администратора.'
+    'uk:bl_unknown_elevate' = 'BitLocker: невідомо — щоб прочитати стан, потрібні права адміністратора. Вважай, що диск НЕ захищений; для вердикту повтори з PowerShell від імені адміністратора.'
 
     'en:disk_ssd'           = '  Disk: SSD.'
     'ru:disk_ssd'           = '  Диск: SSD.'
+    'uk:disk_ssd'           = '  Диск: SSD.'
 
     'en:ssd_no_guarantee'   = 'Overwriting (cipher /w) on SSD gives NO guarantees (wear leveling, COW, TRIM).'
     'ru:ssd_no_guarantee'   = 'Перезапись (cipher /w) на SSD НЕ даёт гарантий (wear leveling, COW, TRIM).'
+    'uk:ssd_no_guarantee'   = 'Перезапис (cipher /w) на SSD НЕ дає гарантій (wear leveling, COW, TRIM).'
 
     'en:ssd_real_guarantee' = "Real guarantee on SSD: BitLocker + crypto-shred via 'securetrash vault'."
     'ru:ssd_real_guarantee' = "Реальная гарантия на SSD: BitLocker + crypto-shred через 'securetrash vault'."
+    'uk:ssd_real_guarantee' = "Справжня гарантія на SSD: BitLocker + crypto-shred через 'securetrash vault'."
 
     'en:disk_hdd'           = '  Disk: HDD.'
     'ru:disk_hdd'           = '  Диск: HDD.'
+    'uk:disk_hdd'           = '  Диск: HDD.'
 
     'en:disk_unknown'       = '  Disk: type could not be determined.'
     'ru:disk_unknown'       = '  Диск: тип определить не удалось.'
+    'uk:disk_unknown'       = '  Диск: тип визначити не вдалося.'
 
     'en:hdd_effective'      = 'On HDD, overwriting (cipher /w) is best-effort and usually helps — but it is NOT a guarantee (no control over bad/remapped sectors).'
     'ru:hdd_effective'      = 'На HDD перезапись (cipher /w) — best-effort и обычно помогает, но это НЕ гарантия (нет контроля над bad/remapped-секторами).'
+    'uk:hdd_effective'      = 'На HDD перезапис (cipher /w) — best-effort і зазвичай допомагає, але це НЕ гарантія (немає контролю над bad/remapped-секторами).'
 
     'en:unknown_effective'  = 'Disk type unknown — treat overwriting as NO guarantee (it may be an SSD). Rely on BitLocker + vault.'
     'ru:unknown_effective'  = 'Тип диска неизвестен — считай перезапись БЕЗ гарантии (это может быть SSD). Полагайся на BitLocker + vault.'
+    'uk:unknown_effective'  = 'Тип диска невідомий — вважай перезапис БЕЗ гарантії (це може бути SSD). Покладайся на BitLocker + vault.'
 
     'en:vault_native'       = 'Vault: native BitLocker VHDX available.'
     'ru:vault_native'       = 'Vault: доступен нативный BitLocker VHDX.'
+    'uk:vault_native'       = 'Vault: доступний нативний BitLocker VHDX.'
 
     'en:vault_veracrypt'    = 'Vault: BitLocker unavailable; VeraCrypt is present, but use its GUI (automated VeraCrypt is disabled in BETA — CLI password leaks on argv).'
     'ru:vault_veracrypt'    = 'Vault: BitLocker недоступен; VeraCrypt найден, но используйте его GUI (автоматический VeraCrypt в BETA отключён — пароль CLI утекает в argv).'
+    'uk:vault_veracrypt'    = 'Vault: BitLocker недоступний; VeraCrypt знайдено, але користуйся його GUI (автоматичний VeraCrypt у BETA вимкнено — пароль CLI витікає в argv).'
 
     'en:vault_none'         = 'Vault: unavailable — enable BitLocker or install VeraCrypt.'
     'ru:vault_none'         = 'Vault: недоступен — включи BitLocker или поставь VeraCrypt.'
+    'uk:vault_none'         = 'Vault: недоступний — увімкни BitLocker або встанови VeraCrypt.'
 
     # Why BitLocker management is missing. The edition is named ONLY when the registry says so:
     # a missing cmdlet alone does not prove Home (a removed module or a policy looks the same).
     'en:bl_home'            = 'This Windows edition (Home) cannot turn BitLocker on for a new volume: that comes with Pro, Enterprise and Education. The vault is a BitLocker-encrypted volume, so it cannot run here. This says nothing about your system drive: Device Encryption may well be protecting it — it just cannot encrypt the volume this vault needs.'
     'ru:bl_home'            = 'Эта редакция Windows (Home) не умеет включать BitLocker на новом томе: это есть в Pro, Enterprise и Education. Сейф — том под BitLocker, поэтому здесь он не работает. Про системный диск это ничего не говорит: его вполне может защищать Device Encryption — просто зашифровать нужный сейфу том она не может.'
+    'uk:bl_home'            = 'Ця редакція Windows (Home) не вміє вмикати BitLocker на новому томі: це є в Pro, Enterprise та Education. Сейф — том під BitLocker, тому тут він не працює. Про системний диск це нічого не каже: його цілком може захищати Device Encryption — просто зашифрувати потрібний сейфу том вона не може.'
     'en:bl_absent'          = 'The BitLocker management commands are not available in this environment, and the edition is not reported as Home. Something else is in the way: the BitLocker feature or its PowerShell module is not installed, or a policy blocks it.'
     'ru:bl_absent'          = 'Командлеты управления BitLocker в этой среде недоступны, при этом редакция не определяется как Home. Мешает что-то другое: не установлен компонент BitLocker или его модуль PowerShell, либо доступ закрыт политикой.'
+    'uk:bl_absent'          = 'Командлети керування BitLocker у цьому середовищі недоступні, хоча редакція не визначається як Home. Заважає щось інше: не встановлено компонент BitLocker чи його модуль PowerShell, або доступ закрито політикою.'
 
     'en:check_verdict'      = "Verdict: for secrets, use 'securetrash vault' (preventively)."
     'ru:check_verdict'      = "Итог: для секретов используй 'securetrash vault' (превентивно)."
+    'uk:check_verdict'      = "Підсумок: для секретів використовуй 'securetrash vault' (превентивно)."
 
     'en:snap_present'       = 'Volume Shadow Copies: {0}. A shadow copy taken while the file was still outside the vault holds a FULL copy of it, and neither shred nor cipher /w can reach into one. List them with `vssadmin list shadows`, delete with `vssadmin delete shadows /for=C: /oldest` (both need an elevated prompt). Files kept inside the vault are safe from this: a shadow copy captures the container as ciphertext.'
     'ru:snap_present'       = 'Теневых копий (VSS): {0}. Копия, снятая пока файл ещё лежал вне сейфа, хранит его ПОЛНУЮ копию — ни shred, ни cipher /w туда не дотянутся. Посмотреть: `vssadmin list shadows`, удалить: `vssadmin delete shadows /for=C: /oldest` (то и другое — из консоли администратора). На то, что лежит В СЕЙФЕ, это не действует: копия захватывает контейнер шифротекстом.'
+    'uk:snap_present'       = 'Тіньових копій (VSS): {0}. Копія, знята, поки файл ще лежав поза сейфом, зберігає його ПОВНУ копію — ні shred, ні cipher /w туди не дістануться. Переглянути: `vssadmin list shadows`, видалити: `vssadmin delete shadows /for=C: /oldest` (і те, й інше — з консолі адміністратора). На те, що лежить У СЕЙФІ, це не діє: копія захоплює контейнер шифротекстом.'
     'en:snap_none'          = 'Volume Shadow Copies: none right now. System Protection creates them on its own, so a file left outside the vault can end up inside one later. (File History does not leave shadow copies behind — it keeps its own file copies, a separate channel.) Files created inside the vault are unaffected.'
     'ru:snap_none'          = 'Теневых копий (VSS) сейчас нет. «Защита системы» создаёт их сама, поэтому файл вне сейфа может попасть в копию позже. («История файлов» теневых копий не оставляет — она хранит собственные копии файлов, это отдельный канал.) На созданное внутри сейфа это не влияет.'
+    'uk:snap_none'          = 'Тіньових копій (VSS) зараз немає. «Захист системи» створює їх сам, тож файл поза сейфом може потрапити в копію пізніше. («Історія файлів» тіньових копій не лишає — вона зберігає власні копії файлів, це окремий канал.) На створене всередині сейфа це не впливає.'
     'en:snap_unknown'       = 'Volume Shadow Copies: unknown — reading them needs an elevated prompt. Assume one may hold a copy of anything that was outside the vault.'
     'ru:snap_unknown'       = 'Теневые копии (VSS): неизвестно — чтобы их прочитать, нужна консоль администратора. Считай, что копия того, что лежало вне сейфа, может быть в одной из них.'
+    'uk:snap_unknown'       = 'Тіньові копії (VSS): невідомо — щоб їх прочитати, потрібна консоль адміністратора. Вважай, що копія того, що лежало поза сейфом, може бути в одній із них.'
     'en:ssd_note'           = 'SSD: overwriting is not a guarantee. Real protection is BitLocker.'
     'ru:ssd_note'           = 'SSD: перезапись не гарантия. Реальная защита — BitLocker.'
+    'uk:ssd_note'           = 'SSD: перезапис — не гарантія. Справжній захист — BitLocker.'
 
     'en:ssd_bl_off_note'    = 'And BitLocker is OFF — data may be recoverable.'
     'ru:ssd_bl_off_note'    = 'И BitLocker ВЫКЛЮЧЕН — данные могут быть восстановимы.'
+    'uk:ssd_bl_off_note'    = 'І BitLocker ВИМКНЕНО — дані можуть бути відновлювані.'
 
     'en:hdd_note'           = 'HDD: free-space overwrite attempted (best-effort). On SSD/COW filesystems this is NOT a guarantee — rely on BitLocker + vault.'
     'ru:hdd_note'           = 'HDD: перезапись свободного места выполнена (best-effort). На SSD/COW-ФС это НЕ гарантия — полагайтесь на BitLocker + vault.'
+    'uk:hdd_note'           = 'HDD: перезапис вільного місця виконано (best-effort). На SSD/COW-ФС це НЕ гарантія — покладайся на BitLocker + vault.'
 
     'en:unknown_note'       = 'Disk type unknown: free-space overwrite is best-effort and NOT a guarantee (could be an SSD) — rely on BitLocker + vault.'
     'ru:unknown_note'       = 'Тип диска неизвестен: перезапись свободного места — best-effort и НЕ гарантия (может быть SSD) — полагайтесь на BitLocker + vault.'
+    'uk:unknown_note'       = 'Тип диска невідомий: перезапис вільного місця — best-effort і НЕ гарантія (може бути SSD) — покладайся на BitLocker + vault.'
 
     'en:cipher_wipe_note'   = 'Best-effort: overwriting free space via cipher /w (this can be SLOW). Not a guarantee on SSD/COW filesystems.'
     'ru:cipher_wipe_note'   = 'Best-effort: перезапись свободного места через cipher /w (это может быть МЕДЛЕННО). Не гарантия на SSD/COW-ФС.'
+    'uk:cipher_wipe_note'   = 'Best-effort: перезапис вільного місця через cipher /w (це може бути ПОВІЛЬНО). Не гарантія на SSD/COW-ФС.'
 
     'en:cipher_failed'      = 'cipher /w failed (exit {0}) — free space was NOT overwritten.'
     'ru:cipher_failed'      = 'cipher /w завершился с ошибкой (код {0}) — свободное место НЕ перезаписано.'
+    'uk:cipher_failed'      = 'cipher /w завершився з помилкою (код {0}) — вільне місце НЕ перезаписано.'
 
     'en:shred_need_path'    = 'shred: provide a path.'
     'ru:shred_need_path'    = 'shred: укажи путь.'
+    'uk:shred_need_path'    = 'shred: вкажи шлях.'
 
     'en:not_found'          = 'Not found: {0}'
     'ru:not_found'          = 'Не найдено: {0}'
+    'uk:not_found'          = 'Не знайдено: {0}'
 
     'en:shred_confirm'      = 'Permanently delete {0}?'
     'ru:shred_confirm'      = 'Удалить безвозвратно {0}?'
+    'uk:shred_confirm'      = 'Видалити безповоротно {0}?'
 
     'en:shred_protected'    = 'Refusing to shred a protected system path: {0}'
     'ru:shred_protected'    = 'Отказ: защищённый системный путь не удаляем: {0}'
+    'uk:shred_protected'    = 'Відмова: захищений системний шлях не видаляємо: {0}'
 
     'en:shred_reparse'      = 'Refusing to shred a junction/symlink/reparse-point: {0} — pass the real target path instead.'
     'ru:shred_reparse'      = 'Отказ: {0} — junction/symlink/reparse-point; передай реальный путь к цели вместо ссылки.'
+    'uk:shred_reparse'      = 'Відмова: {0} — junction/symlink/reparse-point; передай справжній шлях до цілі замість посилання.'
 
     'en:cancelled'          = 'Cancelled.'
     'ru:cancelled'          = 'Отменено.'
+    'uk:cancelled'          = 'Скасовано.'
 
     'en:deleted'            = 'Deleted: {0}'
     'ru:deleted'            = 'Удалено: {0}'
+    'uk:deleted'            = 'Видалено: {0}'
 
     'en:empty_no_dir'       = "No {0} folder (run 'securetrash setup')."
     'ru:empty_no_dir'       = "Нет папки {0} (запусти 'securetrash setup')."
+    'uk:empty_no_dir'       = "Немає теки {0} (запусти 'securetrash setup')."
 
     'en:empty_already'      = 'Folder is already empty.'
     'ru:empty_already'      = 'Папка уже пуста.'
+    'uk:empty_already'      = 'Тека вже порожня.'
 
     'en:empty_confirm'      = 'Empty {0} permanently?'
     'ru:empty_confirm'      = 'Опустошить {0} безвозвратно?'
+    'uk:empty_confirm'      = 'Спорожнити {0} безповоротно?'
 
     'en:emptied'            = 'Folder emptied: {0}'
     'ru:emptied'            = 'Папка опустошена: {0}'
+    'uk:emptied'            = 'Теку спорожнено: {0}'
 
     # Named so nobody mistakes it for their Windows account password. It is a NEW password,
     # invented here, and it is the only thing standing between the vault and whoever holds it.
     'en:vault_pass'         = 'Set a password for this vault (a new one - not your Windows password)'
     'ru:vault_pass'         = 'Придумай пароль для этого сейфа (новый, не пароль Windows)'
+    'uk:vault_pass'         = 'Вигадай пароль для цього сейфа (новий, не пароль Windows)'
     'en:vault_pass_again'   = 'Repeat that vault password'
     'ru:vault_pass_again'   = 'Повтори пароль сейфа'
+    'uk:vault_pass_again'   = 'Повтори пароль сейфа'
     'en:vault_pass_short'   = 'That password is {0} characters; {1} is where this stops warning. A forgotten password cannot be recovered, and the password is the whole attack surface (see THREAT-MODEL.md) - 5-6 diceware words beat any length rule. Your call.'
     'ru:vault_pass_short'   = 'В пароле {0} символов; предупреждать перестаём с {1}. Забытый пароль не восстановить, а сам пароль — это вся поверхность атаки (см. THREAT-MODEL.md); 5-6 слов diceware надёжнее любого правила о длине. Решать тебе.'
+    'uk:vault_pass_short'   = 'У паролі {0} символів; попереджати перестаємо з {1}. Забутий пароль не відновити, а сам пароль — це вся поверхня атаки (див. THREAT-MODEL.md); 5-6 слів diceware надійніші за будь-яке правило про довжину. Вирішувати тобі.'
     'en:vault_pass_short_use' = 'Use this short password anyway?'
     'ru:vault_pass_short_use' = 'Всё равно использовать этот короткий пароль?'
+    'uk:vault_pass_short_use'= 'Однаково використати цей короткий пароль?'
     'en:vault_pass_empty'   = 'Empty password - nothing was created. Run create again when you have one in mind.'
     'ru:vault_pass_empty'   = 'Пустой пароль — ничего не создано. Запусти create снова, когда придумаешь пароль.'
+    'uk:vault_pass_empty'   = 'Порожній пароль — нічого не створено. Запусти create знову, коли вигадаєш пароль.'
     'en:vault_pass_mismatch' = 'The passwords do not match - let us take it from the top. A typo here would lock the vault forever: a password cannot be recovered.'
     'ru:vault_pass_mismatch' = 'Пароли не совпали — начнём сначала. Опечатка здесь заперла бы сейф навсегда: пароль не восстановить.'
+    'uk:vault_pass_mismatch'= 'Паролі не збіглися — почнімо спочатку. Друкарська помилка тут замкнула б сейф назавжди: пароль не відновити.'
 
     'en:vault_exists'       = 'Container already exists: {0}'
     'ru:vault_exists'       = 'Контейнер уже существует: {0}'
+    'uk:vault_exists'       = 'Контейнер уже існує: {0}'
 
     'en:vault_created'      = 'Container created: {0} (size {1}).'
     'ru:vault_created'      = 'Контейнер создан: {0} (размер {1}).'
+    'uk:vault_created'      = 'Контейнер створено: {0} (розмір {1}).'
 
     'en:vault_create_next'  = 'The vault is closed - there is no disk yet. Open it: securetrash vault open'
     'ru:vault_create_next'  = 'Сейф закрыт - диска ещё нет. Чтобы он появился: securetrash vault open'
+    'uk:vault_create_next'  = 'Сейф закритий - диска ще немає. Щоб він зʼявився: securetrash vault open'
 
     'en:vault_preventive'   = 'Vault protects only what is created/moved INSIDE it. Plaintext that already existed outside is not erased by this — for that you need BitLocker. While mounted, contents can still leak via Windows Search, swap/pagefile, VSS shadow copies or cloud sync.'
     'ru:vault_preventive'   = 'Vault защищает только то, что создано/перемещено ВНУТРЬ. Уже лежавший снаружи plaintext этим не стирается — для него нужен BitLocker. Пока контейнер смонтирован, содержимое может утечь через Windows Search, swap/pagefile, теневые копии VSS или облачную синхронизацию.'
+    'uk:vault_preventive'   = 'Vault захищає лише те, що створено/переміщено ВСЕРЕДИНУ. Відкритий текст, що вже лежав зовні, цим не стирається — для нього потрібен BitLocker. Поки контейнер змонтовано, вміст може витекти через Windows Search, swap/pagefile, тіньові копії VSS або хмарну синхронізацію.'
 
     'en:vault_no_container_open' = "No container. Run 'securetrash vault create' first."
     'ru:vault_no_container_open' = "Нет контейнера. Сначала 'securetrash vault create'."
+    'uk:vault_no_container_open'= "Немає контейнера. Спершу 'securetrash vault create'."
 
     'en:vault_mounted'      = 'Mounted: {0}'
     'ru:vault_mounted'      = 'Смонтировано: {0}'
+    'uk:vault_mounted'      = 'Змонтовано: {0}'
     'en:vault_already_open' = 'Already open: {0}'
     'ru:vault_already_open' = 'Уже открыт: {0}'
+    'uk:vault_already_open' = 'Уже відкритий: {0}'
     'en:vault_already_closed' = 'Already closed: {0}'
     'ru:vault_already_closed' = 'Уже закрыт: {0}'
+    'uk:vault_already_closed'= 'Уже закритий: {0}'
     'en:vault_open_noletter' = 'Container is attached but has no drive letter — nothing can reach it, so that is not open either. Detaching it and opening properly.'
     'ru:vault_open_noletter' = 'Контейнер подключён, но буквы диска у него нет — добраться до него нечем, это тоже не «открыт». Отключаю и открываю по-настоящему.'
+    'uk:vault_open_noletter'= 'Контейнер підключено, але літери диска в нього немає — дістатися до нього нічим, це теж не «відкритий». Відключаю й відкриваю по-справжньому.'
     'en:vault_open_locked'  = 'Container is attached at {0} but LOCKED — that is not open. Detaching it and opening properly.'
     'ru:vault_open_locked'  = 'Контейнер подключён ({0}), но ЗАБЛОКИРОВАН — это не «открыт». Отключаю и открываю по-настоящему.'
+    'uk:vault_open_locked'  = 'Контейнер підключено ({0}), але ЗАБЛОКОВАНО — це не «відкритий». Відключаю й відкриваю по-справжньому.'
 
     'en:vault_detach_fail'  = 'Could not unmount (not open?).'
     'ru:vault_detach_fail'  = 'Не удалось размонтировать (не открыт?).'
+    'uk:vault_detach_fail'  = 'Не вдалося розмонтувати (не відкритий?).'
 
     'en:vault_hook_failed'  = 'vault {0} hook failed (ignored)'
     'ru:vault_hook_failed'  = 'хук vault {0} завершился с ошибкой (игнорирую)'
+    'uk:vault_hook_failed'  = 'хук vault {0} завершився з помилкою (ігнорую)'
 
     'en:vault_reveal_failed' = 'could not open the volume in Explorer (ignored)'
     'ru:vault_reveal_failed' = 'не удалось открыть том в Explorer (игнорирую)'
+    'uk:vault_reveal_failed'= 'не вдалося відкрити том у Провіднику (ігнорую)'
 
     'en:vault_closed'       = 'Unmounted — data is encrypted at rest again. Note: copies that leaked while mounted (swap/pagefile, VSS, Search index, cloud sync) are NOT covered by this.'
     'ru:vault_closed'       = 'Размонтировано — данные снова зашифрованы на диске. Внимание: копии, утёкшие пока контейнер был смонтирован (swap/pagefile, VSS, индекс Search, облако), этим НЕ покрываются.'
+    'uk:vault_closed'       = 'Розмонтовано — дані на диску знову зашифровані. Увага: копії, що витекли, поки контейнер був змонтований (swap/pagefile, VSS, індекс Search, хмара), цим НЕ покриваються.'
 
     'en:vault_no_container' = 'No container: {0}'
     'ru:vault_no_container' = 'Нет контейнера: {0}'
+    'uk:vault_no_container' = 'Немає контейнера: {0}'
 
     'en:vault_bad_container' = 'Not a valid vault container (expected an encrypted container file): {0}'
     'ru:vault_bad_container' = 'Невалидный контейнер (ожидается файл зашифрованного контейнера): {0}'
+    'uk:vault_bad_container'= 'Невалідний контейнер (очікується файл зашифрованого контейнера): {0}'
 
     'en:vault_destroy_confirm' = 'DESTROY the container and everything inside ({0})?'
     'ru:vault_destroy_confirm' = 'УНИЧТОЖИТЬ контейнер и всё внутри ({0})?'
+    'uk:vault_destroy_confirm'= 'ЗНИЩИТИ контейнер і все всередині ({0})?'
 
     'en:vault_destroyed'    = 'Container removed (crypto-shred). Recovery now depends on password strength and that no copies/backups/snapshots (VSS, File History, cloud) remain.'
     'ru:vault_destroyed'    = 'Контейнер удалён (crypto-shred). Восстановление теперь зависит от стойкости пароля и того, что не осталось копий/бэкапов/снимков (VSS, История файлов, облако).'
+    'uk:vault_destroyed'    = 'Контейнер видалено (crypto-shred). Відновлення тепер залежить від стійкості пароля й того, чи не лишилося копій/бекапів/знімків (VSS, Історія файлів, хмара).'
 
     'en:vault_destroy_busy' = 'Vault is still MOUNTED (or its state could not be determined) and was not unmounted — refusing to delete while the volume may be decrypted and live. Close it first: ''securetrash vault close'', then destroy.'
     'ru:vault_destroy_busy' = 'Контейнер ещё СМОНТИРОВАН (или состояние определить не удалось) и не был размонтирован — не удаляю, пока том может быть расшифрован и активен. Сначала закрой: ''securetrash vault close'', потом destroy.'
+    'uk:vault_destroy_busy' = 'Контейнер ще ЗМОНТОВАНО (або стан визначити не вдалося), і його не розмонтовано — не видаляю, поки том може бути розшифрованим і активним. Спершу закрий: ''securetrash vault close'', потім destroy.'
 
     'en:vault_unavailable'  = 'Vault unavailable — enable BitLocker or install VeraCrypt. No silent fake encryption.'
     'ru:vault_unavailable'  = 'Vault недоступен — включи BitLocker или поставь VeraCrypt. Никакого молчаливого "как будто зашифровали".'
+    'uk:vault_unavailable'  = 'Vault недоступний — увімкни BitLocker або встанови VeraCrypt. Жодного тихого "ніби зашифрували".'
 
     'en:vault_status_open'  = 'Container is OPEN (mounted at {0}).'
     'ru:vault_status_open'  = 'Контейнер ОТКРЫТ (смонтирован: {0}).'
+    'uk:vault_status_open'  = 'Контейнер ВІДКРИТИЙ (змонтовано: {0}).'
 
     'en:vault_status_closed' = 'Container exists but is CLOSED (not mounted): {0}'
     'ru:vault_status_closed' = 'Контейнер существует, но ЗАКРЫТ (не смонтирован): {0}'
+    'uk:vault_status_closed'= 'Контейнер існує, але ЗАКРИТИЙ (не змонтовано): {0}'
 
     'en:vault_status_unknown' = 'Container exists, but its state could NOT be determined (Storage cmdlets unavailable or the image could not be read): {0}. Do not assume it is closed.'
     'ru:vault_status_unknown' = 'Контейнер есть, но состояние определить НЕ удалось (нет Storage-командлетов или образ не читается): {0}. Не считай его закрытым.'
+    'uk:vault_status_unknown'= 'Контейнер є, але стан визначити НЕ вдалося (немає Storage-командлетів або образ не читається): {0}. Не вважай його закритим.'
 
     'en:vault_status_locked' = 'Container is attached at {0} but LOCKED — the password was not accepted, the contents are unreadable. Detach it: securetrash vault close.'
     'ru:vault_status_locked' = 'Контейнер подключён ({0}), но ЗАБЛОКИРОВАН — пароль принят не был, содержимое недоступно. Отключить: securetrash vault close.'
+    'uk:vault_status_locked'= 'Контейнер підключено ({0}), але ЗАБЛОКОВАНО — пароль не прийнято, вміст недоступний. Відключити: securetrash vault close.'
 
     'en:vault_status_unencrypted' = 'Container is mounted at {0} but NOT encrypted (BitLocker protection is off) — do NOT put secrets in it. This is what a `vault create` that failed halfway leaves behind: destroy it and create it again.'
     'ru:vault_status_unencrypted' = 'Контейнер смонтирован ({0}), но НЕ зашифрован (защита BitLocker выключена) — не клади в него секреты. Так выглядит `vault create`, упавший на полпути: уничтожь контейнер и создай заново.'
+    'uk:vault_status_unencrypted'= 'Контейнер змонтовано ({0}), але НЕ зашифровано (захист BitLocker вимкнено) — не клади в нього секрети. Так виглядає `vault create`, що впав на півдорозі: знищ контейнер і створи заново.'
 
     'en:vault_size_too_small' = 'Size {0} MB is below the BitLocker minimum (64 MB) — the container was NOT created. Pick a bigger size.'
     'ru:vault_size_too_small' = 'Размер {0} МБ меньше минимума BitLocker (64 МБ) — контейнер НЕ создан. Возьми размер больше.'
+    'uk:vault_size_too_small'= 'Розмір {0} МБ менший за мінімум BitLocker (64 МБ) — контейнер НЕ створено. Візьми більший розмір.'
 
     'en:vault_usage'        = 'vault: provide create|open|close|reset|destroy|status|destroy-old'
     'ru:vault_usage'        = 'vault: укажи create|open|close|reset|destroy|status|destroy-old'
+    'uk:vault_usage'        = 'vault: вкажи create|open|close|reset|destroy|status|destroy-old'
     'en:vault_old_none'     = 'Nothing is set aside: {0} does not exist.'
     'ru:vault_old_none'     = 'Отставленного контейнера нет: {0} не существует.'
+    'uk:vault_old_none'     = 'Відставленого контейнера немає: {0} не існує.'
     'en:vault_old_confirm'  = 'DESTROY the set-aside container and everything inside ({0})?'
     'ru:vault_old_confirm'  = 'УНИЧТОЖИТЬ отставленный контейнер и всё внутри ({0})?'
+    'uk:vault_old_confirm'  = 'ЗНИЩИТИ відставлений контейнер і все всередині ({0})?'
     'en:vault_old_destroyed' = 'Set-aside container removed (crypto-shred): {0}.'
     'ru:vault_old_destroyed' = 'Отставленный контейнер удалён (crypto-shred): {0}.'
+    'uk:vault_old_destroyed'= 'Відставлений контейнер видалено (crypto-shred): {0}.'
     'en:vault_create_fail'  = 'Could not create the container ({0}).'
     'ru:vault_create_fail'  = 'Не удалось создать контейнер ({0}).'
+    'uk:vault_create_fail'  = 'Не вдалося створити контейнер ({0}).'
     'en:vault_aside_exists' = 'A previous container is still set aside at {0} — an interrupted reset, or your own backup. It holds real data, so it will not be removed automatically. Move or delete it yourself, then run reset again.'
     'ru:vault_aside_exists' = 'Рядом лежит отставленный контейнер {0} — прерванный reset или твой бэкап. В нём реальные данные, автоматически он не удаляется. Убери или удали его сам, затем повтори reset.'
+    'uk:vault_aside_exists' = 'Поруч лежить відставлений контейнер {0} — перерваний reset або твій бекап. У ньому справжні дані, автоматично він не видаляється. Прибери чи видали його сам, потім повтори reset.'
     'en:vault_aside_notice' = 'Note: {0} is on disk — a container set aside by an interrupted reset. Your older data is in there, not in the active vault. Destroy it for good: securetrash vault destroy-old.'
     'ru:vault_aside_notice' = 'Внимание: на диске лежит {0} — контейнер, отставленный прерванным reset. Прежние данные там, а не в активном сейфе. Уничтожить насовсем: securetrash vault destroy-old.'
+    'uk:vault_aside_notice' = 'Увага: на диску лежить {0} — контейнер, відставлений перерваним reset. Попередні дані там, а не в активному сейфі. Знищити назовсім: securetrash vault destroy-old.'
     'en:vault_reset_rolled_back' = 'Reset rolled back: the previous vault is back in place ({0}). Nothing was destroyed.'
     'ru:vault_reset_rolled_back' = 'Reset откачен: прежний сейф вернулся на место ({0}). Ничего не уничтожено.'
+    'uk:vault_reset_rolled_back'= 'Reset відкочено: попередній сейф повернувся на місце ({0}). Нічого не знищено.'
     'en:vault_restore_fail' = 'Could not move the vault back. Your data is NOT lost — it is at {0}. Move it to {1} manually.'
     'ru:vault_restore_fail' = 'Не удалось вернуть сейф на место. Данные НЕ потеряны — они в {0}. Перенеси их в {1} вручную.'
+    'uk:vault_restore_fail' = 'Не вдалося повернути сейф на місце. Дані НЕ втрачено — вони в {0}. Перенеси їх у {1} вручну.'
     'en:vault_aside_busy'  = 'The old container at {0} appears to be MOUNTED — refusing to crypto-shred a live decrypted volume. Eject it, then delete it yourself. The new vault is already in place.'
     'ru:vault_aside_busy'  = 'Старый контейнер {0} выглядит СМОНТИРОВАННЫМ — не уничтожаю живой расшифрованный том. Извлеки его и удали сам. Новый сейф уже на месте.'
+    'uk:vault_aside_busy'   = 'Старий контейнер {0} має вигляд ЗМОНТОВАНОГО — не знищую живий розшифрований том. Витягни його й видали сам. Новий сейф уже на місці.'
     'en:vault_aside_left'   = 'The new vault was created, but the old container could NOT be removed: {0} is still on disk and is still decryptable with the old password. Delete it yourself — until then the crypto-shred promise does not hold.'
     'ru:vault_aside_left'   = 'Новый сейф создан, но старый контейнер удалить НЕ удалось: {0} остался на диске и по-прежнему расшифровывается старым паролем. Удали его сам — до этого обещание crypto-shred не выполнено.'
+    'uk:vault_aside_left'   = 'Новий сейф створено, але старий контейнер видалити НЕ вдалося: {0} лишився на диску й досі розшифровується старим паролем. Видали його сам — доти обіцянку crypto-shred не виконано.'
     'en:vault_reset_confirm' = 'RESET the vault — destroy {0} and EVERYTHING inside, then create a fresh empty one?'
     'ru:vault_reset_confirm' = 'СБРОСИТЬ сейф — уничтожить {0} и ВСЁ внутри, затем создать новый пустой?'
+    'uk:vault_reset_confirm'= 'СКИНУТИ сейф — знищити {0} і ВСЕ всередині, потім створити новий порожній?'
     'en:vault_reset_done'   = 'Vault reset — old container crypto-shredded, fresh empty vault created. It is closed: open it with the NEW password. (Old contents are unrecoverable only if your password was strong and no copies/backups/snapshots (VSS, File History, cloud) remain.)'
     'ru:vault_reset_done'   = 'Сейф сброшен — старый контейнер crypto-shred, создан новый пустой. Он закрыт: открывай НОВЫМ паролем. (Старое невосстановимо только если пароль был стойким и не осталось копий/бэкапов/снимков (VSS, История файлов, облако).)'
+    'uk:vault_reset_done'   = 'Сейф скинуто — старий контейнер crypto-shred, створено новий порожній. Він закритий: відкривай НОВИМ паролем. (Старе невідновне, лише якщо пароль був стійким і не лишилося копій/бекапів/знімків (VSS, Історія файлів, хмара).)'
 
     # VeraCrypt: automated creation/mounting is disabled in BETA (the password leaks via argv).
     'en:vault_vc_manual'    = 'VeraCrypt detected, but automated VeraCrypt vault is NOT supported in this BETA: passing the password on the command line would leak it (visible via ps/WMI/ETW). Create and mount the container with the VeraCrypt GUI instead, then move secrets into the mounted drive.'
     'ru:vault_vc_manual'    = 'VeraCrypt найден, но автоматический VeraCrypt-vault в этой BETA НЕ поддерживается: передача пароля в командной строке привела бы к его утечке (виден через ps/WMI/ETW). Создайте и смонтируйте контейнер через GUI VeraCrypt, затем перенесите секреты на смонтированный диск.'
+    'uk:vault_vc_manual'    = 'VeraCrypt знайдено, але автоматичний VeraCrypt-vault у цій BETA НЕ підтримується: передача пароля в командному рядку призвела б до його витоку (видно через ps/WMI/ETW). Створи й змонтуй контейнер через GUI VeraCrypt, потім перенеси секрети на змонтований диск.'
 
     # "BitLocker password" read as the system BitLocker or the Windows account password - a
     # live user asked which one it wanted. It is the vault's own password, set at vault create;
     # BitLocker is merely the machinery underneath, and saying so helps nobody at this prompt.
     'en:vault_unlock_prompt' = 'Vault password (the one you set when this vault was created - not your Windows password)'
     'ru:vault_unlock_prompt' = 'Пароль сейфа (тот, что задавался при создании этого сейфа, — не пароль Windows)'
+    'uk:vault_unlock_prompt'= 'Пароль сейфа (той, що задавали під час створення цього сейфа, — не пароль Windows)'
 
     'en:vault_unlock_fail'  = 'BitLocker unlock FAILED — the volume is still locked, contents are not accessible.'
     'ru:vault_unlock_fail'  = 'Разблокировка BitLocker НЕ удалась — том всё ещё заблокирован, содержимое недоступно.'
+    'uk:vault_unlock_fail'  = 'Розблокувати BitLocker НЕ вдалося — том досі заблокований, вміст недоступний.'
 
     'en:diskpart_failed'    = 'diskpart failed (exit {0}).'
     'ru:diskpart_failed'    = 'diskpart завершился с ошибкой (код {0}).'
+    'uk:diskpart_failed'    = 'diskpart завершився з помилкою (код {0}).'
 
     'en:vault_attach_fail'  = 'Could not attach the vault container: {0}'
     'ru:vault_attach_fail'  = 'Не удалось подключить контейнер сейфа: {0}'
+    'uk:vault_attach_fail'  = 'Не вдалося підключити контейнер сейфа: {0}'
     'en:vault_residue'      = 'The vault volume is still attached ({0}) and could not be detached. It was locked first; run "securetrash vault close" or restart Windows to detach it.'
     'ru:vault_residue'      = 'Том сейфа всё ещё подключён ({0}) и отключить его не удалось. Сначала он был заперт; выполни «securetrash vault close» или перезагрузи Windows, чтобы его отключить.'
+    'uk:vault_residue'      = 'Том сейфа досі підключено ({0}), і відключити його не вдалося. Спершу його замкнуто; виконай «securetrash vault close» або перезавантаж Windows, щоб його відключити.'
     'en:vault_layout'       = 'the container holds {0} data partitions, exactly one was expected'
     'ru:vault_layout'       = 'в контейнере разделов с данными: {0}, ожидался ровно один'
+    'uk:vault_layout'       = 'у контейнері розділів із даними: {0}, очікувався рівно один'
 
     'en:bad_size'           = 'Invalid size (must be a positive integer, MB): {0}'
     'ru:bad_size'           = 'Некорректный размер (нужно целое положительное число, МБ): {0}'
+    'uk:bad_size'           = 'Некоректний розмір (потрібне ціле додатне число, МБ): {0}'
 
     'en:bad_letter'         = 'Invalid drive letter (must be A-Z): {0}'
     'ru:bad_letter'         = 'Некорректная буква диска (нужна A-Z): {0}'
+    'uk:bad_letter'         = 'Некоректна літера диска (потрібна A-Z): {0}'
 
     'en:bad_path'           = 'Unsafe container path (contains quotes or newlines): {0}'
     'ru:bad_path'           = 'Небезопасный путь контейнера (содержит кавычки или переводы строк): {0}'
+    'uk:bad_path'           = 'Небезпечний шлях контейнера (містить лапки або переведення рядка): {0}'
 
     'en:no_free_letter'     = 'No free drive letter available (D..Z all in use).'
     'ru:no_free_letter'     = 'Нет свободной буквы диска (D..Z все заняты).'
+    'uk:no_free_letter'     = 'Немає вільної літери диска (D..Z усі зайняті).'
 
     'en:need_admin'         = 'vault {0} needs an elevated console: it works through diskpart and BitLocker, and Windows hands those to administrators only. NOTHING was changed. Open "PowerShell 7" with a right-click -> "Run as administrator", then run the command again.'
     'ru:need_admin'         = 'vault {0} требует консоли администратора: команда работает через diskpart и BitLocker, а их Windows отдаёт только администратору. НИЧЕГО не изменено. Открой «PowerShell 7» правой кнопкой → «Запуск от имени администратора» и повтори команду.'
+    'uk:need_admin'         = 'vault {0} потребує консолі адміністратора: команда працює через diskpart і BitLocker, а їх Windows дає лише адміністраторові. НІЧОГО не змінено. Відкрий «PowerShell 7» правою кнопкою → «Запустити від імені адміністратора» й повтори команду.'
 
     'en:elev_ask'           = 'vault {0} needs administrator rights - Windows will ask now. Confirm, and the command runs in its own window; type the vault password there.'
     'ru:elev_ask'           = 'vault {0} требует прав администратора — Windows сейчас спросит. Подтверди, и команда выполнится в отдельном окне; пароль сейфа вводи там.'
+    'uk:elev_ask'           = 'vault {0} потребує прав адміністратора — Windows зараз спитає. Підтверди, і команда виконається в окремому вікні; пароль сейфа вводь там.'
     'en:elev_declined'      = 'The rights prompt was declined - NOTHING was changed.'
     'ru:elev_declined'      = 'Запрос прав отклонён — НИЧЕГО не изменено.'
+    'uk:elev_declined'      = 'Запит прав відхилено — НІЧОГО не змінено.'
     'en:elev_close'         = 'Press Enter to close this window'
     'ru:elev_close'         = 'Нажми Enter, чтобы закрыть это окно'
+    'uk:elev_close'         = 'Натисни Enter, щоб закрити це вікно'
 
     'en:vault_status_need_admin' = 'Container exists, but its state cannot be READ without an elevated console (Get-DiskImage is administrator-only): {0}. Do NOT assume it is closed — re-run from an administrator PowerShell for a verdict.'
     'ru:vault_status_need_admin' = 'Контейнер есть, но состояние НЕ прочитать без консоли администратора (Get-DiskImage доступен только ему): {0}. НЕ считай его закрытым — для вердикта повтори из PowerShell от имени администратора.'
+    'uk:vault_status_need_admin'= 'Контейнер є, але стан НЕ прочитати без консолі адміністратора (Get-DiskImage доступний лише їй): {0}. НЕ вважай його закритим — для вердикту повтори з PowerShell від імені адміністратора.'
 
     'en:check_admin_needed' = 'This console has NO administrator rights: vault create/open/close/destroy/reset will ask Windows for them (diskpart and BitLocker are administrator-only) and run in a separate elevated window - decline the prompt and nothing happens. panic cannot lock the vault from here at all. Start PowerShell as administrator to keep everything in this window.'
     'ru:check_admin_needed' = 'Эта консоль БЕЗ прав администратора: vault create/open/close/destroy/reset попросят их у Windows (diskpart и BitLocker доступны только администратору) и выполнятся в отдельном окне с правами — откажешь в запросе, не произойдёт ничего. panic отсюда сейф не запрёт вовсе. Чтобы всё шло в этом окне, запусти PowerShell от имени администратора.'
+    'uk:check_admin_needed' = 'Ця консоль БЕЗ прав адміністратора: vault create/open/close/destroy/reset попросять їх у Windows (diskpart і BitLocker доступні лише адміністраторові) і виконаються в окремому вікні з правами — відмовиш у запиті, не станеться нічого. panic звідси сейф не замкне взагалі. Щоб усе йшло в цьому вікні, запусти PowerShell від імені адміністратора.'
     'en:check_admin_ok'     = 'Administrator rights: present — the vault commands are available.'
     'ru:check_admin_ok'     = 'Права администратора: есть — команды vault доступны.'
+    'uk:check_admin_ok'     = 'Права адміністратора: є — команди vault доступні.'
 
     'en:mft_resident'       = 'A file under roughly 700 bytes — which is what a seed phrase or a key IS — has no data blocks of its own on NTFS: its contents live inside the MFT record. Deleting it frees the record but leaves those bytes there, and cipher /w overwrites free CLUSTERS, never the MFT. No userland tool can reach into it. This is another reason the real answer is to create the secret inside the vault, where the MFT of the outer disk only ever sees ciphertext.'
     'ru:mft_resident'       = 'Файл примерно до 700 байт — а seed-фраза или ключ именно такие — на NTFS не имеет собственных блоков данных: содержимое лежит внутри записи MFT. Удаление освобождает запись, но эти байты остаются в ней, а cipher /w перезаписывает свободные КЛАСТЕРЫ и до MFT не добирается. Ни один userland-инструмент туда не дотянется. Это ещё одна причина создавать секрет сразу внутри сейфа: MFT внешнего диска видит только шифротекст.'
+    'uk:mft_resident'       = 'Файл приблизно до 700 байт — а seed-фраза чи ключ саме такі — на NTFS не має власних блоків даних: вміст лежить усередині запису MFT. Видалення звільняє запис, але ці байти лишаються в ньому, а cipher /w перезаписує вільні КЛАСТЕРИ й до MFT не дістається. Жоден userland-інструмент туди не дотягнеться. Це ще одна причина створювати секрет одразу всередині сейфа: MFT зовнішнього диска бачить лише шифротекст.'
 
     'en:unknown_cmd'        = 'Unknown command: {0}'
     'ru:unknown_cmd'        = 'Неизвестная команда: {0}'
+    'uk:unknown_cmd'        = 'Невідома команда: {0}'
 }
 
 # T — localized string by key. Dynamics via -f with positional arguments.
