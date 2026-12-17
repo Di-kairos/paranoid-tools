@@ -427,7 +427,7 @@ STUB
   local fn lang missing=""
   for fn in t _exp_t; do
     local body en
-    body="$(awk -v f="$fn() {" '$0==f{on=1;next} on&&$0=="}"{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+    body="$(awk -v f="$fn() {" '$0==f{on=1;next} on&&$0=="}"{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#' | sed 's/;;[[:space:]]*#.*$/;;/')"
     en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
     [ -n "$en" ]
     for lang in ru uk; do
@@ -551,12 +551,12 @@ EOF
 }
 
 @test "first start: Ukrainian tak (yes) counts as yes" {
-  ST_LOCALE=uk run_paranoid $'так\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP"
+  ST_LOCALE=uk run_paranoid $'так\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP" PARANOID_UPDATE_FEED="$TMP/none"
   [ "$(cat "$TMP/.cache/paranoid-tools/update-consent")" = on ]
 }
 
 @test "first start: Cyrillic te (the N key in the Ukrainian layout) is a no" {
-  ST_LOCALE=uk run_paranoid $'т\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP"
+  ST_LOCALE=uk run_paranoid $'т\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP" PARANOID_UPDATE_FEED="$TMP/none"
   [ "$(cat "$TMP/.cache/paranoid-tools/update-consent")" = off ]
 }
 

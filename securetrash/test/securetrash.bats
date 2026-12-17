@@ -1,4 +1,7 @@
 setup() {
+  # English by default whatever the machine locale; tests of ru/uk set ST_LANG, which wins.
+  export LC_ALL=C
+  unset ST_LANG ST_LOCALE
   SCRIPT="${BATS_TEST_DIRNAME}/../securetrash"
 }
 
@@ -79,7 +82,7 @@ setup() {
 @test "every en string has a ru and a uk twin" {
   # A missing key falls through to the default branch, so parity is checked here.
   local body en lang missing=""
-  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#' | sed 's/;;[[:space:]]*#.*$/;;/')"
   en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
   [ -n "$en" ]
   for lang in ru uk; do

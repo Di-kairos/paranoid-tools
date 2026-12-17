@@ -392,7 +392,7 @@ _shred_file() {
   if [[ "$n" -gt 0 ]]; then
     dd if=/dev/urandom of="$f" bs="$n" count=1 conv=notrunc 2>/dev/null || true
   fi
-  rm -f "$f" 2>/dev/null || true
+  rm -f "$f" 2>/dev/null   # status is the verdict: cmd_new reports a draft that stayed
 }
 
 # Remove editor residue next to the draft: vim swap/undo, nano backup.
@@ -436,7 +436,7 @@ _clip_put() {
 
 # Trap: shred the file → clean editor residue → detach the RAM disk (if ours).
 _gd_cleanup() {
-  _shred_file "$_GD_DRAFT_FILE"
+  _shred_file "$_GD_DRAFT_FILE" || true   # under set -e a failure here must not skip the detach
   _clean_editor_residue "$_GD_DRAFT_FILE"
   if [[ -n "$_GD_RAM_DEV" ]]; then
     hdiutil detach "$_GD_RAM_DEV" >/dev/null 2>&1 || true
@@ -554,8 +554,14 @@ cmd_new() {
 
   # Shred NOW and check, so the note below reports a deletion that happened; the EXIT trap
   # repeats it idempotently and detaches the RAM disk.
-  _shred_file "$f"; _clean_editor_residue "$f"
-  if [[ -e "$f" ]]; then err "$(t new_shred_fail "$f")"; exit 1; fi
+  local shred_ok=1
+  _shred_file "$f" || shred_ok=0
+  _clean_editor_residue "$f"
+  [[ -e "$f" ]] && shred_ok=0
+  # Detach the RAM disk now, so the verdict is final: a draft on a detached RAM disk is gone with
+  # it; one whose directory is still there (unreadable or not) may still be on disk.
+  _gd_cleanup
+  if [[ $shred_ok == 0 && ( -e "$f" || -d "$(dirname "$f")" ) ]]; then err "$(t new_shred_fail "$f")"; exit 1; fi
   if [[ $_builtin_vim == 1 ]]; then info "$(t new_residue_vim)"; else warn "$(t new_residue)"; fi
   # cleanup fires via trap EXIT (shred + residue cleanup + RAM detach).
 }

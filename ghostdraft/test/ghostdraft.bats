@@ -1,5 +1,8 @@
 # Tests for ghostdraft (pack 1: scaffold — vendoring + skeleton + dispatcher).
 setup() {
+  # English by default whatever the machine locale; tests of ru/uk set ST_LANG, which wins.
+  export LC_ALL=C
+  unset ST_LANG ST_LOCALE
   SCRIPT="${BATS_TEST_DIRNAME}/../ghostdraft"
   # A uname stub (-> Darwin) goes on PATH: cmd_new calls require_macos, otherwise
   # the tests would fail on Linux CI. The tests never touch macOS primitives (hdiutil/diskutil).
@@ -517,7 +520,7 @@ SH
 
 @test "every en string has a ru and a uk twin" {
   local body en lang missing=""
-  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#' | sed 's/;;[[:space:]]*#.*$/;;/')"
   en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
   [ -n "$en" ]
   for lang in ru uk; do
@@ -530,7 +533,7 @@ SH
   work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
   # The editor locks the draft's directory, so rm inside it fails.
   printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nchmod 500 "$(dirname "$f")"\n' > "$bin/vim"; chmod +x "$bin/vim"
-  run env -u EDITOR ST_LOCALE=en PATH="$bin:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
   chmod 700 "$work/d"
   [ "$status" -ne 0 ]
   [[ "$output" == *"could NOT be deleted"* ]]
