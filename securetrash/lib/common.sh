@@ -48,7 +48,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   confirm() {
     local prompt="$1" ans suffix
     [[ "${ST_ASSUME_YES:-0}" == "1" ]] && return 0
-    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; uk) suffix="[введіть yes]" ;; *) suffix="[type yes]" ;; esac
+    case "$ST_LOCALE" in ru) suffix="[введи yes]" ;; uk) suffix="[введи yes]" ;; *) suffix="[type yes]" ;; esac
     read -r -p "$prompt $suffix: " ans
     [[ "$ans" == "yes" ]]
   }

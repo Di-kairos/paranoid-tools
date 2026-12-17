@@ -88,7 +88,7 @@ function Stop-GdCommand { param([int]$Code = 1) throw [GdExit]::new($Code) }
 function Confirm-Gd {
     param([string]$Prompt)
     if ($env:ST_ASSUME_YES -eq '1') { return $true }
-    $suffix = if ($script:GD_LOCALE -eq 'ru') { '[введите yes]' } else { '[type yes]' }
+    $suffix = if ($script:GD_LOCALE -eq 'ru') { '[введи yes]' } else { '[type yes]' }
     $ans = Read-Host "$Prompt $suffix"
     return ($ans -eq 'yes')
 }

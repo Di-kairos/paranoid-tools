@@ -25,8 +25,8 @@ $script:Messages = @{
     'uk:beta_banner'        = 'BETA: порт під Windows. Логіку перевірено через Pester; поведінку BitLocker/VHDX/VeraCrypt на реальному залізі НЕ перевірено.'
 
     'en:confirm_suffix'     = '[type yes]'
-    'ru:confirm_suffix'     = '[введите yes]'
-    'uk:confirm_suffix'     = '[введіть yes]'
+    'ru:confirm_suffix'     = '[введи yes]'
+    'uk:confirm_suffix'     = '[введи yes]'
 
     'en:usage'              = @'
 Usage: securetrash <command> [args]

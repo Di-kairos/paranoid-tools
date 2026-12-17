@@ -65,7 +65,7 @@ function Stop-VwCommand { param([int]$Code = 1) throw [VwExit]::new($Code) }
 function Confirm-Vw {
     param([string]$Prompt)
     if ($env:ST_ASSUME_YES -eq '1') { return $true }
-    $suffix = if ($script:VW_LOCALE -eq 'ru') { '[введите yes]' } else { '[type yes]' }
+    $suffix = if ($script:VW_LOCALE -eq 'ru') { '[введи yes]' } else { '[type yes]' }
     return ((Read-Host "$Prompt $suffix") -eq 'yes')
 }
 

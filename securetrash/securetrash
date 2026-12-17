@@ -24,8 +24,8 @@ t() {
     uk:only_macos) echo "securetrash працює лише на macOS." ;;
 
     en:confirm_suffix)   echo "[type yes]" ;;
-    ru:confirm_suffix)   echo "[введите yes]" ;;
-    uk:confirm_suffix) echo "[введіть yes]" ;;
+    ru:confirm_suffix)   echo "[введи yes]" ;;
+    uk:confirm_suffix) echo "[введи yes]" ;;
 
     en:usage)
       cat <<'EOF'
