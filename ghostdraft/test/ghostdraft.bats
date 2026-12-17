@@ -491,3 +491,34 @@ SH
   [[ "$output" == *"Usage"* ]]
   [[ "$output" != "usage" ]]
 }
+
+@test "built-in vim: exit note says no ~/.viminfo was written, not 'cannot scrub ~/.viminfo'" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$PATH" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kept no copy of its own"* ]]
+  [[ "$output" != *"CANNOT scrub"* ]]
+  rm -rf "$work"
+}
+
+@test "own \$EDITOR: exit note still warns that its history is out of reach" {
+  work="$(mktemp -d)"; ed="$work/ed"; _fake_editor "$ed"
+  export GD_EDITED_PATH="$work/edited" GD_EDITED_MODE="$work/mode"
+  run env ST_LOCALE=en GHOSTDRAFT_DIR="$work/draftdir" EDITOR="$ed" bash "$SCRIPT" new
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"CANNOT scrub what your own editor keeps"* ]]
+  [[ "$output" != *"kept no copy of its own"* ]]
+  rm -rf "$work"
+}
+
+@test "every en string has a ru and a uk twin" {
+  local body en lang missing=""
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT")"
+  en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  [ -n "$en" ]
+  for lang in ru uk; do
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}

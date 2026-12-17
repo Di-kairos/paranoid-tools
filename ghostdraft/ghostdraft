@@ -214,34 +214,71 @@ ghostdraft НЕ обещает «ноль следов» там, где ОС м�
 scrollback терминала) — перечисляем честно. --clipboard по умолчанию ВЫКЛ.
 EOF
       ;;
+    uk:usage)
+      cat <<'EOF'
+Usage: ghostdraft <command> [args]
+
+Commands:
+  new [--clipboard]   Редагувати ефемерну чернетку (у відкритому vault / на RAM-диску),
+                      на виході — shred + чищення editor-історії.
+  pipe                Читати stdin, друкувати в термінал, на диск НЕ писати нічого
+                      (напр. pbpaste | ghostdraft pipe).
+  version             Показати версію
+
+Прапорці:
+  --yes               Не питати підтверджень (те саме, що ST_ASSUME_YES=1)
+
+ghostdraft НЕ обіцяє «нуль слідів» там, де ОС може лишити копію (swap,
+scrollback термінала) — перелічуємо чесно. --clipboard типово ВИМК.
+EOF
+      ;;
     en:unknown_cmd) printf 'Unknown command: %s' "$1" ;;
     ru:unknown_cmd) printf 'Неизвестная команда: %s' "$1" ;;
+    uk:unknown_cmd) printf 'Невідома команда: %s' "$1" ;;
     en:pipe_scrollback) printf 'Shown above. Nothing written to disk — but terminal scrollback still holds it; clear it (Cmd-K) when done.' ;;
     ru:pipe_scrollback) printf 'Показано выше. На диск ничего не записано — но в scrollback терминала текст остаётся; очисти его (Cmd-K), когда закончишь.' ;;
+    uk:pipe_scrollback) printf 'Показано вище. На диск нічого не записано — але в scrollback термінала текст лишається; очисти його (Cmd-K), коли закінчиш.' ;;
     en:new_loc_vault) printf 'Draft inside the open securetrash vault (%s) — encrypted; once the vault is closed only ciphertext remains, and securetrash vault destroy crypto-shreds it.' "$1" ;;
     ru:new_loc_vault) printf 'Черновик внутри открытого vault securetrash (%s) — зашифрован; после закрытия vault на диске только шифротекст, а securetrash vault destroy делает crypto-shred.' "$1" ;;
+    uk:new_loc_vault) printf 'Чернетка всередині відкритого vault securetrash (%s) — зашифрована; після закриття vault на диску лише шифротекст, а securetrash vault destroy робить crypto-shred.' "$1" ;;
     en:new_loc_ram) printf 'Draft on a RAM disk (%s) — lives in RAM, gone on detach. Not synced, not on the SSD.' "$1" ;;
     ru:new_loc_ram) printf 'Черновик на RAM-диске (%s) — живёт в RAM, исчезает при detach. Не синкается, не на SSD.' "$1" ;;
+    uk:new_loc_ram) printf 'Чернетка на RAM-диску (%s) — живе в RAM, зникає при detach. Не синхронізується, не на SSD.' "$1" ;;
     en:new_loc_override) printf 'Draft in GHOSTDRAFT_DIR (%s) — you chose this path; its on-disk safety is on you.' "$1" ;;
     ru:new_loc_override) printf 'Черновик в GHOSTDRAFT_DIR (%s) — путь выбран тобой; безопасность на диске на твоей совести.' "$1" ;;
+    uk:new_loc_override) printf 'Чернетка в GHOSTDRAFT_DIR (%s) — шлях обрав ти; безпека на диску на твоєму сумлінні.' "$1" ;;
     en:new_no_loc) printf 'No safe location: no open vault and a RAM disk could not be created. Refusing to write to the on-disk /tmp (APFS). Open a vault: securetrash vault open.' ;;
     ru:new_no_loc) printf 'Нет безопасного места: vault не открыт, RAM-диск создать не удалось. Отказываюсь писать в /tmp на диске (APFS). Открой vault: securetrash vault open.' ;;
-    en:new_residue) printf 'Draft shredded and editor backups cleaned. CANNOT scrub: terminal scrollback, OS swap, and ~/.viminfo (registers/last yank) — handle those yourself.' ;;
-    ru:new_residue) printf 'Черновик удалён, editor-бэкапы вычищены. НЕ могу вычистить: scrollback терминала, swap ОС и ~/.viminfo (регистры/последний yank) — это на тебе.' ;;
+    uk:new_no_loc) printf 'Немає безпечного місця: vault не відкрито, RAM-диск створити не вдалося. Відмовляюся писати в /tmp на диску (APFS). Відкрий vault: securetrash vault open.' ;;
+    en:new_residue) printf 'Draft shredded and editor backups cleaned. CANNOT scrub what your own editor keeps outside the draft (vim: ~/.viminfo with registers and the last yank), the terminal scrollback and the OS swap — handle those yourself.' ;;
+    ru:new_residue) printf 'Черновик удалён, editor-бэкапы вычищены. НЕ могу вычистить то, что твой редактор хранит вне черновика (у vim — ~/.viminfo с регистрами и последним yank), scrollback терминала и swap ОС — это на тебе.' ;;
+    uk:new_residue) printf 'Чернетку видалено, editor-бекапи вичищено. НЕ можу вичистити те, що твій редактор зберігає поза чернеткою (у vim — ~/.viminfo з регістрами й останнім yank), scrollback термінала і swap ОС — це на тобі.' ;;
+    # The built-in vim runs with -i NONE -n and no undo/backup files: it writes nothing outside the
+    # draft, so warning about ~/.viminfo there would be a false alarm.
+    en:new_residue_vim) printf 'Draft shredded. The built-in editor kept no copy of its own: no ~/.viminfo, no swap, undo or backup files. It drew the text on a separate screen, so the terminal scrollback normally holds only the commands. Out of reach, as on any Mac: the OS swap (macOS encrypts it) and whatever you copied out yourself.' ;;
+    ru:new_residue_vim) printf 'Черновик удалён. Встроенный редактор своих копий не оставил: ни ~/.viminfo, ни swap-, undo- и backup-файлов. Текст он рисовал на отдельном экране, поэтому в scrollback терминала обычно остаются только команды. Вне досягаемости, как на любом Mac: файл подкачки ОС (macOS его шифрует) и то, что ты сам скопировал наружу.' ;;
+    uk:new_residue_vim) printf 'Чернетку видалено. Вбудований редактор власних копій не лишив: ні ~/.viminfo, ні swap-, undo- та backup-файлів. Текст він малював на окремому екрані, тому в scrollback термінала зазвичай лишаються тільки команди. Поза досяжністю, як на будь-якому Mac: файл підкачки ОС (macOS його шифрує) і те, що ти сам скопіював назовні.' ;;
     en:new_needs_tty) printf 'ghostdraft opens a text editor and needs an interactive terminal. Open a real terminal tab (Terminal / iTerm / Warp) and run it there — NOT through a pipe, a non-interactive runner, or an embedded command box (the editor would open but never receive your keystrokes).' ;;
     ru:new_needs_tty) printf 'ghostdraft открывает текстовый редактор и требует интерактивный терминал. Открой настоящую вкладку терминала (Terminal / iTerm / Warp) и запусти там — НЕ через пайп, не в неинтерактивном раннере и не во встроенном командном поле (редактор откроется, но не получит нажатия клавиш).' ;;
+    uk:new_needs_tty) printf 'ghostdraft відкриває текстовий редактор і потребує інтерактивного термінала. Відкрий справжню вкладку термінала (Terminal / iTerm / Warp) і запусти там — НЕ через пайп, не в неінтерактивному раннері й не у вбудованому командному полі (редактор відкриється, але не отримає натискань клавіш).' ;;
     en:new_warp_hint) printf 'Warp detected. Its AI popup ("Use agent / Dismiss") and its F-key bindings can steal keystrokes from the editor — if typing does nothing, press Esc to dismiss the popup, then click into the editor. To leave the editor: Ctrl-D saves and exits, Ctrl-X exits without saving. Both work whether you are typing or not — no Esc needed first.' ;;
     ru:new_warp_hint) printf 'Обнаружен Warp. Его AI-попап («Use agent / Dismiss») и биндинги F-клавиш могут перехватывать ввод у редактора — если печать не работает, нажми Esc чтобы закрыть попап, затем кликни в редактор. Выйти из редактора: Ctrl-D — сохранить и выйти, Ctrl-X — выйти без сохранения. Обе работают из любого режима, Esc заранее жать не нужно.' ;;
+    uk:new_warp_hint) printf 'Виявлено Warp. Його AI-попап («Use agent / Dismiss») і біндинги F-клавіш можуть перехоплювати ввід у редактора — якщо друк не працює, натисни Esc, щоб закрити попап, потім клацни в редактор. Вийти з редактора: Ctrl-D — зберегти й вийти, Ctrl-X — вийти без збереження. Обидві працюють із будь-якого режиму, Esc заздалегідь тиснути не треба.' ;;
     en:clip_danger) printf 'DANGER: --clipboard copies the secret to the system clipboard. Clipboard managers may keep a copy, and iCloud Universal Clipboard syncs it to your other devices. Auto-clear cannot undo a copy already taken.' ;;
     ru:clip_danger) printf 'ОПАСНО: --clipboard кладёт секрет в системный буфер. Clipboard-менеджеры могут сохранить копию, а iCloud Universal Clipboard синкает его на твои другие устройства. Авто-очистка НЕ отменяет уже снятую копию.' ;;
+    uk:clip_danger) printf 'НЕБЕЗПЕЧНО: --clipboard кладе секрет у системний буфер. Менеджери буфера можуть зберегти копію, а iCloud Universal Clipboard синхронізує його на твої інші пристрої. Автоочищення НЕ скасовує вже зняту копію.' ;;
     en:clip_confirm) printf 'Copy to clipboard anyway?' ;;
     ru:clip_confirm) printf 'Всё равно скопировать в буфер?' ;;
+    uk:clip_confirm) printf 'Однаково скопіювати в буфер?' ;;
     en:clip_set) printf 'Copied to clipboard; will auto-clear in %ss if still unchanged.' "$1" ;;
     ru:clip_set) printf 'Скопировано в буфер; авто-очистка через %sс, если буфер не сменится.' "$1" ;;
+    uk:clip_set) printf 'Скопійовано в буфер; автоочищення через %sс, якщо буфер не зміниться.' "$1" ;;
     en:clip_cancelled) printf 'Clipboard skipped.' ;;
     ru:clip_cancelled) printf 'Буфер пропущен.' ;;
+    uk:clip_cancelled) printf 'Буфер пропущено.' ;;
     en:clip_no_pbcopy) printf 'pbcopy not found — cannot use the clipboard.' ;;
     ru:clip_no_pbcopy) printf 'pbcopy не найден — буфер недоступен.' ;;
+    uk:clip_no_pbcopy) printf 'pbcopy не знайдено — буфер недоступний.' ;;
     # A key not yet written in this locale (uk while the tool has only en/ru) falls back to en,
     # never to the bare key name.
     *) if [[ "$ST_LOCALE" != en ]]; then ST_LOCALE=en t "$key" "$@"; else echo "$key"; fi ;;
@@ -456,6 +493,7 @@ cmd_new() {
   # deliberately NOT used here: it would perform substitutions inside the environment
   # variable (`$(…)`), which is a different class of trust than "run the named program".
   local -a _ed=()
+  local _builtin_vim=0
   if [[ -n "${EDITOR:-}" ]]; then
     if [[ -x "$EDITOR" ]] || command -v "$EDITOR" >/dev/null 2>&1; then
       _ed=("$EDITOR")
@@ -495,6 +533,7 @@ cmd_new() {
       # "I can't write" looked like. Without a ~/.vimrc vim also drops into compatible mode,
       # where Backspace and arrows in insert behave unlike what any non-vim user expects;
       # `-N` removes that. `showmode` displays `-- INSERT --` so the mode is visible.
+      _builtin_vim=1
       _ed=(vim -N -i NONE -n
         -c 'set laststatus=2 backspace=indent,eol,start showmode noundofile nobackup nowritebackup noswapfile'
         -c 'set statusline=\ \ Ctrl-D\ =\ save\ &\ exit\ \ \ \ Ctrl-X\ =\ discard\ \ \ \ works\ in\ any\ mode\ \ \ \ (Esc\ then\ ZZ\ /\ ZQ\ also\ work)'
@@ -508,7 +547,7 @@ cmd_new() {
 
   [[ $use_clip == 1 ]] && { _clip_put "$f" || true; }   # the clipboard must not break the shred
 
-  warn "$(t new_residue)"
+  if [[ $_builtin_vim == 1 ]]; then info "$(t new_residue_vim)"; else warn "$(t new_residue)"; fi
   # cleanup fires via trap EXIT (shred + residue cleanup + RAM detach).
 }
 
