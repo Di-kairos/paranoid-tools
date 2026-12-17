@@ -10,8 +10,8 @@
 # When bumping the common.sh version, update PIN and COMMON_SHA256 together (and the BEGIN marker).
 set -euo pipefail
 
-PIN="6e49c54"
-COMMON_SHA256="3e7961ab5a143220d95d1bdafee1b923554c5654b00a9536281aeafd94758e28"
+PIN="5ffaf6f"
+COMMON_SHA256="4ada09063f62051b5e730a618f75c397402adaaf245771f37d61fa5b85b5adb8"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Monorepo: the source is the sibling securetrash directory in this same repository.
 # PIN remains the version label in the markers; SHA256 still guards the bytes.

@@ -34,7 +34,7 @@ PANIC_HOTKEY_COMBO="${PANIC_HOTKEY_COMBO:-cmd + alt - p}"
 PANIC_HK_BEGIN="# === BEGIN panic hotkey (managed by panic) ==="
 PANIC_HK_END="# === END panic hotkey ==="
 
-# === BEGIN vendored common (pin: 6e49c54) ===
+# === BEGIN vendored common (pin: 5ffaf6f) ===
 # shellcheck shell=bash
 # common.sh — reusable primitives of the Paranoid Tools ecosystem.
 #
@@ -85,7 +85,7 @@ if [[ -z "${_ST_COMMON_LOADED:-}" ]]; then
   confirm() {
     local prompt="$1" ans suffix
     [[ "${ST_ASSUME_YES:-0}" == "1" ]] && return 0
-    case "$ST_LOCALE" in ru) suffix="[введите yes]" ;; uk) suffix="[введіть yes]" ;; *) suffix="[type yes]" ;; esac
+    case "$ST_LOCALE" in ru) suffix="[введи yes]" ;; uk) suffix="[введи yes]" ;; *) suffix="[type yes]" ;; esac
     read -r -p "$prompt $suffix: " ans
     [[ "$ans" == "yes" ]]
   }
