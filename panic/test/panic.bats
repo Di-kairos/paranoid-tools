@@ -87,8 +87,9 @@ setup() {
   rm -rf "$work"
 }
 
-@test "a locale without its own strings (uk) falls back to en, not to key names" {
-  run env ST_LANG=uk ST_LOCALE= bash "$SCRIPT" --help
+@test "a locale without its own strings falls back to en, not to key names" {
+  # zz has no strings in any tool, so only the en fallback can produce the usage text.
+  run env ST_LOCALE=zz bash "$SCRIPT" --help
   [[ "$output" == *"Usage"* ]]
   [[ "$output" != "usage" ]]
 }

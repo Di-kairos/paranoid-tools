@@ -255,18 +255,21 @@ EOF
     uk:new_residue) printf 'Чернетку видалено, editor-бекапи вичищено. НЕ можу вичистити те, що твій редактор зберігає поза чернеткою (у vim — ~/.viminfo з регістрами й останнім yank), scrollback термінала і swap ОС — це на тобі.' ;;
     # The built-in vim runs with -i NONE -n and no undo/backup files: it writes nothing outside the
     # draft, so warning about ~/.viminfo there would be a false alarm.
+    en:new_shred_fail) printf 'The draft could NOT be deleted: %s is still on disk. Delete it yourself before you walk away.' "$1" ;;
+    ru:new_shred_fail) printf 'Черновик удалить НЕ удалось: %s всё ещё на диске. Удали его сам, прежде чем отойти.' "$1" ;;
+    uk:new_shred_fail) printf 'Чернетку видалити НЕ вдалося: %s досі на диску. Видали її сам, перш ніж відійти.' "$1" ;;
     en:new_residue_vim) printf 'Draft shredded. The built-in editor kept no copy of its own: no ~/.viminfo, no swap, undo or backup files. It drew the text on a separate screen, so the terminal scrollback normally holds only the commands. Out of reach, as on any Mac: the OS swap (macOS encrypts it) and whatever you copied out yourself.' ;;
     ru:new_residue_vim) printf 'Черновик удалён. Встроенный редактор своих копий не оставил: ни ~/.viminfo, ни swap-, undo- и backup-файлов. Текст он рисовал на отдельном экране, поэтому в scrollback терминала обычно остаются только команды. Вне досягаемости, как на любом Mac: файл подкачки ОС (macOS его шифрует) и то, что ты сам скопировал наружу.' ;;
-    uk:new_residue_vim) printf 'Чернетку видалено. Вбудований редактор власних копій не лишив: ні ~/.viminfo, ні swap-, undo- та backup-файлів. Текст він малював на окремому екрані, тому в scrollback термінала зазвичай лишаються тільки команди. Поза досяжністю, як на будь-якому Mac: файл підкачки ОС (macOS його шифрує) і те, що ти сам скопіював назовні.' ;;
+    uk:new_residue_vim) printf 'Чернетку видалено. Вбудований редактор власних копій не лишив: ні ~/.viminfo, ні swap-, undo- та backup-файлів. Текст він малював на окремому екрані, тому в scrollback термінала зазвичай лишаються тільки команди. Поза досяжністю, як на будь-якому Mac: swap ОС (macOS його шифрує) і те, що ти сам скопіював назовні.' ;;
     en:new_needs_tty) printf 'ghostdraft opens a text editor and needs an interactive terminal. Open a real terminal tab (Terminal / iTerm / Warp) and run it there — NOT through a pipe, a non-interactive runner, or an embedded command box (the editor would open but never receive your keystrokes).' ;;
     ru:new_needs_tty) printf 'ghostdraft открывает текстовый редактор и требует интерактивный терминал. Открой настоящую вкладку терминала (Terminal / iTerm / Warp) и запусти там — НЕ через пайп, не в неинтерактивном раннере и не во встроенном командном поле (редактор откроется, но не получит нажатия клавиш).' ;;
-    uk:new_needs_tty) printf 'ghostdraft відкриває текстовий редактор і потребує інтерактивного термінала. Відкрий справжню вкладку термінала (Terminal / iTerm / Warp) і запусти там — НЕ через пайп, не в неінтерактивному раннері й не у вбудованому командному полі (редактор відкриється, але не отримає натискань клавіш).' ;;
+    uk:new_needs_tty) printf 'ghostdraft відкриває текстовий редактор і потребує інтерактивного термінала. Відкрий справжню вкладку термінала (Terminal / iTerm / Warp) і запусти там — НЕ через пайп, не в неінтерактивному ранері й не у вбудованому командному полі (редактор відкриється, але не отримає натискань клавіш).' ;;
     en:new_warp_hint) printf 'Warp detected. Its AI popup ("Use agent / Dismiss") and its F-key bindings can steal keystrokes from the editor — if typing does nothing, press Esc to dismiss the popup, then click into the editor. To leave the editor: Ctrl-D saves and exits, Ctrl-X exits without saving. Both work whether you are typing or not — no Esc needed first.' ;;
     ru:new_warp_hint) printf 'Обнаружен Warp. Его AI-попап («Use agent / Dismiss») и биндинги F-клавиш могут перехватывать ввод у редактора — если печать не работает, нажми Esc чтобы закрыть попап, затем кликни в редактор. Выйти из редактора: Ctrl-D — сохранить и выйти, Ctrl-X — выйти без сохранения. Обе работают из любого режима, Esc заранее жать не нужно.' ;;
-    uk:new_warp_hint) printf 'Виявлено Warp. Його AI-попап («Use agent / Dismiss») і біндинги F-клавіш можуть перехоплювати ввід у редактора — якщо друк не працює, натисни Esc, щоб закрити попап, потім клацни в редактор. Вийти з редактора: Ctrl-D — зберегти й вийти, Ctrl-X — вийти без збереження. Обидві працюють із будь-якого режиму, Esc заздалегідь тиснути не треба.' ;;
+    uk:new_warp_hint) printf 'Виявлено Warp. Його AI-попап («Use agent / Dismiss») і біндинги F-клавіш можуть перехоплювати введення в редактора — якщо текст не вводиться, натисни Esc, щоб закрити попап, потім клацни в редактор. Вийти з редактора: Ctrl-D — зберегти й вийти, Ctrl-X — вийти без збереження. Обидві комбінації працюють із будь-якого режиму, Esc заздалегідь тиснути не треба.' ;;
     en:clip_danger) printf 'DANGER: --clipboard copies the secret to the system clipboard. Clipboard managers may keep a copy, and iCloud Universal Clipboard syncs it to your other devices. Auto-clear cannot undo a copy already taken.' ;;
     ru:clip_danger) printf 'ОПАСНО: --clipboard кладёт секрет в системный буфер. Clipboard-менеджеры могут сохранить копию, а iCloud Universal Clipboard синкает его на твои другие устройства. Авто-очистка НЕ отменяет уже снятую копию.' ;;
-    uk:clip_danger) printf 'НЕБЕЗПЕЧНО: --clipboard кладе секрет у системний буфер. Менеджери буфера можуть зберегти копію, а iCloud Universal Clipboard синхронізує його на твої інші пристрої. Автоочищення НЕ скасовує вже зняту копію.' ;;
+    uk:clip_danger) printf 'НЕБЕЗПЕЧНО: --clipboard кладе секрет у системний буфер. Менеджери буфера можуть зберегти копію, а Універсальний буфер обміну синхронізує його на твої інші пристрої. Автоочищення НЕ скасовує вже зроблену копію.' ;;
     en:clip_confirm) printf 'Copy to clipboard anyway?' ;;
     ru:clip_confirm) printf 'Всё равно скопировать в буфер?' ;;
     uk:clip_confirm) printf 'Однаково скопіювати в буфер?' ;;
@@ -534,7 +537,9 @@ cmd_new() {
       # where Backspace and arrows in insert behave unlike what any non-vim user expects;
       # `-N` removes that. `showmode` displays `-- INSERT --` so the mode is visible.
       _builtin_vim=1
-      _ed=(vim -N -i NONE -n
+      # `-u NONE`: the user's vimrc is not loaded at all — an autocmd there (VimEnter … undofile)
+      # would otherwise re-enable undo files in ~/.vim after our -c, and the exit note promises none.
+      _ed=(vim -N -i NONE -n -u NONE
         -c 'set laststatus=2 backspace=indent,eol,start showmode noundofile nobackup nowritebackup noswapfile'
         -c 'set statusline=\ \ Ctrl-D\ =\ save\ &\ exit\ \ \ \ Ctrl-X\ =\ discard\ \ \ \ works\ in\ any\ mode\ \ \ \ (Esc\ then\ ZZ\ /\ ZQ\ also\ work)'
         -c 'execute "nnoremap <silent> <C-d> :wq<CR>" | execute "inoremap <silent> <C-d> <Esc>:wq<CR>" | execute "vnoremap <silent> <C-d> <Esc>:wq<CR>" | execute "nnoremap <silent> <C-x> :q!<CR>" | execute "inoremap <silent> <C-x> <Esc>:q!<CR>" | execute "vnoremap <silent> <C-x> <Esc>:q!<CR>" | execute "nnoremap q <Nop>" | execute "nnoremap <F2> :wq<CR>" | execute "inoremap <F2> <Esc>:wq<CR>" | execute "nnoremap <F3> :q!<CR>" | execute "inoremap <F3> <Esc>:q!<CR>"'
@@ -547,6 +552,10 @@ cmd_new() {
 
   [[ $use_clip == 1 ]] && { _clip_put "$f" || true; }   # the clipboard must not break the shred
 
+  # Shred NOW and check, so the note below reports a deletion that happened; the EXIT trap
+  # repeats it idempotently and detaches the RAM disk.
+  _shred_file "$f"; _clean_editor_residue "$f"
+  if [[ -e "$f" ]]; then err "$(t new_shred_fail "$f")"; exit 1; fi
   if [[ $_builtin_vim == 1 ]]; then info "$(t new_residue_vim)"; else warn "$(t new_residue)"; fi
   # cleanup fires via trap EXIT (shred + residue cleanup + RAM detach).
 }

@@ -16,7 +16,7 @@ setup() {
 }
 
 @test "unknown subcommand exits non-zero with error" {
-  run bash "$SCRIPT" bogus
+  run env ST_LOCALE=en bash "$SCRIPT" bogus
   [ "$status" -ne 0 ]
   [[ "$output" == *"Unknown command"* ]]
 }
@@ -79,11 +79,11 @@ setup() {
 @test "every en string has a ru and a uk twin" {
   # A missing key falls through to the default branch, so parity is checked here.
   local body en lang missing=""
-  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT")"
-  en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+  en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
   [ -n "$en" ]
   for lang in ru uk; do
-    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
   done
   [ -z "$missing" ] || { echo "missing: $missing"; false; }
 }

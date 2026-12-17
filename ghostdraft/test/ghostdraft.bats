@@ -105,7 +105,7 @@ setup() {
 }
 
 @test "unknown command exits non-zero" {
-  run bash "$SCRIPT" bogus
+  run env ST_LOCALE=en bash "$SCRIPT" bogus
   [ "$status" -ne 0 ]
   [[ "$output" == *"Unknown command"* ]]
 }
@@ -202,6 +202,8 @@ SH
   [ "$status" -eq 0 ]
   run cat "$VIM_ARGS"
   [[ "$output" == "-N -i NONE "* ]]
+  # The user's vimrc is not loaded: an autocmd there could re-enable undo files in ~/.vim.
+  [[ "$output" == *" -u NONE "* ]]
   rm -rf "$work"
 }
 
@@ -486,8 +488,9 @@ SH
   rm -rf "$work"
 }
 
-@test "a locale without its own strings (uk) falls back to en, not to key names" {
-  run env ST_LANG=uk ST_LOCALE= bash "$SCRIPT" --help
+@test "a locale without its own strings falls back to en, not to key names" {
+  # zz has no strings in any tool, so only the en fallback can produce the usage text.
+  run env ST_LOCALE=zz bash "$SCRIPT" --help
   [[ "$output" == *"Usage"* ]]
   [[ "$output" != "usage" ]]
 }
@@ -514,11 +517,23 @@ SH
 
 @test "every en string has a ru and a uk twin" {
   local body en lang missing=""
-  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT")"
-  en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+  en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
   [ -n "$en" ]
   for lang in ru uk; do
-    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
   done
   [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
+@test "a draft that cannot be deleted is reported as such, not as shredded" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  # The editor locks the draft's directory, so rm inside it fails.
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nchmod 500 "$(dirname "$f")"\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  chmod 700 "$work/d"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"could NOT be deleted"* ]]
+  [[ "$output" != *"Draft shredded"* ]]
+  rm -rf "$work"
 }

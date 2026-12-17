@@ -427,10 +427,11 @@ STUB
   local fn lang missing=""
   for fn in t _exp_t; do
     local body en
-    body="$(awk -v f="$fn() {" '$0==f{on=1;next} on&&$0=="}"{exit} on' "$SCRIPT")"
-    en="$(grep -oE '\ben:[a-z_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+    body="$(awk -v f="$fn() {" '$0==f{on=1;next} on&&$0=="}"{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+    en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+    [ -n "$en" ]
     for lang in ru uk; do
-      missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$fn $lang:/")"
+      missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$fn $lang:/")"
     done
   done
   [ -z "$missing" ] || { echo "missing: $missing"; false; }
@@ -547,6 +548,16 @@ EOF
 @test "first start: Russian да counts as yes" {
   ST_LOCALE=ru run_paranoid $'да\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP"
   [ "$(cat "$TMP/.cache/paranoid-tools/update-consent")" = on ]
+}
+
+@test "first start: Ukrainian tak (yes) counts as yes" {
+  ST_LOCALE=uk run_paranoid $'так\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP"
+  [ "$(cat "$TMP/.cache/paranoid-tools/update-consent")" = on ]
+}
+
+@test "first start: Cyrillic te (the N key in the Ukrainian layout) is a no" {
+  ST_LOCALE=uk run_paranoid $'т\n0\n' PARANOID_UPDATE_CHECK= HOME="$TMP"
+  [ "$(cat "$TMP/.cache/paranoid-tools/update-consent")" = off ]
 }
 
 @test "first start: EOF saves nothing, so the question comes back" {

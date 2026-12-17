@@ -56,7 +56,7 @@ t() {
     uk:vault_state_na) echo 'стан сейфа невідомий' ;;
     en:vault_unknown_act) echo 'Refusing to guess: the mount table could not be read, so the vault could be open or closed. Run "securetrash vault status" directly.' ;;
     ru:vault_unknown_act) echo 'Не гадаю: таблицу монтирования прочитать не удалось, сейф может быть и открыт, и закрыт. Спроси напрямую: "securetrash vault status".' ;;
-    uk:vault_unknown_act) echo 'Не вгадую: таблицю монтування прочитати не вдалося, тож сейф може бути і відкритим, і закритим. Спитай напряму: "securetrash vault status".' ;;
+    uk:vault_unknown_act) echo 'Не вгадую: таблицю монтування прочитати не вдалося, тож сейф може бути і відкритим, і закритим. Запитай безпосередньо: "securetrash vault status".' ;;
     en:vault_setup_hint) echo 'No vault yet — creating one (securetrash will ask for size & password).' ;;
     ru:vault_setup_hint) echo 'Сейфа ещё нет — создаём (securetrash спросит размер и пароль).' ;;
     uk:vault_setup_hint) echo 'Сейфа ще немає — створюємо (securetrash спитає розмір і пароль).' ;;
@@ -95,7 +95,7 @@ t() {
     uk:m_updchk_off) echo 'Автоперевірка  вимк' ;;
     en:updchk_env)   echo "PARANOID_UPDATE_CHECK=$2 is set in the environment and overrides this switch — change or remove it there." ;;
     ru:updchk_env)   echo "В окружении задано PARANOID_UPDATE_CHECK=$2, и оно сильнее этого переключателя — поменяй или убери его там." ;;
-    uk:updchk_env) echo "У середовищі задано PARANOID_UPDATE_CHECK=$2, і воно сильніше за цей перемикач — зміни чи прибери його там." ;;
+    uk:updchk_env) echo "У середовищі задано PARANOID_UPDATE_CHECK=$2, і ця змінна сильніша за цей перемикач — зміни чи прибери його там." ;;
     en:m_status)     echo 'Status — full read-only check' ;;
     ru:m_status)     echo 'Статус — полная проверка (только чтение)' ;;
     uk:m_status) echo 'Стан — повна перевірка (лише читання)' ;;
@@ -201,7 +201,7 @@ t() {
     uk:delete_none) echo 'Видаляти нічого — спершу створи сейф.' ;;
     en:delete_hint)  echo 'Deleting destroys the vault with everything inside. Files are not wiped one by one: on an SSD the old key would still decrypt their leftovers, so the whole container goes, key and all. securetrash will then ask you to type the whole word "yes" — "y" cancels.' ;;
     ru:delete_hint)  echo 'Удаление уничтожает сейф со всем содержимым. Файлы не стираются по одному: на SSD старый ключ всё ещё расшифрует их остатки, поэтому уходит весь контейнер вместе с ключом. затем securetrash попросит набрать слово «yes» целиком — «y» отменяет.' ;;
-    uk:delete_hint) echo 'Видалення знищує сейф з усім вмістом. Файли не стираються по одному: на SSD старий ключ усе ще розшифрує їхні залишки, тож іде весь контейнер разом із ключем. Потім securetrash попросить набрати слово «yes» повністю — «y» скасовує.' ;;
+    uk:delete_hint) echo 'Видалення знищує сейф з усім вмістом. Файли не стираються по одному: на SSD старий ключ усе ще розшифрує їхні залишки, тож знищується весь контейнер разом із ключем. Потім securetrash попросить набрати слово «yes» повністю — «y» скасовує.' ;;
     en:delete_q)     echo 'What takes its place?' ;;
     ru:delete_q)     echo 'Что останется на его месте?' ;;
     uk:delete_q) echo 'Що залишиться на його місці?' ;;
@@ -220,13 +220,13 @@ t() {
     uk:size_free) printf 'Вільно на диску: ~%s ГБ.' "$2" ;;
     en:size_prompt)  echo 'Vault size cap (e.g. 1g, 5g, 500m; empty = default 1g). A ceiling, not reserved space — the vault grows as you add files:' ;;
     ru:size_prompt)  echo 'Потолок размера сейфа (напр. 1g, 5g, 500m; пусто = по умолчанию 1g). Это лимит, не резерв — сейф растёт по мере добавления файлов:' ;;
-    uk:size_prompt) echo 'Стеля розміру сейфа (напр. 1g, 5g, 500m; порожньо = типово 1g). Це ліміт, а не резерв — сейф росте, коли додаєш файли:' ;;
+    uk:size_prompt) echo 'Верхня межа розміру сейфа (напр. 1g, 5g, 500m; порожньо = типово 1g). Це ліміт, а не резерв — сейф росте, коли додаєш файли:' ;;
     en:size_bad)     echo 'Invalid size — use a number with optional g/m (e.g. 1g, 500m). Cancelled.' ;;
     ru:size_bad)     echo 'Неверный размер — число с опц. g/m (напр. 1g, 500m). Отменено.' ;;
     uk:size_bad) echo 'Неправильний розмір — число, за бажання з g/m (напр. 1g, 500m). Скасовано.' ;;
     en:size_cap_warn) printf 'Note: a %sg cap exceeds free space (~%sg) — the vault still cannot grow past what is actually free.' "$2" "$3" ;;
     ru:size_cap_warn) printf 'Note: потолок %sg больше свободного (~%sg) — сейф всё равно не вырастет дальше реально свободного места.' "$2" "$3" ;;
-    uk:size_cap_warn) printf 'Увага: стеля %sg більша за вільне місце (~%sg) — сейф однаково не виросте понад те, що реально вільно.' "$2" "$3" ;;
+    uk:size_cap_warn) printf 'Увага: межа %sg більша за вільне місце (~%sg) — сейф однаково не виросте понад те, що реально вільно.' "$2" "$3" ;;
     en:not_installed) echo 'not installed' ;; ru:not_installed) echo 'не установлен' ;;
     uk:not_installed) echo 'не встановлено' ;;
     en:install_hint)  printf 'Install %s: %s' "$2" "$3" ;;
@@ -438,7 +438,7 @@ _ask_update_consent() {
   echo "  $(t consent_q)"
   read -r -p "  $(t consent_ask) " a <&0 || return 0
   a="$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]')"
-  case "$a" in y|yes|д|да|Д|Да|ДА|т|так|Т|Так|ТАК) _set_update_consent on ;; *) _set_update_consent off ;; esac
+  case "$a" in y|yes|д|да|Д|Да|ДА|так|Так|ТАК) _set_update_consent on ;; *) _set_update_consent off ;; esac
 }
 
 # Item 7: flips the saved answer. An environment override would silently win, so we say so.
@@ -944,7 +944,7 @@ _exp_t() {
     uk:fv) echo 'FileVault' ;;
     en:fv_on)     echo 'on — with the Mac powered off the disk is ciphertext.' ;;
     ru:fv_on)     echo 'включён — у выключенного Mac диск лежит шифротекстом.' ;;
-    uk:fv_on) echo 'увімкнено — у вимкненого Mac диск лежить шифротекстом.' ;;
+    uk:fv_on) echo 'увімкнено — коли Mac вимкнено, на диску лише шифротекст.' ;;
     en:fv_off)    echo 'off — the whole disk is plaintext to anyone holding this Mac, and every line below is moot until you turn it on: System Settings → Privacy & Security → FileVault.' ;;
     ru:fv_off)    echo 'выключен — весь диск открыт любому, кто держит этот Mac, и до включения остальные строки не имеют смысла: Системные настройки → Конфиденциальность и безопасность → FileVault.' ;;
     uk:fv_off) echo 'вимкнено — весь диск відкритий кожному, хто тримає цей Mac, і доки його не ввімкнено, решта рядків не має сенсу: Системні параметри → Приватність і безпека → FileVault.' ;;
@@ -953,16 +953,16 @@ _exp_t() {
     uk:fv_na) echo 'стан FileVault прочитати не вдалося (немає fdesetup) — вважай диск відкритим, доки не перевіриш вручну.' ;;
 
     en:swap)      echo 'Swap' ;;                      ru:swap)      echo 'Подкачка' ;;
-    uk:swap) echo 'Підкачка' ;;
+    uk:swap) echo 'Підкачування' ;;
     en:swap_enc)  echo 'encrypted — plaintext paged out of RAM lands there, but as ciphertext.' ;;
     ru:swap_enc)  echo 'зашифрована — то, что выгрузили из памяти, попадает туда шифротекстом.' ;;
-    uk:swap_enc) echo 'зашифрована — те, що вивантажено з памʼяті, потрапляє туди шифротекстом.' ;;
+    uk:swap_enc) echo 'зашифроване — те, що вивантажено з памʼяті, потрапляє туди шифротекстом.' ;;
     en:swap_pt)   echo 'not encrypted — anything that was in RAM while you worked, a typed secret included, can sit in the swap file in the clear. No userland tool reaches in there; the lever is FileVault.' ;;
     ru:swap_pt)   echo 'не зашифрована — всё, что было в памяти во время работы, включая набранный секрет, может лежать в файле подкачки открытым текстом. Из пользовательского режима туда не дотянуться; рычаг — FileVault.' ;;
-    uk:swap_pt) echo 'не зашифрована — усе, що було в памʼяті під час роботи, зокрема набраний секрет, може лежати у файлі підкачки відкритим текстом. Із режиму користувача туди не дістатися; важіль — FileVault.' ;;
+    uk:swap_pt) echo 'не зашифроване — усе, що було в памʼяті під час роботи, зокрема набраний секрет, може лежати у файлі підкачування відкритим текстом. Із режиму користувача туди не дістатися; важіль — FileVault.' ;;
     en:swap_na)   echo 'could not read the swap state (sysctl unavailable).' ;;
     ru:swap_na)   echo 'состояние подкачки прочитать не удалось (нет sysctl).' ;;
-    uk:swap_na) echo 'стан підкачки прочитати не вдалося (немає sysctl).' ;;
+    uk:swap_na) echo 'стан підкачування прочитати не вдалося (немає sysctl).' ;;
 
     en:snap)      echo 'APFS local snapshots' ;;      ru:snap)      echo 'Локальные снапшоты APFS' ;;
     uk:snap) echo 'Локальні знімки APFS' ;;
@@ -1010,7 +1010,7 @@ _exp_t() {
     uk:icl_on) echo 'використовується — усе, що туди потрапило, уже пішло з цього Mac, і жодна тутешня команда не дістанеться до копії на сервері й на інших пристроях.' ;;
     en:icl_dd)    echo 'in use, and Desktop & Documents are synced — a file dropped on the Desktop for a minute was uploaded within that minute. No command here reaches the copy on the server or on your other devices.' ;;
     ru:icl_dd)    echo 'используется, причём синхронизированы Рабочий стол и Документы — файл, брошенный на стол на минуту, за эту минуту уехал наверх. Ни одна здешняя команда до копии на сервере и на других устройствах не дотянется.' ;;
-    uk:icl_dd) echo 'використовується, причому синхронізовано Робочий стіл і Документи — файл, кинутий на стіл на хвилину, за цю хвилину вже поїхав нагору. Жодна тутешня команда не дістанеться до копії на сервері й на інших пристроях.' ;;
+    uk:icl_dd) echo 'використовується, причому синхронізовано Робочий стіл і Документи — файл, покладений на Робочий стіл на хвилину, за цю хвилину вже пішов у хмару. Жодна тутешня команда не дістанеться до копії на сервері й на інших пристроях.' ;;
 
     en:hist)      echo 'Shell history' ;;             ru:hist)      echo 'История shell' ;;
     uk:hist) echo 'Історія shell' ;;
@@ -1028,13 +1028,13 @@ _exp_t() {
     uk:clip_none) echo 'менеджера буфера не знайшов. Сама macOS тримає лише останню копію — але з увімкненим Handoff Універсальний буфер обміну вже надіслав її на інші твої пристрої Apple, і звідси цього не видно.' ;;
     en:clip_some) printf 'a clipboard manager is present (%s). It keeps a history of everything you copied, on disk, across reboots — including anything you copied out of the vault. Clear it in that app; nothing here can do it for you.' "$2" ;;
     ru:clip_some) printf 'установлен менеджер буфера (%s). Он хранит историю всего скопированного на диске и переживает перезагрузку — включая то, что ты копировал из сейфа. Чистить — в самом приложении, отсюда никак.' "$2" ;;
-    uk:clip_some) printf 'встановлено менеджер буфера (%s). Він зберігає історію всього скопійованого на диску й переживає перезавантаження — зокрема те, що ти копіював із сейфа. Чистити — у самому застосунку, звідси ніяк.' "$2" ;;
+    uk:clip_some) printf 'встановлено менеджер буфера (%s). Він зберігає на диску історію всього скопійованого (зокрема те, що ти копіював із сейфа) і переживає перезавантаження. Чистити — у самому застосунку, звідси ніяк.' "$2" ;;
 
     en:ssd)       echo 'Overwriting on this disk' ;;  ru:ssd)       echo 'Перезапись на этом диске' ;;
     uk:ssd) echo 'Перезапис на цьому диску' ;;
     en:ssd_yes)   echo 'SSD — overwriting a file in place does not reliably destroy the old copy: wear levelling has already moved blocks the controller will not let anyone address. This is why "shred" is best-effort here and why the real answer is to create the secret inside the vault, never outside it.' ;;
     ru:ssd_yes)   echo 'SSD — перезапись файла на месте не уничтожает старую копию надёжно: выравнивание износа уже увело блоки, к которым контроллер никого не пустит. Поэтому «shred» здесь — только best-effort, а настоящий ответ — создавать секрет внутри сейфа, а не снаружи.' ;;
-    uk:ssd_yes) echo 'SSD — перезапис файлу на місці не знищує стару копію надійно: вирівнювання зносу вже відвело блоки, до яких контролер нікого не пустить. Тому «shred» тут — лише best-effort, а справжня відповідь — створювати секрет усередині сейфа, а не ззовні.' ;;
+    uk:ssd_yes) echo 'SSD — перезапис файлу на місці не знищує стару копію надійно: вирівнювання зношування вже перемістило блоки туди, куди контролер нікого не пустить. Тому «shred» тут — лише best-effort, а справжня відповідь — створювати секрет усередині сейфа, а не ззовні.' ;;
     en:ssd_no)    echo 'not an SSD — overwriting in place does what it says, as long as no snapshot or backup holds an older copy (see the lines above).' ;;
     ru:ssd_no)    echo 'не SSD — перезапись на месте делает то, что обещает, если старую копию не держит снапшот или бэкап (см. строки выше).' ;;
     uk:ssd_no) echo 'не SSD — перезапис на місці робить те, що обіцяє, якщо стару копію не тримає знімок чи резервна копія (див. рядки вище).' ;;
