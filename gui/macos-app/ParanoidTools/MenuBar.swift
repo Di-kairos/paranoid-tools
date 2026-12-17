@@ -1,4 +1,4 @@
-// Menu bar: a monochrome lock (template, follows the menu bar's colors) plus the guard countdown or ⚠.
+// Menu bar: the app's key mark (template, follows the menu bar's colors) plus the guard countdown or ⚠.
 import SwiftUI
 
 struct MenuBarLabel: View {
@@ -12,11 +12,12 @@ struct MenuBarLabel: View {
         HStack(spacing: 2) {
             // R6: unknown (and "not read yet") gets a neutral glyph — no alarm, but never the closed lock.
             switch v {
-            case .open?: Image(systemName: "lock.open.fill").accessibilityLabel(Text("Vault open"))
-            case .closed?: Image(systemName: "lock.fill").accessibilityLabel(Text("Vault closed"))
-            case .none?: Image(systemName: "lock.slash").accessibilityLabel(Text("No vault"))
-            case .unknown?, nil: Image(systemName: "lock.trianglebadge.exclamationmark")
-                .accessibilityLabel(Text("Vault state unknown"))
+            case .open?: Image(nsImage: KeyGlyph.image(.outline)).accessibilityLabel(Text("Vault open"))
+            case .closed?: Image(nsImage: KeyGlyph.image(.solid)).accessibilityLabel(Text("Vault closed"))
+            case .none?: Image(nsImage: KeyGlyph.image(.struck)).accessibilityLabel(Text("No vault"))
+            case .unknown?, nil:
+                Image(nsImage: KeyGlyph.image(.outline)).accessibilityLabel(Text("Vault state unknown"))
+                Text(verbatim: "?").accessibilityHidden(true)
             }
             if let t = ttl { Text(verbatim: t == 0 ? "⚠" : formatDuration(t)) }
             else if open { Text(verbatim: "⚠") }
