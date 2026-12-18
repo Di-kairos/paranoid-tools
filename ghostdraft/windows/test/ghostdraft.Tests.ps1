@@ -282,6 +282,15 @@ Describe 'i18n' {
         $script:GD_LOCALE = 'en'
         (T 'clip_danger') | Should -Match 'Cloud Clipboard'
     }
+    It 'editor_optin names the editor, editor_notepad shows a real path' {
+        # Both shipped broken: a literal {0} instead of the editor, and doubled backslashes.
+        foreach ($lang in 'en', 'ru') {
+            $script:GD_LOCALE = $lang
+            (T 'editor_optin' 'vim') | Should -Match '\(vim\)'
+            (T 'editor_notepad') | Should -Not -Match '\\\\'
+        }
+        $script:GD_LOCALE = 'en'
+    }
     It 'falls back to the key for an unknown id' {
         (T 'no_such_key') | Should -Be 'no_such_key'
     }
