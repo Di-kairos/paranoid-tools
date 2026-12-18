@@ -61,13 +61,11 @@ function Test-GdVaultAttached {
     try { return [bool](Get-DiskImage -ImagePath $VaultPath -ErrorAction Stop).Attached } catch { return $true }
 }
 
-# --- locale: en by default; ru — if ST_LANG or the system UI locale starts with 'ru' ---
+# --- locale: en by default; ru / uk — if ST_LANG (or, when it is unset, the system UI locale) starts with 'ru' / 'uk' ---
 function Get-GdLocale {
-    $want = $env:ST_LANG
-    if ($want) {
-        if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' }
-    }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:GD_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-GdLocale }
@@ -88,7 +86,7 @@ function Stop-GdCommand { param([int]$Code = 1) throw [GdExit]::new($Code) }
 function Confirm-Gd {
     param([string]$Prompt)
     if ($env:ST_ASSUME_YES -eq '1') { return $true }
-    $suffix = if ($script:GD_LOCALE -eq 'ru') { '[введи yes]' } else { '[type yes]' }
+    $suffix = if ($script:GD_LOCALE -in 'ru', 'uk') { '[введи yes]' } else { '[type yes]' }
     $ans = Read-Host "$Prompt $suffix"
     return ($ans -eq 'yes')
 }
@@ -100,39 +98,73 @@ function T {
     switch ("${loc}:${Key}") {
         'en:unknown_cmd'    { return "Unknown command: $A" }
         'ru:unknown_cmd'    { return "Неизвестная команда: $A" }
+        'uk:unknown_cmd'    { return "Невідома команда: $A" }
         'en:pipe_scrollback'{ return 'Shown above. Nothing written to disk — but the console buffer still holds it; clear it (close the window / Clear-Host) when done.' }
         'ru:pipe_scrollback'{ return 'Показано выше. На диск ничего не записано — но в буфере консоли текст остаётся; очисти его (закрой окно / Clear-Host), когда закончишь.' }
+        'uk:pipe_scrollback'{ return 'Показано вище. На диск нічого не записано — але в буфері консолі текст лишається; очисти його (закрий вікно / Clear-Host), коли закінчиш.' }
         'en:new_loc_vault'  { return "Draft inside the open securetrash vault ($A) — encrypted; once the vault is closed only ciphertext remains, and securetrash vault destroy crypto-shreds it." }
         'ru:new_loc_vault'  { return "Черновик внутри открытого vault securetrash ($A) — зашифрован; после закрытия vault на диске только шифротекст, а securetrash vault destroy делает crypto-shred." }
+        'uk:new_loc_vault'  { return "Чернетка всередині відкритого vault securetrash ($A) — зашифрована; після закриття vault на диску лише шифротекст, а securetrash vault destroy робить crypto-shred." }
         'en:new_loc_override'{ return "Draft in GHOSTDRAFT_DIR ($A) — you chose this path; its on-disk safety is on you." }
         'ru:new_loc_override'{ return "Черновик в GHOSTDRAFT_DIR ($A) — путь выбран тобой; безопасность на диске на твоей совести." }
+        'uk:new_loc_override'{ return "Чернетка в GHOSTDRAFT_DIR ($A) — шлях обрав ти; безпека на диску на твоєму сумлінні." }
         'en:new_loc_fallback'{ return "No open vault — falling back to an ON-DISK temp file ($A), ACL-locked to you. Windows has no built-in RAM disk, so this is NOT real ephemeral memory: shred is best-effort overwrite (no guarantee on SSD). For a real guarantee, open a securetrash vault first." }
         'ru:new_loc_fallback'{ return "Vault не открыт — fallback во ВРЕМЕННЫЙ ФАЙЛ НА ДИСКЕ ($A), ACL только для тебя. На Windows нет встроенного RAM-диска, так что это НЕ настоящая эфемерная память: shred — best-effort overwrite (на SSD без гарантии). Для реальной гарантии сначала открой vault securetrash." }
+        'uk:new_loc_fallback'{ return "Vault не відкрито — fallback у ТИМЧАСОВИЙ ФАЙЛ НА ДИСКУ ($A), ACL лише для тебе. У Windows немає вбудованого RAM-диска, тож це НЕ справжня ефемерна памʼять: shred — best-effort overwrite (на SSD без гарантії). Для реальної гарантії спершу відкрий vault securetrash." }
         'en:new_residue'    { return 'Draft shredded and editor backups cleaned. CANNOT scrub: console scrollback, the OS pagefile (swap), and a vim ~/.viminfo if you used vim — handle those yourself.' }
         'ru:new_residue'    { return 'Черновик удалён, editor-бэкапы вычищены. НЕ могу вычистить: scrollback консоли, pagefile (swap) ОС и ~/.viminfo от vim (если использовал vim) — это на тебе.' }
+        'uk:new_residue'    { return 'Чернетку видалено, editor-бекапи вичищено. НЕ можу вичистити: scrollback консолі, pagefile (swap) ОС і ~/.viminfo від vim (якщо ти ним користувався) — це на тобі.' }
         'en:console_prompt' { return 'Type the draft below. It is held in this process only - NOTHING is written to disk. To finish: a single dot . on its own line, then Enter (Ctrl-Z then Enter also works).' }
         'ru:console_prompt' { return 'Пиши черновик ниже. Он живёт только в этом процессе — на диск НЕ пишется НИЧЕГО. Закончить: точка . одна на строке, затем Enter (Ctrl-Z и Enter тоже работают).' }
+        'uk:console_prompt' { return 'Пиши чернетку нижче. Вона живе тільки в цьому процесі — на диск НЕ пишеться НІЧОГО. Закінчити: крапка . сама в рядку, потім Enter (Ctrl-Z і Enter теж працюють).' }
         'en:console_done'   { return 'Draft gone: the console was cleared and the text died with this process. Nothing was written to disk, so there is nothing to shred. Still outside our reach: the OS pagefile, and the console scrollback if your terminal keeps its own copy.' }
         'ru:console_done'   { return 'Черновика больше нет: консоль очищена, текст умер вместе с процессом. На диск ничего не писалось — и стирать нечего. Вне досягаемости по-прежнему: pagefile ОС и scrollback консоли, если терминал хранит собственную копию.' }
+        'uk:console_done'   { return 'Чернетки більше немає: консоль очищено, текст зник разом із процесом. На диск нічого не писалося — тож і стирати нічого. Поза досяжністю, як і раніше: pagefile ОС і scrollback консолі, якщо термінал тримає власну копію.' }
         'en:editor_optin'   { return "EDITOR is set ($A) - the draft goes into a FILE on disk for it to open. That is the older, weaker path; unset EDITOR to type the draft straight into this console instead, where it never touches disk." }
         'ru:editor_optin'   { return "Задан EDITOR ($A) — черновик уйдёт в ФАЙЛ на диске, чтобы редактор его открыл. Это старый, более слабый путь; убери EDITOR, и черновик будет набираться прямо в консоли, вообще не касаясь диска." }
+        'uk:editor_optin'   { return "Задано EDITOR ($A) — чернетка піде у ФАЙЛ на диску, щоб редактор її відкрив. Це старий, слабший шлях; прибери EDITOR, і чернетка набиратиметься просто в консолі, взагалі не торкаючись диска." }
         'en:editor_notepad' { return 'DANGER: Notepad on Windows 11 saves the contents of UNSAVED tabs to disk (%LOCALAPPDATA%\Packages\Microsoft.WindowsNotepad_*\LocalState\TabState). That copy survives the shred below, and forensic tooling reads it. ghostdraft will NOT delete those files - they also hold your other, unrelated notes. Use a different EDITOR, or leave EDITOR unset and type into the console.' }
         'ru:editor_notepad' { return 'ОПАСНО: «Блокнот» в Windows 11 сохраняет содержимое НЕСОХРАНЁННЫХ вкладок на диск (%LOCALAPPDATA%\Packages\Microsoft.WindowsNotepad_*\LocalState\TabState). Эта копия переживёт shred ниже, и её читают форензик-инструменты. Удалять эти файлы ghostdraft НЕ будет — там же лежат твои другие, посторонние заметки. Возьми другой EDITOR или убери EDITOR совсем и набирай в консоли.' }
+        'uk:editor_notepad' { return 'НЕБЕЗПЕЧНО: «Блокнот» у Windows 11 зберігає вміст НЕЗБЕРЕЖЕНИХ вкладок на диск (%LOCALAPPDATA%\Packages\Microsoft.WindowsNotepad_*\LocalState\TabState). Ця копія переживе shred нижче, і її читають форензик-інструменти. Видаляти ці файли ghostdraft НЕ буде — там лежать і твої інші, сторонні нотатки. Візьми інший EDITOR або прибери EDITOR зовсім і набирай у консолі.' }
         'en:editor_wait'    { return 'Press Enter HERE once the editor is closed - the draft is shredded then. (Some editors, Notepad among them, hand control back immediately; without this the draft would be shredded while you were still typing.)' }
         'ru:editor_wait'    { return 'Нажми Enter ЗДЕСЬ, когда закроешь редактор — тогда черновик будет уничтожен. (Часть редакторов, и «Блокнот» в их числе, отдаёт управление сразу; без этой паузы черновик стёрся бы, пока ты ещё печатаешь.)' }
+        'uk:editor_wait'    { return 'Натисни Enter ТУТ, коли закриєш редактор — тоді чернетку буде знищено. (Частина редакторів, і «Блокнот» серед них, повертає керування одразу; без цієї паузи чернетка стерлася б, поки ти ще друкуєш.)' }
         'en:clip_danger'    { return 'DANGER: --clipboard copies the secret to the system clipboard. Clipboard history (Win+V) keeps copies, and Cloud Clipboard syncs it to your Microsoft account / other devices. There is NO background auto-clear on Windows — clear it yourself.' }
         'ru:clip_danger'    { return 'ОПАСНО: --clipboard кладёт секрет в системный буфер. История буфера (Win+V) хранит копии, а Cloud Clipboard синкает его в твой аккаунт Microsoft / на другие устройства. Фоновой авто-очистки на Windows НЕТ — чисти сам.' }
+        'uk:clip_danger'    { return 'НЕБЕЗПЕЧНО: --clipboard кладе секрет у системний буфер обміну. Історія буфера (Win+V) зберігає копії, а Cloud Clipboard синхронізує його з твоїм обліковим записом Microsoft / іншими пристроями. Фонового автоочищення у Windows НЕМАЄ — очисти сам.' }
         'en:clip_confirm'   { return 'Copy to clipboard anyway?' }
         'ru:clip_confirm'   { return 'Всё равно скопировать в буфер?' }
+        'uk:clip_confirm'   { return 'Усе одно скопіювати в буфер?' }
         'en:clip_set'       { return 'Copied to clipboard. Clear it yourself when done (Win+V history is NOT auto-purged).' }
         'ru:clip_set'       { return 'Скопировано в буфер. Очисти сам, когда закончишь (история Win+V НЕ чистится автоматически).' }
+        'uk:clip_set'       { return 'Скопійовано в буфер. Очисти сам, коли закінчиш (історія Win+V НЕ чиститься автоматично).' }
         'en:clip_cancelled' { return 'Clipboard skipped.' }
         'ru:clip_cancelled' { return 'Буфер пропущен.' }
+        'uk:clip_cancelled' { return 'У буфер не скопійовано.' }
         default             { return $Key }
     }
 }
 
 function Get-GdUsage {
+    if ($script:GD_LOCALE -eq 'uk') {
+        return @'
+Usage: ghostdraft <command> [args]
+
+Commands:
+  new [--clipboard]   Набрати ефемерну чернетку просто в консолі — на диск не пишеться
+                      нічого. Якщо задано $EDITOR, чернетка йде у файл (у відкритому
+                      vault / on-disk fallback), а на виході — shred + чищення editor-історії.
+  pipe                Читати stdin, друкувати в термінал, на диск НЕ писати нічого
+                      (напр. Get-Clipboard | ghostdraft pipe).
+  version             Показати версію
+
+Прапорці:
+  --yes               Не питати підтверджень (те саме, що ST_ASSUME_YES=1)
+
+ghostdraft НЕ обіцяє «нуль слідів» там, де ОС може лишити копію (pagefile,
+scrollback консолі) — перелічуємо чесно. --clipboard типово ВИМК.
+'@
+    }
     if ($script:GD_LOCALE -eq 'ru') {
         return @'
 Usage: ghostdraft <command> [args]

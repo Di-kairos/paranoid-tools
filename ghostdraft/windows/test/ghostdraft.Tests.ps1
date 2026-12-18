@@ -278,13 +278,42 @@ Describe 'i18n' {
         (T 'new_residue') | Should -Match 'pagefile'
         (T 'new_residue') | Should -Match 'НЕ могу'
     }
+    It 'ST_LANG=uk -> Ukrainian strings, usage and yes prompt' {
+        $prev = $env:ST_LANG; $prevYes = $env:ST_ASSUME_YES
+        try {
+            $env:ST_LANG = 'uk-UA'
+            $script:GD_LOCALE = Get-GdLocale
+            $script:GD_LOCALE | Should -Be 'uk'
+            (T 'new_residue') | Should -Match 'НЕ можу'
+            Get-GdUsage | Should -Match 'Прапорці'
+            Mock Read-Host { 'yes' }
+            $env:ST_ASSUME_YES = $null
+            Confirm-Gd 'q' | Should -BeTrue
+            Should -Invoke Read-Host -ParameterFilter { $Prompt -eq 'q [введи yes]' }
+        } finally {
+            $env:ST_ASSUME_YES = $prevYes
+            if ($null -eq $prev) { Remove-Item Env:\ST_LANG -ErrorAction SilentlyContinue } else { $env:ST_LANG = $prev }
+            $script:GD_LOCALE = 'en'
+        }
+    }
+    It 'every en string has a ru and a uk twin' {
+        # T is a switch, not a table, so parity is read off the source: a missing key
+        # prints its own name to the user.
+        $src = Get-Content -LiteralPath $script:ScriptPath -Raw
+        $keys = [regex]::Matches($src, "'en:(\w+)'") | ForEach-Object { $_.Groups[1].Value }
+        $keys.Count | Should -BeGreaterThan 0
+        $missing = foreach ($lang in 'ru', 'uk') {
+            $keys | Where-Object { $src -notmatch "'${lang}:$_'" } | ForEach-Object { "${lang}:$_" }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
     It 'clip_danger mentions Cloud Clipboard' {
         $script:GD_LOCALE = 'en'
         (T 'clip_danger') | Should -Match 'Cloud Clipboard'
     }
     It 'editor_optin names the editor, editor_notepad shows a real path' {
         # Both shipped broken: a literal {0} instead of the editor, and doubled backslashes.
-        foreach ($lang in 'en', 'ru') {
+        foreach ($lang in 'en', 'ru', 'uk') {
             $script:GD_LOCALE = $lang
             (T 'editor_optin' 'vim') | Should -Match '\(vim\)'
             (T 'editor_notepad') | Should -Not -Match '\\\\'
