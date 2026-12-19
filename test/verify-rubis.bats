@@ -79,7 +79,7 @@ EOF
   #   /toaddr/<f> redirect to http://127.0.0.2:<port>/plain/<f>   /toscheme/<f> redirect to file:///etc/hosts
   # Every request path is appended to <root>/server.log.
   cat > "$B/server.py" <<'EOF'
-import http.server, os, sys
+import http.server, os, socketserver, sys
 root = sys.argv[1]
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
@@ -106,7 +106,8 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         try: self.wfile.write(data)
         except OSError: pass
-s = http.server.HTTPServer(("127.0.0.1", 0), H)
+# Plain TCPServer: HTTPServer.server_bind() looks up the host name (getfqdn), which can hang.
+s = socketserver.TCPServer(("127.0.0.1", 0), H)
 port = s.server_address[1]
 with open(os.path.join(root, "port.tmp"), "w") as f: f.write(str(port))
 os.rename(os.path.join(root, "port.tmp"), os.path.join(root, "port"))
