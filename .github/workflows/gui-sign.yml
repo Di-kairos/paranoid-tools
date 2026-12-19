@@ -32,6 +32,11 @@ on:
 permissions:
   contents: write
 
+# One run per tag at a time: two runs must never replace each other's files in the same draft.
+concurrency:
+  group: gui-sign-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   sign:
     runs-on: macos-latest
@@ -74,12 +79,14 @@ jobs:
           # The README download commands are checked here, at release time only: until the signed
           # release exists they keep naming the previous image. grep: 0 found, 1 not found, 2+ could
           # not read — each grep runs on its own, so a read error is never taken for "no match".
-          url="releases/download/gui-v$VER/ParanoidTools-$VER.dmg"
+          # The whole download command, as a full line: a typo in the repository or a suffix after
+          # .dmg must not pass.
+          url="curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v$VER/ParanoidTools-$VER.dmg"
           for f in README.md README.ru.md; do
-            rc=0; grep -qF -- "$url" "$f" || rc=$?
+            rc=0; grep -qFx -- "$url" "$f" || rc=$?
             case "$rc" in
               0) ;;
-              1) echo "$f: the download URL $url is missing" >&2; bad=1 ;;
+              1) echo "$f: the line '$url' is missing" >&2; bad=1 ;;
               *) echo "$f: could not read (grep exit $rc)" >&2; bad=1; continue ;;
             esac
             # No other GUI version in a download URL or an image file name.

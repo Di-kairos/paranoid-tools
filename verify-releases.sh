@@ -236,10 +236,10 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   gc() { if [[ -t 1 ]]; then printf '\033[%sm%s\033[0m' "$1" "$2"; else printf '%s' "$2"; fi; }
 
   SIG=cnv; SIG_WHY="$(t g_r_unchecked)"; VER=cnv; VER_WHY="$(t g_r_unchecked)"
-  W=""; MNT=""; GDIRTY=0
+  W=""; MNT=""; GDIRTY=0; GSIG=0
   # GDIRTY=1: the image could not be detached or the work directory removed — never exit 0 then.
   gcleanup() {
-    trap '' INT TERM HUP   # a second signal must not cut the cleanup short
+    trap 'GSIG=1' INT TERM HUP   # a signal must not cut the cleanup short, and is not forgotten
     if [[ -n "$MNT" ]]; then
       local m="$MNT" mounts; MNT=""
       gx hdiutil detach "$m"; [[ "$RC" -eq 0 ]] || gx hdiutil detach -force "$m"
@@ -274,7 +274,7 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
     [[ -n "$open" ]] && sum="${sum:+$sum }$(t g_s_open "$open")"
     [[ "$GDIRTY" -eq 1 && -z "$bad" ]] && sum="$sum$(t g_s_clean)"
     printf '%s\n' "$sum"
-    if [[ -n "$bad" ]]; then exit 1; elif [[ -n "$open" || "$GDIRTY" -eq 1 ]]; then exit 2; else exit 0; fi
+    if [[ -n "$bad" ]]; then exit 1; elif [[ -n "$open" || "$GDIRTY" -eq 1 || "$GSIG" -eq 1 ]]; then exit 2; else exit 0; fi
   }
   # The check ends at the first failure: $1 = bad (MISMATCH) or cnv (could not verify).
   gstop() { SIG="$1"; SIG_WHY="$2"; VER=cnv; VER_WHY="$(t "g_r_nc_$1")"; gfinish; }
@@ -335,6 +335,8 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
     gsize "$W/SHA256SUMS.sig"; (( SIZE <= 65536 )) || gstop cnv "$(t g_r_toobig_f SHA256SUMS.sig 65536)"
     # b. Ed25519 over the manifest, against the pinned key, namespace "file" (as release.yml signs).
     #    126/127 (cannot run) and 129-254 (killed by a signal) are no verdict on the signature.
+    #    Known limit: ssh-keygen answers 255 both for a bad signature and for a file it could not
+    #    read; both are reported as a mismatch (exit 1) — the safe side, never a pass.
     printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" 2>/dev/null > "$W/allowed_signers" \
       || gstop cnv "$(t g_r_signers)"
     ssh-keygen -Y verify -f "$W/allowed_signers" -I "$PRINCIPAL" -n file \

@@ -18,7 +18,7 @@
 
 # The pin of the script under test, and a version that is certainly not it.
 VER="$(sed -n 's/^GUI_VERSION="\(.*\)"$/\1/p' "${GUI_SRC:-$BATS_TEST_DIRNAME/../verify-releases.sh}")"
-OTHER="${VER%.*}.$(( ${VER##*.} + 1 ))"
+OTHER="${VER%.*}.$(( 10#${VER##*.} + 1 ))"   # 10#: a patch number like 08 is not octal
 IMG="ParanoidTools-$VER.dmg"
 
 on_mac() { [[ "$(uname)" == Darwin ]] && [[ -x /usr/bin/hdiutil ]]; }

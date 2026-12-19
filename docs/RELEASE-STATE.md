@@ -347,7 +347,7 @@ CLI и лаунчер по-прежнему en/ru.
 подписаны и задним числом не подписываются.
 1. Одним коммитом поднять версию в четырёх местах: `MARKETING_VERSION` в `gui/macos-app/project.yml`,
    `GUI_VERSION` в `verify-releases.sh`, команды скачивания в `README.md` и `README.ru.md` (`gui-vX.Y.Z`,
-   `ParanoidTools-X.Y.Z.dmg`; sha256 в README вписать после сборки). Тег `gui-vX.Y.Z` на этот коммит, push тега.
+   `ParanoidTools-X.Y.Z.dmg`; контрольной суммы образа в README нет — только команда её посчитать). Тег `gui-vX.Y.Z` на этот коммит, push тега.
 2. С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; затем
    `bash verify-releases.sh --gui-image gui/macos-app/build/ParanoidTools-X.Y.Z.dmg` → код 0.
 3. Черновик релиза ровно с одним файлом:
