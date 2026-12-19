@@ -705,22 +705,6 @@
         }
       }
     },
-    "Check the published releases": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверить опубликованные релизы"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перевірити опубліковані релізи"
-          }
-        }
-      }
-    },
     "Checks that your shares still rebuild the secret, without showing it": {
       "localizations": {
         "ru": {
@@ -781,22 +765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Від'єднує сейф та інші образи дисків, очищає буфер обміну, зупиняє хмарну синхронізацію й блокує екран."
-          }
-        }
-      }
-    },
-    "Downloads each tool's release from github.com and checks its Ed25519 signature and checksums in Terminal. This is the only action here that goes online, and only when you press it. install.sh checks the same signature when it installs the tools.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скачивает релиз каждого инструмента с github.com и проверяет в Терминале подпись Ed25519 и контрольные суммы. Это единственное действие в приложении, которое выходит в сеть, и только по нажатию. Ту же подпись проверяет install.sh при установке."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Завантажує реліз кожного інструмента з github.com і перевіряє в Терміналі підпис Ed25519 та контрольні суми. Це єдина дія в застосунку, що виходить у мережу, і лише після натискання. Той самий підпис перевіряє install.sh під час встановлення."
           }
         }
       }
@@ -1062,13 +1030,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписанные релизы, которые можно проверить самому"
+            "value": "Подписанные выпуски, которые можно проверить самому"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Підписані релізи, які можна перевірити самому"
+            "value": "Підписані випуски, які можна перевірити самому"
           }
         }
       }
@@ -1997,6 +1965,1126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не вдалося зберегти відповідь."
+          }
+        }
+      }
+    },
+    "Check It Yourself": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверь сам"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевір сам"
+          }
+        }
+      }
+    },
+    "1 · Check it yourself": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Проверь сам"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 · Перевір сам"
+          }
+        }
+      }
+    },
+    "Check the five tools": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить пять утилит"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірити п’ять утиліт"
+          }
+        }
+      }
+    },
+    "What it checks: the files of the published releases of securetrash, vaultwatch, panic, ghostdraft and seedsplit on GitHub. It does not look at the copies installed on this Mac.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что проверяется: файлы опубликованных на GitHub выпусков securetrash, vaultwatch, panic, ghostdraft и seedsplit. Копии, установленные на этом Mac, она не смотрит."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що перевіряється: файли опублікованих на GitHub випусків securetrash, vaultwatch, panic, ghostdraft і seedsplit. Копії, встановлені на цьому Mac, вона не дивиться."
+          }
+        }
+      }
+    },
+    "Compared with: the project's signing key, built into this app. The project publishes the same key in its own repository (SECURITY.md and install.sh). There is no second, independent source for it yet.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С чем сравнивается: с ключом подписи проекта, он встроен в это приложение. Тот же ключ проект публикует в своём репозитории (SECURITY.md и install.sh). Второго, независимого источника для него пока нет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З чим порівнюється: з ключем підпису проєкту, він вбудований у цей застосунок. Той самий ключ проєкт публікує у своєму репозиторії (SECURITY.md та install.sh). Другого, незалежного джерела для нього поки немає."
+          }
+        }
+      }
+    },
+    "What you should see: for each tool a ✓ and “4/4” (all four signed files match), and at the end a total of 5 ✓ and 0 ✗. A ✗ means a file did not match or did not download. Do not install that tool.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что вы должны увидеть: у каждой утилиты ✓ и «4/4» (все четыре подписанных файла совпали), а в конце итог: 5 ✓ и 0 ✗. ✗ значит, что файл не совпал или не скачался. Такую утилиту не устанавливайте."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що ви маєте побачити: біля кожної утиліти ✓ та «4/4» (усі чотири підписані файли збіглися), а наприкінці підсумок: 5 ✓ та 0 ✗. ✗ означає, що файл не збігся або не завантажився. Таку утиліту не встановлюйте."
+          }
+        }
+      }
+    },
+    "What it does not prove: that the code is good or safe — only that the files are the ones the project signed. Nor that these are the newest versions: the list of versions is fixed inside this app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чего она не доказывает: что код хороший или безопасный — только что файлы те, которые подписал проект. И не то, что это самые новые версии: список версий зашит в это приложение."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чого вона не доводить: що код хороший чи безпечний — лише що файли ті, які підписав проєкт. І не те, що це найновіші версії: список версій зашито в цей застосунок."
+          }
+        }
+      }
+    },
+    "Check this app's release": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить выпуск этого приложения"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірити випуск цього застосунку"
+          }
+        }
+      }
+    },
+    "What it checks: the disk image of this app, version 0.2.2, on GitHub — its signature and checksum. On a Mac also Apple's signature and notarization (Apple's check for harmful software) of the image and of the app inside, and that the app inside is Paranoid Tools, version 0.2.2.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что проверяется: образ диска этого приложения, версия 0.2.2, на GitHub — его подпись и контрольная сумма. На Mac ещё подпись Apple и нотаризация (проверка Apple на вредоносное ПО) образа и приложения внутри, а также то, что внутри Paranoid Tools версии 0.2.2."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що перевіряється: образ диска цього застосунку, версія 0.2.2, на GitHub — його підпис і контрольна сума. На Mac ще підпис Apple та нотаризація (перевірка Apple на шкідливе ПЗ) образу й застосунку всередині, а також те, що всередині Paranoid Tools версії 0.2.2."
+          }
+        }
+      }
+    },
+    "Compared with: the same signing key, and Apple's records for developer team TA24A89R8H, which macOS itself checks.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С чем сравнивается: с тем же ключом подписи и с данными Apple о команде разработчика TA24A89R8H — их проверяет сам macOS."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З чим порівнюється: з тим самим ключем підпису та з даними Apple про команду розробника TA24A89R8H — їх перевіряє сам macOS."
+          }
+        }
+      }
+    },
+    "What you should see: three results — signature, version, freshness — each “verified”, “MISMATCH” or “could not verify”, with the date. Signature and version should say “verified”. Freshness says “could not verify” for now: there is no trusted statement of which release is the newest. That is expected.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что вы должны увидеть: три результата — подпись, версия, свежесть — каждый «проверено», «НЕ СОВПАЛО» или «не удалось проверить», с датой. Подпись и версия должны быть «проверено». Свежесть пока «не удалось проверить»: нет доверенного источника, какой выпуск самый новый. Так и должно быть."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що ви маєте побачити: три результати — підпис, версія, свіжість — кожен «перевірено», «НЕ ЗБІГЛОСЯ» або «не вдалося перевірити», з датою. Підпис і версія мають бути «перевірено». Свіжість поки «не вдалося перевірити»: немає довіреного джерела, який випуск найновіший. Так і має бути."
+          }
+        }
+      }
+    },
+    "What it does not prove: anything about the copy installed on this Mac — only about the published image. And not that it is the newest release.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чего она не доказывает: ничего о копии, установленной на этом Mac, — только об опубликованном образе. И не то, что это самый новый выпуск."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чого вона не доводить: нічого про копію, встановлену на цьому Mac, — лише про опублікований образ. І не те, що це найновіший випуск."
+          }
+        }
+      }
+    },
+    "Rubis Music has its own check. It needs a small helper that this app does not contain, so there is no button here. Run it from a copy of the repository:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У Rubis Music своя проверка. Ей нужен маленький помощник, которого в этом приложении нет, поэтому кнопки здесь нет. Запускайте из копии репозитория:"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У Rubis Music своя перевірка. Їй потрібен невеликий помічник, якого в цьому застосунку немає, тому кнопки тут немає. Запускайте з копії репозиторію:"
+          }
+        }
+      }
+    },
+    "More about the checks (for experts)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробнее о проверках (для знатоков)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Докладніше про перевірки (для знавців)"
+          }
+        }
+      }
+    },
+    "2 · Where it goes online": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · Куда он выходит в интернет"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 · Куди він виходить в інтернет"
+          }
+        }
+      }
+    },
+    "Address: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адреса: %@"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити налаштування"
+          }
+        }
+      }
+    },
+    "Update notice — only if you turn it on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомление об обновлении — только если вы его включили"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сповіщення про оновлення — лише якщо ви його ввімкнули"
+          }
+        }
+      }
+    },
+    "What is sent: an ordinary request for the public list of releases. GitHub sees your IP address, as on any visit. Nothing else.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что отправляется: обычный запрос публичного списка выпусков. GitHub видит ваш IP-адрес, как при любом заходе на сайт. Больше ничего."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що надсилається: звичайний запит публічного списку випусків. GitHub бачить вашу IP-адресу, як під час будь-якого відвідування сайту. Більше нічого."
+          }
+        }
+      }
+    },
+    "How to avoid it: leave the switch off. It is off until you turn it on.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как избежать: оставьте переключатель выключенным. Он выключен, пока вы его не включите."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Як уникнути: залиште перемикач вимкненим. Він вимкнений, поки ви його не ввімкнете."
+          }
+        }
+      }
+    },
+    "Button “Check the five tools”": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка «Проверить пять утилит»"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка «Перевірити п’ять утиліт»"
+          }
+        }
+      }
+    },
+    "Why: to download the published releases of the five tools and compare them with their signature.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зачем: скачать опубликованные выпуски пяти утилит и сверить их с подписью."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навіщо: завантажити опубліковані випуски п’яти утиліт і звірити їх з підписом."
+          }
+        }
+      }
+    },
+    "When: only when you press the button.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда: только когда вы нажмёте кнопку."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли: лише коли ви натиснете кнопку."
+          }
+        }
+      }
+    },
+    "How to avoid it: do not press it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как избежать: не нажимайте её."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Як уникнути: не натискайте її."
+          }
+        }
+      }
+    },
+    "Button “Check this app's release”": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка «Проверить выпуск этого приложения»"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка «Перевірити випуск цього застосунку»"
+          }
+        }
+      }
+    },
+    "Why: to download the disk image of this app, version 0.2.2, and its signed list.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зачем: скачать образ диска этого приложения, версия 0.2.2, и его подписанный список."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навіщо: завантажити образ диска цього застосунку, версія 0.2.2, і його підписаний список."
+          }
+        }
+      }
+    },
+    "3 · What it does not promise": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Чего он не обещает"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 · Чого він не обіцяє"
+          }
+        }
+      }
+    },
+    "This window": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это окно"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вікно"
+          }
+        }
+      }
+    },
+    "It stores only its settings, in this app's own macOS preferences: where your vault is, the panic hotkey and how often to refresh. Once, it copies the same settings from the older ParanoidBar app if you had it. It stores no passwords, keys or vault contents, and does not use the Keychain (macOS's protected storage). Passwords are typed in Terminal; this window never sees them.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это окно хранит только свои настройки, в собственных настройках приложения в macOS: где лежит ваш сейф, горячую клавишу panic и как часто обновлять. Один раз оно переносит такие же настройки из старого приложения ParanoidBar, если оно у вас было. Это окно не хранит пароли, ключи и содержимое сейфа и не использует Keychain (защищённое хранилище macOS). Пароли вводятся в Терминале; это окно их не видит."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вікно зберігає лише свої налаштування, у власних налаштуваннях застосунку в macOS: де лежить ваш сейф, гарячу клавішу panic і як часто оновлювати. Один раз воно переносить такі самі налаштування зі старого застосунку ParanoidBar, якщо він у вас був. Це вікно не зберігає паролі, ключі та вміст сейфа і не використовує Keychain (захищене сховище macOS). Паролі вводяться в Терміналі; це вікно їх не бачить."
+          }
+        }
+      }
+    },
+    "If you turn on the update notice, it also keeps three small text files in the folder .cache/paranoid-tools in your home folder: your answer, the last result and what it already told you.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если вы включите уведомление об обновлении, оно ещё хранит три маленьких текстовых файла в папке .cache/paranoid-tools в вашей домашней папке: ваш ответ, последний результат и то, о чём оно уже сообщило."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо ви ввімкнете сповіщення про оновлення, воно ще зберігає три маленькі текстові файли в теці .cache/paranoid-tools у вашій домашній теці: вашу відповідь, останній результат і те, про що воно вже повідомило."
+          }
+        }
+      }
+    },
+    "It makes no backups and cannot undo anything. PANIC detaches the vault by force, and files left open in it can be damaged. A ghostdraft note is shredded when you close it. On an SSD, overwriting a file is not a guarantee that it is gone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это окно не делает резервных копий и ничего не умеет отменять. PANIC отключает сейф принудительно, и открытые в нём файлы могут повредиться. Заметка ghostdraft уничтожается, когда вы её закрываете. На SSD перезапись файла не гарантирует, что его больше нет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вікно не робить резервних копій і нічого не вміє скасовувати. PANIC відключає сейф примусово, і відкриті в ньому файли можуть пошкодитися. Нотатка ghostdraft знищується, коли ви її закриваєте. На SSD перезапис файла не гарантує, що його більше немає."
+          }
+        }
+      }
+    },
+    "The checks": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірки"
+          }
+        }
+      }
+    },
+    "They cannot show that a release is the newest: a correctly signed old release can be shown to you again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверки не могут показать, что выпуск самый новый: верно подписанный старый выпуск могут подсунуть снова."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірки не можуть показати, що випуск найновіший: правильно підписаний старий випуск можуть підсунути знову."
+          }
+        }
+      }
+    },
+    "A check started from inside this app uses the copy of the script that is inside this app. If this app were not genuine, its script could say anything. A check from a copy of the script you got separately proves more. Here is how:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка, запущенная из этого приложения, использует копию скрипта, которая лежит внутри него. Если бы приложение было поддельным, его скрипт мог бы сказать что угодно. Проверка из копии скрипта, полученной отдельно, доказывает больше. Вот как её сделать:"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірка, запущена з цього застосунку, використовує копію скрипта, що лежить усередині нього. Якби застосунок був підробкою, його скрипт міг би сказати що завгодно. Перевірка з копії скрипта, отриманої окремо, доводить більше. Ось як її зробити:"
+          }
+        }
+      }
+    },
+    "Copy the commands": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать команды"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопіювати команди"
+          }
+        }
+      }
+    },
+    "4 · Who signed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 · Кто подписал"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 · Хто підписав"
+          }
+        }
+      }
+    },
+    "The public key, as built into this app and into the script:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открытый ключ, как он встроен в приложение и в скрипт:"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкритий ключ, як він вбудований у застосунок і в скрипт:"
+          }
+        }
+      }
+    },
+    "Its fingerprint (SHA-256):": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Его отпечаток (SHA-256):"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Його відбиток (SHA-256):"
+          }
+        }
+      }
+    },
+    "To see the fingerprint yourself, save the key line to a file named key.pub and run:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы увидеть отпечаток самому, сохраните строку ключа в файл key.pub и выполните:"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щоб побачити відбиток самому, збережіть рядок ключа у файл key.pub і виконайте:"
+          }
+        }
+      }
+    },
+    "Copy the key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать ключ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопіювати ключ"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировано"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопійовано"
+          }
+        }
+      }
+    },
+    "The check script is missing from this app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом приложении нет скрипта проверки."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У цьому застосунку немає скрипта перевірки."
+          }
+        }
+      }
+    },
+    "A good result: every line starts with ✓ and the total says 5 ✓ and 0 ✗.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хороший результат: каждая строка начинается с ✓, а в итоге написано 5 ✓ и 0 ✗."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добрий результат: кожен рядок починається з ✓, а в підсумку написано 5 ✓ і 0 ✗."
+          }
+        }
+      }
+    },
+    "A good result: the first two lines — signature and version — start with ✓ and say “verified”. The third line, freshness, starts with ? and always says “could not verify”: nobody can yet confirm which release is the newest. That alone does not mean something is wrong.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хороший результат: первые две строки — подпись и версия — начинаются с ✓ и содержат «проверено» (“verified”). Третья строка, свежесть, начинается с ? и всегда содержит «не удалось проверить» (“could not verify”): пока никто не может подтвердить, какой выпуск самый новый. Само по себе это не значит, что что-то не так."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добрий результат: перші два рядки — підпис і версія — починаються з ✓ і містять “verified” («перевірено»). Третій рядок, свіжість, починається з ? і завжди містить “could not verify” («не вдалося перевірити»): поки ніхто не може підтвердити, який випуск найновіший. Саме по собі це не означає, що щось не так."
+          }
+        }
+      }
+    },
+    "Details: what it checks and what it does not prove (for experts)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности: что она проверяет и чего не доказывает (для знатоков)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробиці: що вона перевіряє і чого не доводить (для знавців)"
+          }
+        }
+      }
+    },
+    "Developer team %@, app identifier %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Команда разработчика %@, идентификатор приложения %@."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Команда розробника %@, ідентифікатор застосунку %@."
+          }
+        }
+      }
+    },
+    "Do not take our word for it: check the signatures yourself. Each check shows you the real result.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не верьте нам на слово: проверьте подписи сами. Каждая проверка показывает настоящий результат."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вірте нам на слово: перевірте підписи самі. Кожна перевірка показує справжній результат."
+          }
+        }
+      }
+    },
+    "Exit codes: the five-tools check ends with 0 when every tool passes and with 1 otherwise. The app-release check never ends with 0 today, because freshness cannot be verified: a good run ends with 2, and 1 means a mismatch. 2 is also used when the check could not be finished, so read the lines, not only the code.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коды завершения: проверка пяти утилит завершается кодом 0, когда все утилиты прошли, и кодом 1 в остальных случаях. Проверка выпуска приложения сегодня никогда не завершается кодом 0, потому что свежесть проверить нельзя: хороший запуск завершается кодом 2, а код 1 означает несовпадение. Код 2 также бывает, когда проверку не удалось довести до конца, поэтому читайте строки, а не только код."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коди завершення: перевірка п’яти утиліт завершується кодом 0, коли всі утиліти пройшли, і кодом 1 в решті випадків. Перевірка випуску застосунку сьогодні ніколи не завершується кодом 0, бо свіжість перевірити не можна: добрий запуск завершується кодом 2, а код 1 означає розбіжність. Код 2 також трапляється, коли перевірку не вдалося довести до кінця, тож читайте рядки, а не лише код."
+          }
+        }
+      }
+    },
+    "If signature or version says “MISMATCH” or “could not verify”, do not install that download. Check your internet connection and run the check again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если у подписи или версии написано «НЕ СОВПАЛО» (“MISMATCH”) или «не удалось проверить» (“could not verify”), не устанавливайте эту загрузку. Проверьте подключение к интернету и запустите проверку ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо біля підпису чи версії написано “MISMATCH” («не збіглося») або “could not verify” («не вдалося перевірити»), не встановлюйте це завантаження. Перевірте підключення до інтернету й запустіть перевірку ще раз."
+          }
+        }
+      }
+    },
+    "If the key is stolen, there is no automatic cancellation. The project says it would announce it at the top of its README and SECURITY.md.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если ключ украден, автоматической отмены нет. Проект пишет, что объявит об этом в самом начале своих README и SECURITY.md."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо ключ викрадено, автоматичного скасування немає. Проєкт пише, що оголосить про це на самому початку своїх README і SECURITY.md."
+          }
+        }
+      }
+    },
+    "If you see ✗, do not install that tool. Check your internet connection and run the check again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если вы видите ✗, не устанавливайте эту утилиту. Проверьте подключение к интернету и запустите проверку ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо ви бачите ✗, не встановлюйте цю утиліту. Перевірте підключення до інтернету й запустіть перевірку ще раз."
+          }
+        }
+      }
+    },
+    "On a Mac the script also runs Apple's own tools (Gatekeeper and the stapled-ticket check). macOS may also ask Apple's servers to confirm that Apple checked this app. That request is made by macOS, not by this app or the script. We do not know which Apple servers it uses.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac скрипт также запускает собственные программы Apple (Gatekeeper и проверку приложенного билета нотаризации). macOS может также спросить серверы Apple, проверяла ли Apple это приложение. Этот запрос делает macOS, а не это приложение и не скрипт. Какие именно серверы Apple он использует, мы не знаем."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac скрипт також запускає власні програми Apple (Gatekeeper і перевірку доданого квитка нотаризації). macOS може також запитати сервери Apple, чи перевіряла Apple цей застосунок. Цей запит робить macOS, а не цей застосунок і не скрипт. Які саме сервери Apple він використовує, ми не знаємо."
+          }
+        }
+      }
+    },
+    "Press each button once: the first checks the five tools, the second checks this app. A window with plain text opens — that is the Terminal app, and it is supposed to look like that. Do not type anything; just read the result. You can close it when you are done.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите каждую кнопку один раз: первая проверяет пять утилит, вторая — это приложение. Откроется окно с простым текстом — это программа Терминал, и так и должно выглядеть. Ничего не вводите, просто прочитайте результат. Когда закончите, окно можно закрыть."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть кожну кнопку один раз: перша перевіряє п’ять утиліт, друга — цей застосунок. Відкриється вікно зі звичайним текстом — це програма Термінал, і так і має виглядати. Нічого не вводьте, просто прочитайте результат. Коли закінчите, вікно можна закрити."
+          }
+        }
+      }
+    },
+    "The checks prove where a file came from, not that it is good. “Signed” does not mean “independently reviewed”: one person maintains the project.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверки доказывают, откуда взялся файл, а не то, что он хороший. «Подписано» не значит «независимо проверено»: проект сопровождает один человек."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірки доводять, звідки взявся файл, а не те, що він хороший. «Підписано» не означає «незалежно перевірено»: проєкт супроводжує одна людина."
+          }
+        }
+      }
+    },
+    "The five tools, and from version 0.2.2 the signed list of files of this app's release: signed with one key. It belongs to one person, the project's maintainer.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пять утилит и, начиная с версии 0.2.2, подписанный список файлов выпуска этого приложения: подписаны одним ключом. Он принадлежит одному человеку — сопровождающему проекта."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "П’ять утиліт і, починаючи з версії 0.2.2, підписаний список файлів випуску цього застосунку: підписані одним ключем. Він належить одній людині — супровідникові проєкту."
+          }
+        }
+      }
+    },
+    "The key is an Ed25519 key named releases@paranoid-tools. Its secret half is kept in the project's GitHub settings: whoever can publish a release tag there can make a valid signature.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ — это ключ Ed25519 с именем releases@paranoid-tools. Его секретная половина хранится в настройках проекта на GitHub: любой, кто может опубликовать там тег выпуска, может поставить верную подпись."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ — це ключ Ed25519 з іменем releases@paranoid-tools. Його секретна половина зберігається в налаштуваннях проєкту на GitHub: будь-хто, хто може опублікувати там тег випуску, може поставити правильний підпис."
+          }
+        }
+      }
+    },
+    "The plan in SECURITY.md: announce it at the top of SECURITY.md and README, make a new key, sign and publish the releases again, change the key built into the installers and this script, and keep the old fingerprint published as cancelled. Until you update, a stolen key still passes the check. This is a plan, not something already tried.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План из SECURITY.md: объявить об этом в начале SECURITY.md и README, создать новый ключ, заново подписать и опубликовать выпуски, заменить ключ, встроенный в установщики и этот скрипт, а старый отпечаток оставить опубликованным как отменённый. Пока вы не обновитесь, украденный ключ всё ещё проходит проверку. Это план, а не то, что уже опробовано."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План із SECURITY.md: оголосити про це на початку SECURITY.md і README, створити новий ключ, заново підписати й опублікувати випуски, замінити ключ, вбудований в інсталятори та цей скрипт, а старий відбиток залишити опублікованим як скасований. Доки ви не оновитеся, викрадений ключ усе ще проходить перевірку. Це план, а не те, що вже випробувано."
+          }
+        }
+      }
+    },
+    "The plan, the key and the identifiers (for experts)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План, ключ и идентификаторы (для знатоков)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План, ключ та ідентифікатори (для знавців)"
+          }
+        }
+      }
+    },
+    "This app itself never connects to the internet: its code contains no network calls. Only the programs it starts do, and only in the three cases below.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приложение само никогда не подключается к интернету: в его коде нет сетевых вызовов. Подключаются только программы, которые оно запускает, и только в трёх случаях ниже."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей застосунок сам ніколи не підключається до інтернету: у його коді немає мережевих викликів. Підключаються лише програми, які він запускає, і лише в трьох випадках нижче."
+          }
+        }
+      }
+    },
+    "This app: signed by us with an Apple Developer ID certificate, and checked by Apple for harmful software (Apple calls this notarization). The second check above verifies this.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приложение: подписано нами сертификатом Apple Developer ID и проверено Apple на вредоносное ПО (Apple называет это нотаризацией). Вторая проверка выше это подтверждает."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей застосунок: підписано нами сертифікатом Apple Developer ID і перевірено Apple на шкідливе ПЗ (Apple називає це нотаризацією). Друга перевірка вище це підтверджує."
+          }
+        }
+      }
+    },
+    "This button checks one release only: version 0.2.2. Earlier versions (0.2.1 and older) were published without our signature, so this check cannot cover them. They carry only Apple's signature.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта кнопка проверяет только один выпуск: версию 0.2.2. Более ранние версии (0.2.1 и старше) были опубликованы без нашей подписи, поэтому эта проверка их не охватывает. На них есть только подпись Apple."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ця кнопка перевіряє лише один випуск: версію 0.2.2. Попередні версії (0.2.1 і старші) були опубліковані без нашого підпису, тому ця перевірка їх не охоплює. На них є лише підпис Apple."
+          }
+        }
+      }
+    },
+    "This list does not cover the five tools you start from the other screens. GitHub can pass a download on to another of its own servers; the script follows that. This app keeps no log of these connections.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот список не охватывает пять утилит, которые вы запускаете с других экранов. GitHub может перенаправить загрузку на другой свой сервер; скрипт идёт за ним. Это приложение не ведёт журнал этих соединений."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей список не охоплює п’ять утиліт, які ви запускаєте з інших екранів. GitHub може перенаправити завантаження на інший свій сервер; скрипт іде за ним. Цей застосунок не веде журнал цих з’єднань."
+          }
+        }
+      }
+    },
+    "This window only shows what the tools report and starts them in Terminal. It does not check them itself. The state is refreshed every 15 seconds unless you change it in Settings, so it can be a few seconds old.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это окно только показывает то, что сообщают утилиты, и запускает их в Терминале. Само оно их не проверяет. Состояние обновляется каждые 15 секунд, если вы не изменили это в настройках, поэтому оно может отставать на несколько секунд."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вікно лише показує те, що повідомляють утиліти, і запускає їх у Терміналі. Саме воно їх не перевіряє. Стан оновлюється кожні 15 секунд, якщо ви не змінили це в налаштуваннях, тож він може відставати на кілька секунд."
+          }
+        }
+      }
+    },
+    "Versions 0.2.1 and older of this app have no signature of ours, only Apple's. The check here does not cover them.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У версий 0.2.1 и старше этого приложения нет нашей подписи, только подпись Apple. Проверка здесь их не охватывает."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У версій 0.2.1 і старших цього застосунку немає нашого підпису, лише підпис Apple. Перевірка тут їх не охоплює."
+          }
+        }
+      }
+    },
+    "What exactly is requested (for experts)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что именно запрашивается (для знатоков)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що саме запитується (для знавців)"
+          }
+        }
+      }
+    },
+    "What is sent: plain download requests for the files of the published releases. GitHub sees which files and your IP address. The script requests nothing more. The files are removed when the check ends.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что отправляется: обычные запросы на загрузку файлов опубликованных выпусков. GitHub видит, какие файлы, и ваш IP-адрес. Скрипт больше ничего не запрашивает. Файлы удаляются, когда проверка заканчивается."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що надсилається: звичайні запити на завантаження файлів опублікованих випусків. GitHub бачить, які файли, і вашу IP-адресу. Скрипт більше нічого не запитує. Файли видаляються, коли перевірка завершується."
+          }
+        }
+      }
+    },
+    "What is sent: plain download requests for three files (SHA256SUMS, SHA256SUMS.sig and the image, at most 512 MiB). GitHub sees which files and your IP address. The script requests nothing more.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что отправляется: обычные запросы на загрузку трёх файлов (SHA256SUMS, SHA256SUMS.sig и образа, не больше 512 МиБ). GitHub видит, какие файлы, и ваш IP-адрес. Скрипт больше ничего не запрашивает."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що надсилається: звичайні запити на завантаження трьох файлів (SHA256SUMS, SHA256SUMS.sig і образу, не більше 512 МіБ). GitHub бачить, які файли, і вашу IP-адресу. Скрипт більше нічого не запитує."
+          }
+        }
+      }
+    },
+    "What this window stores, and a stronger check (for experts)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что хранит это окно и более сильная проверка (для знатоков)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що зберігає це вікно і сильніша перевірка (для знавців)"
+          }
+        }
+      }
+    },
+    "When: never by itself. Only after you turn it on, and then at most once a day. Switch it on or off in Settings, under Updates.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда: никогда сам по себе. Только после того, как вы включите его, и тогда не чаще раза в день. Включить и выключить его можно в Настройках, в разделе «Обновления»."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли: ніколи сам по собі. Лише після того, як ви його ввімкнете, і тоді не частіше разу на день. Ввімкнути й вимкнути його можна в Налаштуваннях, у розділі «Оновлення»."
+          }
+        }
+      }
+    },
+    "Why: to tell you that a new release exists. A helper part of the tools does it in the background.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зачем: чтобы сообщить вам, что вышел новый выпуск. Это делает вспомогательная часть утилит, в фоне."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навіщо: щоб повідомити вам, що вийшов новий випуск. Це робить допоміжна частина утиліт, у фоні."
           }
         }
       }

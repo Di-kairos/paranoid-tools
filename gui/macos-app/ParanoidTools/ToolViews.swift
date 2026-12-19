@@ -164,42 +164,6 @@ struct PanicView: View {
     }
 }
 
-struct VerifyView: View {
-    @Environment(AppModel.self) private var model
-    @State private var versions: [String: String] = [:]
-
-    var body: some View {
-        Page(title: AppSection.verify.title, subtitle: AppSection.verify.subtitle) {
-            PageSection("Installed") {
-                ForEach(ecosystemCLIs, id: \.self) { name in
-                    LeaderRow(title: Text(verbatim: name)) {
-                        if let v = versions[name] { Text(verbatim: v) }
-                        else if model.snapshot?.installed[name] == true { Text(verbatim: "…") }
-                        else { Text("Not found").foregroundStyle(Theme.warning) }
-                    }
-                }
-            }
-            PageSection("Actions") {
-                HStack {
-                    Button("Check the published releases") {
-                        if let script = Bundle.main.path(forResource: "verify-releases", ofType: "sh") {
-                            runInTerminal("/bin/bash", [script])
-                        }
-                    }
-                    .buttonStyle(OutlineButtonStyle())
-                    Spacer()
-                }
-                .padding(.vertical, 6)
-                Note("Downloads each tool's release from github.com and checks its Ed25519 signature and checksums in Terminal. This is the only action here that goes online, and only when you press it. install.sh checks the same signature when it installs the tools.")
-            }
-        }
-        .task {
-            let found = await Task.detached { installedVersions() }.value
-            versions = found
-        }
-    }
-}
-
 /// `<tool> version` → "0.5.12" (the tool's own answer, last word of the first line). Read-only.
 func installedVersions() -> [String: String] {
     let fm = FileManager.default
