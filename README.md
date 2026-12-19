@@ -117,6 +117,15 @@ nothing and needs nothing but `curl` and `ssh-keygen`.
 That is the claim in the heading, executable. More on what is tested and how:
 [docs/TESTING.md](docs/TESTING.md).
 
+`bash verify-releases.sh --rubis` checks the top release in the Rubis update feed (the
+sibling app Rubis Music) in a separate mode, through a small helper built from one Swift file
+(`swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift`). It gives three
+separate results — signature, version, freshness — each *verified*, *mismatch* or *could
+not verify*. Freshness is always *could not verify* for now: nothing trustworthy says which
+release is the latest, so a correctly signed old release cannot be told from the newest.
+Until the Rubis update feed is signed, signature and version are *could not verify* too,
+and the disk image is not downloaded.
+
 **The cryptography is honest about itself.** `seedsplit` implements Shamir over GF(256)
 in pure Bash — our own implementation, **not independently audited**, and log/antilog
 multiplication is not constant-time (stated in its README). What stands in for an audit

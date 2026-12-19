@@ -93,3 +93,24 @@ leaked keeps verifying until users update. The plan, in order:
    carries the new pin.
 4. Keep the old key's fingerprint published as revoked, so an artifact signed with it
    can be recognized as untrusted after the fact rather than merely failing quietly.
+
+### Rubis Music update key — DRAFT, awaiting the owner's approval
+
+> Not an adopted procedure and not a promise. Nothing below has been agreed or rehearsed.
+
+`verify-releases.sh --rubis` pins the Rubis Sparkle EdDSA public key in
+`rubis-verify/rubis-verify.swift` — SHA-256 of its 32 bytes:
+`dd37bb3a1d2a5e51c6273f45e54fa8c6e7dd1ec9b995a58b3a826b9e7cc9671b`. That key is the only
+one and has no revocation in Sparkle itself (Rubis D-022); Rubis's `Tools/sign-appcast.sh`
+does not allow a key change today. A draft of the order of steps if it leaks:
+
+1. Stop publishing Rubis releases; state at the top of this file and of the Rubis README
+   the date from which the key is not trusted and the last build believed honest.
+2. Check that the Apple Developer ID of team `TA24A89R8H` was not exposed too; if it was,
+   it has to be revoked with Apple as well.
+3. Make a new key on a clean machine, adapt `sign-appcast.sh` to a checked key change, and
+   republish the affected releases under the new key.
+4. Release Paranoid Tools with the new pinned key and the old fingerprint in the helper's
+   revoked list. Copies of the helper built before that never learn of the revocation.
+5. Sparkle's 20-day fallback (D-033) can let installed copies move to the new key; it does
+   not revoke anything and does not protect against a thief who has the old key.

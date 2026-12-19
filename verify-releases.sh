@@ -15,6 +15,17 @@
 # Anything short of "signature verified AND every file matched" is a ✗ — a file
 # that did not download is an INCOMPLETE check, never a pass. Reporting it as one
 # is what this script existed to prevent (audit 2026-09-07, F04).
+#
+# Rubis Music — a separate, explicit mode:  bash verify-releases.sh --rubis
+# It runs the helper rubis-verify/rubis-verify that sits next to this script (never one
+# found via PATH) and passes on its output and exit code: three results — signature,
+# version, freshness — each verified / mismatch / could not verify; exit 0 all verified,
+# 1 a mismatch, 2 incomplete (always 2 or 1 today: freshness cannot be verified yet).
+# Rubis is signed with raw Ed25519 (Sparkle), which neither ssh-keygen nor the system
+# LibreSSL can check, hence the helper. Build it from source, from the repository root
+# (needs only the Xcode command line tools; Foundation + CryptoKit, no packages):
+#   swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift
+# The default mode below (the five tools) does not use the helper and is unchanged.
 set -uo pipefail
 
 # The three PT_VERIFY_* overrides exist so the regression test can point the script
@@ -46,8 +57,16 @@ t() {
     ru:nothing)  echo "Проверять было нечего — ни один релиз не проверен." ;;
     en:problems) echo "There are problems — see ✗." ;;
     ru:problems) echo "Есть проблемы — см. ✗." ;;
+    en:no_helper) printf '\033[33m? Rubis Music: could not verify: helper missing (%s)\033[0m\nBuild it: swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift\n' "$2" ;;
+    ru:no_helper) printf '\033[33m? Rubis Music: не удалось проверить: нет помощника (%s)\033[0m\nСоберите его: swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift\n' "$2" ;;
   esac
 }
+
+if [[ "${1:-}" == "--rubis" ]]; then
+  helper="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/rubis-verify/rubis-verify"
+  [[ -f "$helper" && -x "$helper" ]] && exec "$helper"
+  t no_helper "$helper"; exit 2
+fi
 
 for tool in curl ssh-keygen; do
   command -v "$tool" >/dev/null 2>&1 || { t need "$tool"; exit 1; }
