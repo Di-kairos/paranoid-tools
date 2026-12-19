@@ -61,11 +61,11 @@ enum CheckYourselfContent {
             avoid: "How to avoid it: do not press it."),
         AppConnection(
             title: "Button “Check this app's release”",
-            why: "Why: to download the disk image of this app, version 0.2.2, and its signed list.",
+            why: "Why: to download the disk image of this app, version 0.2.2, and its signed list. On a Mac the script also runs Apple's own tools: Gatekeeper (spctl) and the check of the stapled notarization ticket (stapler).",
             host: ConnectionHosts.github,
             sent: "What is sent: plain download requests for three files (SHA256SUMS, SHA256SUMS.sig and the image, at most 512 MiB). GitHub sees which files and your IP address. The script requests nothing more.",
             when: "When: only when you press the button.",
             avoid: "How to avoid it: do not press it.",
-            extra: "On a Mac the script also runs Apple's own tools (Gatekeeper and the stapled-ticket check). macOS may also ask Apple's servers to confirm that Apple checked this app. That request is made by macOS, not by this app or the script. We do not know which Apple servers it uses."),
+            extra: "On a Mac the script also runs Apple's own safety checks. macOS may also ask Apple's servers to confirm that Apple checked this app. That request is made by macOS, not by this app or the script. We do not know which Apple servers it uses."),
     ] }
 }
