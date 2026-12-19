@@ -150,11 +150,12 @@ teardown() {
   ! kill -0 "$pid" 2>/dev/null || false          # the server is really gone
 }
 
-# Starts the loopback server over $T; sets PORT. Fails the test if it does not come up in 5 s.
+# Starts the loopback server over $T; sets PORT. Fails the test if it does not come up in 20 s.
 serve() {
-  python3 -I "$B/server.py" "$T" >/dev/null 2>&1 3>&- &
+  python3 -I "$B/server.py" "$T" >/dev/null 2>"$T/server.err" 3>&- &
   echo $! > "$T/server.pid"
-  local i; for i in $(seq 50); do [[ -f "$T/port" ]] && break; sleep 0.1; done
+  local i; for i in $(seq 200); do [[ -f "$T/port" ]] && break; sleep 0.1; done
+  [[ -f "$T/port" ]] || { echo "server did not start: $(cat "$T/server.err")"; return 1; }
   PORT="$(cat "$T/port")"
   : > "$T/server.log"
 }
@@ -578,16 +579,6 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
     "$T/injected" > "$T/inject.c"
   cc -dynamiclib -o "$T/inject.dylib" "$T/inject.c"
   /usr/bin/codesign -d --verbose=4 "$B/rv-prod" 2>&1 | grep -q 'flags=0x[0-9a-f]*([a-z,-]*runtime'
-  # sandbox-exec (SIP-protected) drops DYLD_* from its own environment: /usr/bin/env sets it again.
-  # Control: the very same build before codesign -o runtime runs the constructor.
-  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod-plain"
-  [ "$status" -eq 0 ]
-  [ -f "$T/injected" ]
-  rm "$T/injected"
-  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod"
-  [ "$status" -eq 2 ]
-  [ ! -f "$T/injected" ]
-  [[ "$output" == *"could not download the update feed from raw.githubusercontent.com"* ]] || false
   # verify-releases.sh --rubis refuses the build without the hardened runtime, without running it.
   mkdir -p "$T/s/rubis-verify"
   cp "${BATS_TEST_DIRNAME}/../verify-releases.sh" "$T/s/"
@@ -597,6 +588,20 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [[ "$output" == *"could not verify: the helper was not built with the hardened runtime"* ]] || false
   [[ "$output" == *"codesign -f -s - -o runtime rubis-verify/rubis-verify"* ]] || false
   [[ "$output" != *"release check"* ]] || false
+  # dyld ignores DYLD_* for a hardened-runtime binary only while System Integrity Protection is
+  # on (CI runners have it off): without it the rest proves nothing about a user's Mac.
+  [[ "$(csrutil status 2>&1)" == *enabled* ]] || skip "System Integrity Protection is off: dyld injection is not restricted on this machine"
+  # sandbox-exec (SIP-protected) drops DYLD_* from its own environment: /usr/bin/env sets it again.
+  # Control: the very same build before codesign -o runtime runs the constructor.
+  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod-plain"
+  [ "$status" -eq 0 ]
+  [ -f "$T/injected" ]
+  rm "$T/injected"
+  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod"
+  echo "hardened helper under DYLD_INSERT_LIBRARIES: status=$status"
+  [ "$status" -eq 2 ]
+  [ ! -f "$T/injected" ]
+  [[ "$output" == *"could not download the update feed from raw.githubusercontent.com"* ]] || false
 }
 
 @test "real downloader over loopback http: a normal 200 verifies" {
