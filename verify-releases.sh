@@ -77,9 +77,16 @@ if [[ "${1:-}" == "--rubis" ]]; then
   codesign -f -s - -o runtime rubis-verify/rubis-verify'
   [[ -f "$helper" && -x "$helper" ]] || { t no_helper "$helper"; exit 2; }
   # Without the hardened runtime dyld loads DYLD_INSERT_LIBRARIES into the helper.
-  sig="$(/usr/bin/codesign -d --verbose=4 "$helper" 2>&1)"
-  if [[ "$sig" =~ flags=0x[0-9a-f]+\(([a-z,-]*)\) && ",${BASH_REMATCH[1]}," == *,runtime,* ]]; then
-    exec "$helper"
+  # codesign must describe the helper; only the CodeDirectory line counts, and only its
+  # numeric flags: the runtime bit is 0x10000 (the names in parentheses are not read).
+  if sig="$(/usr/bin/codesign -d --verbose=4 "$helper" 2>&1)"; then
+    while IFS= read -r line; do
+      [[ "$line" == "CodeDirectory "* ]] || continue
+      if [[ "$line" =~ \ flags=0x([0-9a-f]{1,8})([^0-9a-f]|$) ]] && (( 16#${BASH_REMATCH[1]} & 0x10000 )); then
+        exec "$helper"
+      fi
+      break
+    done <<< "$sig"
   fi
   t no_runtime "$helper"; exit 2
 fi

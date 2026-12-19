@@ -17,6 +17,9 @@
 # on a [[ ]] that is not its last line.
 
 setup_file() {
+  # macOS only: CryptoKit, codesign, hdiutil. The Linux job of ci.yml runs `bats test/` too;
+  # these tests run in its macOS job `rubis-verify`.
+  [[ "$(uname)" == Darwin ]] || skip "the Rubis verifier is macOS only"
   ROOT="${BATS_TEST_DIRNAME}/.."
   export B="${BATS_FILE_TMPDIR}"
   local src="${RV_SRC:-$ROOT/rubis-verify/rubis-verify.swift}"
@@ -72,8 +75,8 @@ EOF
   # http://127.0.0.1). Binds port 0, writes the port it got; routes by the first path part:
   #   /plain/<f>  <f> with its Content-Length       /nolen/<f>  <f> + 4096 bytes, no Content-Length
   #   /biglen/<f> Content-Length 1000 above the size /404/<f>    404
-  #   /redir/<n>/<f> n redirects, then /plain/<f>    /tohost/<f> redirect to localhost (not allowed)
-  #   /toscheme/<f> redirect to file:///etc/hosts
+  #   /redir/<n>/<f> n redirects, then /plain/<f>    /tohost/<f> redirect to http://localhost:<port>/plain/<f>
+  #   /toaddr/<f> redirect to http://127.0.0.2:<port>/plain/<f>   /toscheme/<f> redirect to file:///etc/hosts
   # Every request path is appended to <root>/server.log.
   cat > "$B/server.py" <<'EOF'
 import http.server, os, sys
@@ -90,6 +93,7 @@ class H(http.server.BaseHTTPRequestHandler):
             n, _, f = rest.partition("/")
             return self.go("/redir/%d/%s" % (int(n) - 1, f) if int(n) > 1 else "/plain/" + f)
         if mode == "tohost": return self.go("http://localhost:%d/plain/%s" % (port, rest))
+        if mode == "toaddr": return self.go("http://127.0.0.2:%d/plain/%s" % (port, rest))
         if mode == "toscheme": return self.go("file:///etc/hosts")
         path = os.path.join(root, rest)
         if mode == "404" or ".." in rest or not os.path.isfile(path):
@@ -140,10 +144,10 @@ setup() {
 }
 
 teardown() {
-  if [[ -f "$T/server.pid" ]]; then
-    kill "$(cat "$T/server.pid")" 2>/dev/null; wait "$(cat "$T/server.pid")" 2>/dev/null
-  fi
-  return 0
+  [[ -f "$T/server.pid" ]] || return 0
+  local pid; pid="$(cat "$T/server.pid")"
+  kill "$pid"; wait "$pid" 2>/dev/null || true   # wait reports the SIGTERM exit status
+  ! kill -0 "$pid" 2>/dev/null || false          # the server is really gone
 }
 
 # Starts the loopback server over $T; sets PORT. Fails the test if it does not come up in 5 s.
@@ -229,8 +233,12 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   ! grep -q sparkle-signatures "$T/appcast.xml" || false
   RV_TEST_FEED_SIGNING_REQUIRED=1 rv
   [ "$status" -eq 1 ]
-  [[ "$output" == *"✗ signature: MISMATCH"*"carries no signature"*"removed on the way"* ]] || false
+  [[ "$output" == *"✗ signature: MISMATCH"*"carries no signature"*"must be signed"*"why it is missing is not known"* ]] || false
+  [[ "$output" != *"the signature was removed on the way"* ]] || false   # no proven cause is claimed
   image_untouched
+  PT_LANG=ru RV_TEST_FEED_SIGNING_REQUIRED=1 rv
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"должны быть подписаны"*"почему её нет — неизвестно"* ]] || false
   RV_TEST_FEED_SIGNING_REQUIRED=0 rv
   [ "$status" -eq 2 ]
   [[ "$output" == *"? signature: could not verify"*"carries no signature"* ]] || false
@@ -488,6 +496,27 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   no_mounts
 }
 
+@test "a system tool killed by a signal gave no verdict: could not verify, naming the tool and the signal" {
+  # SIGQUIT = 3: as an exit status that would read as spctl's "denied", or codesign's "failed".
+  write_feed; sign_feed
+  mkdir "$T/tools"; cp "$B/tools/"* "$T/tools/"
+  printf '#!/bin/bash\nprintf "spctl %%s\\n" "$*" >> "$RV_TEST_LOG"\nkill -QUIT $$\n' > "$T/tools/spctl"
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 2 ]
+  grep -q '^spctl ' "$T/log"
+  [[ "$output" == *"? signature: could not verify"*"spctl was killed by signal 3"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
+  never_mounted
+  cp "$B/tools/spctl" "$T/tools/"; : > "$T/log"
+  printf '#!/bin/bash\nprintf "codesign %%s\\n" "$*" >> "$RV_TEST_LOG"\nkill -QUIT $$\n' > "$T/tools/codesign"
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 2 ]
+  grep -q '^codesign ' "$T/log"
+  [[ "$output" == *"? signature: could not verify"*"codesign was killed by signal 3"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
+  never_mounted
+}
+
 @test "an image that cannot be detached, or a work directory left behind, is said in one line" {
   write_feed; sign_feed
   FAKE_DETACH=fail rv
@@ -534,9 +563,12 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [[ "$output" != *"✓"* ]] || false
   [[ "$output" == *"could not download the update feed from raw.githubusercontent.com"* ]] || false
   ! strings "$B/rv-prod" | grep -q 'RV_TEST_' || false
-  # Nor the test build's plain-http loopback allowance.
+  # Nor the test build's plain-http loopback allowance (both literals are over Swift's 15-byte
+  # small-string limit, so they sit in the binary's strings when compiled in).
   strings "$B/rv-test" | grep -q 'http://127\.0\.0\.1:'
+  strings "$B/rv-test" | grep -q 'http://localhost:'
   ! strings "$B/rv-prod" | grep -q '127\.0\.0\.1' || false
+  ! strings "$B/rv-prod" | grep -q 'localhost' || false
 }
 
 @test "hardened runtime: an injected DYLD_INSERT_LIBRARIES constructor has no effect; a helper without it is refused" {
@@ -578,28 +610,48 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   no_mounts
 }
 
-@test "real downloader: redirect to a host not on the allow-list, or off the allowed scheme, is refused" {
+@test "real downloader: a redirect to a host not on the allow-list is refused (host rule alone)" {
   write_feed; sign_feed; serve
+  # http://localhost:<port> is inside the test build's plain-http loopback allowance, so only
+  # the allow-list can refuse it: refused without RV_TEST_EXTRA_HOST, followed with it.
   RV_TEST_FEED_URL="http://127.0.0.1:$PORT/tohost/appcast.xml" rv
   [ "$status" -eq 2 ]
-  [[ "$output" == *"? signature: could not verify"*"redirect to localhost refused"* ]] || false
+  [[ "$output" == *"? signature: could not verify"*"could not download the update feed"*"redirect to localhost refused"* ]] || false
   ! grep -q '^/plain/' "$T/server.log" || false
-  # localhost made an allowed host: the redirect is still refused — plain http is not allowed to it.
-  RV_TEST_EXTRA_HOST=localhost RV_TEST_FEED_URL="http://127.0.0.1:$PORT/tohost/appcast.xml" rv
+  # The same for the image: a redirect off the allow-list is never followed.
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/plain/appcast.xml" RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/tohost/dl/" rv
   [ "$status" -eq 2 ]
-  [[ "$output" == *"? signature: could not verify"*"redirect to localhost refused (only HTTPS to 127.0.0.1, localhost)"* ]] || false
-  ! grep -q '^/plain/' "$T/server.log" || false
+  [[ "$output" == *"? signature: could not verify"*"could not download the disk image"*"redirect to localhost refused"* ]] || false
+  ! grep -q '^/plain/dl/' "$T/server.log" || false
+  never_mounted
+  : > "$T/server.log"
+  RV_TEST_EXTRA_HOST=localhost RV_TEST_FEED_URL="http://127.0.0.1:$PORT/tohost/appcast.xml" \
+    RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/tohost/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"✓ signature: verified"* ]] || false
+  [[ "$output" == *"✓ version: verified"* ]] || false
+  grep -qx '/plain/appcast.xml' "$T/server.log"
+  grep -qx '/plain/dl/v0.11.11/RubisMusic-0.11.11.dmg' "$T/server.log"
+  no_mounts
+}
+
+@test "real downloader: a redirect to an allowed host over plain http, or to another scheme, is refused (scheme rule alone)" {
+  write_feed; sign_feed; serve
+  # 127.0.0.2 is on the list but outside the loopback allowance: refused by the scheme rule
+  # before any connection (nothing listens there, so following it would be a connection error).
+  RV_TEST_EXTRA_HOST=127.0.0.2 RV_TEST_FEED_URL="http://127.0.0.1:$PORT/toaddr/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"redirect to 127.0.0.2 refused (only HTTPS to 127.0.0.1, 127.0.0.2)"* ]] || false
+  RV_TEST_EXTRA_HOST=127.0.0.2 RV_TEST_FEED_URL="http://127.0.0.1:$PORT/plain/appcast.xml" \
+    RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/toaddr/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the disk image: redirect to 127.0.0.2 refused"* ]] || false
+  never_mounted
   # A redirect to another scheme (file:) is refused too.
   RV_TEST_FEED_URL="http://127.0.0.1:$PORT/toscheme/appcast.xml" rv
   [ "$status" -eq 2 ]
   [[ "$output" == *"? signature: could not verify"*"could not download the update feed"* ]] || false
   [[ "$output" != *"✓"* ]] || false
-  # The same for the image: a redirect off the allow-list is never followed.
-  RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/tohost/dl/" rv
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"? signature: could not verify"*"could not download the disk image"*"redirect to localhost refused"* ]] || false
-  ! grep -q '^/plain/' "$T/server.log" || false
-  never_mounted
 }
 
 @test "real downloader: more than 5 redirects is could not verify; 5 are followed" {
@@ -611,6 +663,7 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   RV_TEST_FEED_URL="http://127.0.0.1:$PORT/redir/5/appcast.xml" RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/plain/dl/" rv
   [ "$status" -eq 2 ]
   [[ "$output" == *"✓ signature: verified"* ]] || false
+  no_mounts
 }
 
 @test "real downloader: HTTP 404 is could not verify" {
@@ -646,11 +699,12 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   local mnt; mnt="$(sed -n 's/^hdiutil attach .* -mountpoint \(.*\/mnt\) .*\.dmg$/\1/p' "$T/log")"
   [[ "$mnt" == "$(getconf DARWIN_USER_TEMP_DIR)"rubis-verify.*/mnt ]] || false
   [[ "$mnt" != "$T/hostile"* ]] || false
+  no_mounts
   # A parent directory others can write to is refused (test-only override of the confstr path).
   : > "$T/log"
   RV_TEST_WORK_PARENT="$T/hostile" rv
   [ "$status" -eq 2 ]
-  [[ "$output" == *"? signature: could not verify"*"not a directory owned by this user and closed to others"* ]] || false
+  [[ "$output" == *"? signature: could not verify"*"not a directory owned by this user and not writable by others"* ]] || false
   never_mounted
   [ -z "$(ls -A "$T/hostile")" ]
 }
@@ -669,6 +723,20 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   run bash "$T/s/verify-releases.sh" --rubis
   [ "$status" -eq 2 ]
   [[ "$output" == *"✓ version: verified"* ]] || false
+}
+
+@test "verify-releases.sh --rubis: a helper codesign cannot describe is refused, even if its path looks like runtime flags" {
+  # The old check ignored codesign's exit status and matched flags=…(runtime) anywhere in its
+  # output — including the path that codesign echoes in its error message.
+  local d="$T/flags=0x10000(runtime)"
+  mkdir -p "$d/rubis-verify"
+  cp "${BATS_TEST_DIRNAME}/../verify-releases.sh" "$d/"
+  printf '#!/bin/sh\necho UNSIGNED-HELPER-RAN; exit 0\n' > "$d/rubis-verify/rubis-verify"; chmod +x "$d/rubis-verify/rubis-verify"
+  ! /usr/bin/codesign -d --verbose=4 "$d/rubis-verify/rubis-verify" 2>/dev/null || false
+  run bash "$d/verify-releases.sh" --rubis
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"could not verify: the helper was not built with the hardened runtime"* ]] || false
+  [[ "$output" != *"UNSIGNED-HELPER-RAN"* ]] || false
 }
 
 @test "speaks Russian when asked (PT_LANG=ru)" {

@@ -62,6 +62,18 @@ jobs:
           xcodebuild test -project gui/macos-app/ParanoidTools.xcodeproj -scheme ParanoidTools
           -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
 
+  rubis-verify:
+    # The Rubis release verifier (rubis-verify/, verify-releases.sh --rubis) is macOS only, so its
+    # bats tests are skipped in the Linux `launcher` job and run here: throwaway keys, stubbed
+    # Apple tools, a loopback server; no network and no signing identity.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - name: Install bats
+        run: brew install bats-core
+      - name: bats (Rubis release verifier)
+        run: bats test/verify-rubis.bats
+
   windows:
     # The Windows mirror `windows/paranoid.ps1` (PowerShell, BETA): Pester checks the orchestration
     # (dashboard text, dispatch into the right CLI, panic greying/confirm) with mocked tools.

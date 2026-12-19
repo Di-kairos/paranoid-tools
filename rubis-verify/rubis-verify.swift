@@ -55,8 +55,9 @@ let dmgPrefix = "https://github.com/Di-kairos/rubis-releases/releases/download/"
 let pinnedFeedHosts: Set<String> = ["raw.githubusercontent.com"]
 // GitHub answers a release download with a redirect to its asset storage.
 let pinnedDMGHosts: Set<String> = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
-// Set to true once the first signed feed is published. Then an unsigned feed can only mean
-// the signature was removed on the way, and it is a signature MISMATCH (exit 1).
+// Set to true once the first signed feed is published. Then an unsigned feed is a signature
+// MISMATCH (exit 1); why the signature is missing (removed on the way, or a publishing
+// mistake) is not known and is not claimed.
 let feedSigningRequired = false
 let sparkleNS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 let maxFeedBytes = 2 << 20      // the live feed with 41 releases is ~44 KB
@@ -272,10 +273,13 @@ func run(_ tool: String, _ args: [String]) -> (status: Int32, output: String) {
     do { try p.run() } catch { return (-1, "\(tool): \(error.localizedDescription)") }
     let out = pipe.fileHandleForReading.readDataToEndOfFile()
     p.waitUntilExit()
+    // A tool killed by a signal has terminationStatus = the signal number (SIGQUIT = 3 would
+    // read as spctl's "denied"): it gave no verdict, so it is reported like a failed launch.
+    guard p.terminationReason == .exit else { return (-1, "\(tool) was killed by signal \(p.terminationStatus)") }
     return (p.terminationStatus, String(decoding: out, as: UTF8.self))
 }
-/// run() for a verification step: a tool that is missing or cannot be launched (status -1)
-/// is an incomplete check, never a mismatch. A tool that ran and said no is the caller's.
+/// run() for a verification step: a tool that is missing, cannot be launched or was killed by
+/// a signal (status -1) is an incomplete check, never a mismatch. A tool that exited and said no is the caller's.
 func check(_ tool: String, _ args: [String]) -> (status: Int32, output: String) {
     let r = run(tool, args)
     if r.status == -1 {
@@ -310,9 +314,10 @@ final class Fetcher: NSObject, URLSessionDataDelegate {
     func allowed(_ u: URL?) -> Bool {
         guard let u, let host = u.host, hosts.contains(host) else { return false }
         #if RUBIS_VERIFY_TESTING
-        // Test build only: plain http to the tests' loopback server, so the real download
-        // code runs in the tests. The production build has no such branch.
-        if u.absoluteString.hasPrefix("http://127.0.0.1:") { return true }
+        // Test build only: plain http to the tests' loopback server (by address or by name; the
+        // host must still be on the list), so the real download code runs in the tests.
+        // The production build has no such branch.
+        if u.absoluteString.hasPrefix("http://127.0.0.1:") || u.absoluteString.hasPrefix("http://localhost:") { return true }
         #endif
         return u.scheme == "https"
     }
@@ -623,8 +628,8 @@ case .unsigned:
     // also strip the block from a signed feed: the reason says both.
     if cfg.requireSignedFeed {
         signatureMismatch(Msg(
-            en: "the update feed carries no signature, but Rubis feeds are signed — the signature was removed on the way; nothing in it can be trusted; the disk image was not downloaded",
-            ru: "в ленте обновлений нет подписи, хотя ленты Rubis подписываются, — подпись удалили по дороге; ничему в ней верить нельзя; образ не скачивался"))
+            en: "the update feed carries no signature, but Rubis feeds must be signed; why it is missing is not known (removed on the way, or a publishing mistake); nothing in it can be trusted; the disk image was not downloaded",
+            ru: "в ленте обновлений нет подписи, а ленты Rubis должны быть подписаны; почему её нет — неизвестно (удалили по дороге или ошибка публикации); ничему в ней верить нельзя; образ не скачивался"))
     }
     signature = Outcome(state: .couldNotVerify, reason: Msg(
         en: "the update feed carries no signature — either it is not signed yet (true until Rubis 0.11.11) or the signature was removed on the way; nothing in it can be trusted; the disk image was not downloaded",
@@ -678,7 +683,7 @@ guard ed25519Valid(top.signature, dmg) else {
 
 // The verified bytes go to a private directory (0700); every later step reads this copy.
 // Its parent is the per-user temporary directory from confstr — never TMPDIR, which whoever
-// starts this program can point anywhere — and it must be ours and closed to others.
+// starts this program can point anywhere — and it must be ours and not writable by others.
 func darwinUserTempDir() -> String? {
     let n = confstr(_CS_DARWIN_USER_TEMP_DIR, nil, 0)
     guard n > 0 else { return nil }
@@ -693,8 +698,8 @@ if let p = env["RV_TEST_WORK_PARENT"] { workParent = p }
 var parentStat = stat()
 guard let parent = workParent, lstat(parent, &parentStat) == 0, parentStat.st_mode & S_IFMT == S_IFDIR,
       parentStat.st_uid == getuid(), parentStat.st_mode & 0o022 == 0 else {
-    stopIncomplete(Msg(en: "the per-user temporary directory (\(workParent ?? "unknown")) is not a directory owned by this user and closed to others",
-                       ru: "личный временный каталог (\(workParent ?? "неизвестен")) — не каталог этого пользователя, закрытый для других"))
+    stopIncomplete(Msg(en: "the per-user temporary directory (\(workParent ?? "unknown")) is not a directory owned by this user and not writable by others",
+                       ru: "личный временный каталог (\(workParent ?? "неизвестен")) — не каталог этого пользователя, недоступный другим для записи"))
 }
 let work = (parent.hasSuffix("/") ? parent : parent + "/") + "rubis-verify.XXXXXX"
 var template = Array(work.utf8CString)
