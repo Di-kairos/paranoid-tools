@@ -202,8 +202,9 @@ key as the CLIs, and `bash verify-releases.sh --gui` checks it end to end: the s
 image's hash, then — on macOS — Apple's signature and notarization of the image and of the app
 inside, and that the app is the pinned version. It reports three results — signature, version,
 freshness — each verified, MISMATCH or could not verify; freshness cannot be verified yet, so even
-a good release ends with exit code 2. Releases up to 0.2.1 predate the signature and report
-"could not verify".
+a good release ends with exit code 2. It checks only the release pinned in the script; while that
+release has no `SHA256SUMS` (before 0.2.2 is published), it reports the signature as "could not
+verify" and does not download the image.
 
 Up to 0.2.1, unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
 artifacts built in CI, and this one has to be built on the machine holding the Apple

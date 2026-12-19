@@ -16,7 +16,9 @@
 # Every [[ ]] assertion ends in "|| false": bash 3.2 does not fail a test on a [[ ]] that is not
 # its last line.
 
-VER=0.2.2
+# The pin of the script under test, and a version that is certainly not it.
+VER="$(sed -n 's/^GUI_VERSION="\(.*\)"$/\1/p' "${GUI_SRC:-$BATS_TEST_DIRNAME/../verify-releases.sh}")"
+OTHER="${VER%.*}.$(( ${VER##*.} + 1 ))"
 IMG="ParanoidTools-$VER.dmg"
 
 on_mac() { [[ "$(uname)" == Darwin ]] && [[ -x /usr/bin/hdiutil ]]; }
@@ -46,7 +48,7 @@ setup_file() {
   if on_mac; then
     plist "$VER" > "$B/bait-Info.plist"
     mkdmg good "$VER"
-    mkdmg wrongver 0.2.3
+    mkdmg wrongver "$OTHER"
     mkdmg plistlink "$VER" plistlink
     mkdmg applink "$VER" applink
   else
@@ -69,7 +71,7 @@ setup() {
   SCRIPT="${GUI_SRC:-$BATS_TEST_DIRNAME/../verify-releases.sh}"
   T="$BATS_TEST_TMPDIR"
   REL="$T/rel/gui-v$VER"
-  export LOG="$T/log"; : > "$LOG"
+  export T LOG="$T/log"; : > "$LOG"
   mkdir -p "$REL" "$T/bin" "$T/tools"
   publish "$B/good.dmg"
 
@@ -77,6 +79,14 @@ setup() {
   cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 url="\${!#}"; printf 'curl %s\n' "\$url" >> "\$LOG"
+# FAKE_CURL_NOMAX=1: like an older curl on a stream of unknown length, --max-filesize is not enforced.
+if [[ -n "\${FAKE_CURL_NOMAX:-}" ]]; then
+  a=(); skipnext=0
+  for x in "\$@"; do
+    if [[ \$skipnext -eq 1 ]]; then skipnext=0; elif [[ "\$x" == --max-filesize ]]; then skipnext=1; else a+=("\$x"); fi
+  done
+  set -- "\${a[@]}"
+fi
 # Like GitHub for a missing asset: HTTP 404 (curl -f exits 22).
 if [[ "\$url" == file://* && ! -e "\${url#file://}" ]]; then
   printf 404; echo "curl: (22) The requested URL returned error: 404" >&2; exit 22
@@ -88,17 +98,24 @@ EOF
 echo "${FAKE_UNAME:-Darwin}"
 EOF
   # Plays code signed by team TA24A89R8H as app com.dikairos.paranoidtools: passes only when the
-  # -R requirement names exactly those. FAKE_CODESIGN=dmg|app refuses that target.
+  # -R requirement is exactly the Developer ID requirement of that team (plus the identifier for
+  # the app). FAKE_CODESIGN=dmg|app refuses that target, usage exits 2 (bad arguments), hold
+  # waits on the app (the image is mounted then) until $T/release exists.
   cat > "$T/tools/codesign" <<'EOF'
 #!/usr/bin/env bash
 printf 'codesign %s\n' "$*" >> "$LOG"
 req=""; prev=""; for a in "$@"; do [[ "$prev" == "-R" ]] && req="$a"; prev="$a"; done
 path="${!#}"
-[[ "$req" == =* ]] || { echo "invalid requirement specification"; exit 1; }
-[[ "$req" == *'certificate leaf[subject.OU] = "TA24A89R8H"'* ]] || { echo "$path: test-requirement failed"; exit 3; }
-[[ "$path" != *.app || "$req" == *'identifier "com.dikairos.paranoidtools"'* ]] || { echo "$path: test-requirement failed"; exit 3; }
+want='=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists'
+want+=' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "TA24A89R8H"'
+[[ "$path" == *.app ]] && want+=' and identifier "com.dikairos.paranoidtools"'
+[[ "$req" == "$want" ]] || { printf 'unexpected requirement: %s\n' "$req" >> "$LOG"; echo "$path: test-requirement failed"; exit 3; }
+[[ "${FAKE_CODESIGN:-}" == usage ]] && { echo "codesign: bad option"; exit 2; }
 [[ "${FAKE_CODESIGN:-}" == dmg && "$path" == *.dmg ]] && { echo "$path: invalid signature"; exit 1; }
 [[ "${FAKE_CODESIGN:-}" == app && "$path" == *.app ]] && { echo "$path: invalid signature"; exit 1; }
+if [[ "${FAKE_CODESIGN:-}" == hold && "$path" == *.app ]]; then
+  : > "$T/held"; for _ in $(seq 100); do [[ -e "$T/release" ]] && break; sleep 0.1; done
+fi
 exit 0
 EOF
   cat > "$T/tools/spctl" <<'EOF'
@@ -117,9 +134,16 @@ printf 'stapler %s\n' "$*" >> "$LOG"
 [[ "${FAKE_STAPLER:-}" == refuse ]] && { echo "does not have a ticket stapled to it"; exit 65; }
 exit 0
 EOF
+  # FAKE_DETACH=fail: detach does nothing and fails; hold: the first detach waits for $T/release2.
   cat > "$T/tools/hdiutil" <<'EOF'
 #!/usr/bin/env bash
 printf 'hdiutil %s\n' "$*" >> "$LOG"
+if [[ "$1" == detach ]]; then
+  [[ "${FAKE_DETACH:-}" == fail ]] && { echo "hdiutil: detach failed - Resource busy"; exit 16; }
+  if [[ "${FAKE_DETACH:-}" == hold && ! -e "$T/held2" ]]; then
+    : > "$T/held2"; for _ in $(seq 100); do [[ -e "$T/release2" ]] && break; sleep 0.1; done
+  fi
+fi
 exec /usr/bin/hdiutil "$@"
 EOF
   chmod +x "$T/bin/curl" "$T/tools/"*
@@ -160,12 +184,12 @@ mounted_ever() { grep -q '^hdiutil attach' "$LOG"; }
   ! grep -qE '^(codesign|spctl|hdiutil)' "$LOG" || false
 }
 
-@test "a release without a manifest (404): could not verify, published before signing; image never requested" {
+@test "a release without a manifest (404): could not verify; image never requested" {
   rm "$REL/SHA256SUMS" "$REL/SHA256SUMS.sig"
   FAKE_UNAME=Linux run bash "$SCRIPT" --gui
   [ "$status" -eq 2 ]
   [[ "$output" == *"? signature: could not verify"* ]] || false
-  [[ "$output" == *"published before signing was introduced"* ]] || false
+  [[ "$output" == *"the pinned release has no SHA256SUMS"* ]] || false
   ! image_requested || false
 }
 
@@ -215,7 +239,7 @@ manifest_case() { # content written as is, then signed with the right key
 }
 
 @test "a signed manifest for another file name is a MISMATCH" {
-  manifest_case "$(cd "$REL" && sum256 "$IMG" | awk '{print $1}')  ParanoidTools-0.2.1.dmg"$'\n'
+  manifest_case "$(cd "$REL" && sum256 "$IMG" | awk '{print $1}')  ParanoidTools-$OTHER.dmg"$'\n'
 }
 
 @test "a signed manifest with a short hash is a MISMATCH" {
@@ -256,41 +280,116 @@ manifest_case() { # content written as is, then signed with the right key
   [[ "$output" == *"Не подтверждено: версия, свежесть."* ]] || false
 }
 
-# The default mode and --rubis must behave byte for byte as before --gui existed (92f804f).
-baseline() {
-  git -C "$BATS_TEST_DIRNAME/.." cat-file -e 92f804f:verify-releases.sh 2>/dev/null \
-    || skip "commit 92f804f not in this clone (shallow checkout)"
-  mkdir -p "$T/old" "$T/new"
-  git -C "$BATS_TEST_DIRNAME/.." show 92f804f:verify-releases.sh > "$T/old/verify-releases.sh"
-  cp "$SCRIPT" "$T/new/verify-releases.sh"
+@test "uname fails or prints nothing: could not verify, not the non-macOS branch; exit 2" {
+  local u
+  for u in fail empty; do
+    if [[ "$u" == fail ]]; then printf '#!/bin/sh\nexit 1\n' > "$T/tools/uname"; else printf '#!/bin/sh\n' > "$T/tools/uname"; fi
+    : > "$LOG"
+    run bash "$SCRIPT" --gui
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"cannot tell the operating system"* ]] || false
+    [[ "$output" != *"✓"* ]] || false
+    ! grep -q '^curl' "$LOG" || false
+  done
 }
 
-@test "default mode: output and exit code unchanged" {
-  baseline
+# A PATH directory holding the script's other dependencies, without the tools named.
+minpath() {
+  local d="$T/min" x; rm -rf "$d"; mkdir -p "$d"
+  for x in bash env curl ssh-keygen shasum sha256sum tr mktemp date wc head tail rm cp chmod mkdir ls cat grep sed awk seq sleep; do
+    case " $* " in *" $x "*) continue ;; esac
+    command -v "$x" >/dev/null 2>&1 && ln -s "$(command -v "$x")" "$d/$x"
+  done
+  printf '%s' "$d"
+}
+
+@test "--gui without curl, ssh-keygen or a SHA-256 tool: banner first, three results, could not verify; exit 2" {
+  local miss d
+  for miss in curl ssh-keygen "shasum sha256sum"; do
+    d="$(minpath $miss)"
+    PATH="$d" FAKE_UNAME=Linux run "$BASH" "$SCRIPT" --gui
+    [ "$status" -eq 2 ]
+    [[ "${lines[0]}" == "!!! TEST RUN"* ]] || false
+    [[ "$output" == *"? signature: could not verify"*"the tool "*" is not installed"* ]] || false
+    [[ "$output" == *"? version: could not verify"* && "$output" == *"? freshness: could not verify"* ]] || false
+  done
+}
+
+@test "a measurement that fails (wc, or the SHA-256 tool) is could not verify, not a MISMATCH" {
+  mkdir -p "$T/fake"
+  printf '#!/bin/sh\nexit 1\n' > "$T/fake/wc"; chmod +x "$T/fake/wc"
+  PATH="$T/fake:$PATH" FAKE_UNAME=Linux run bash "$SCRIPT" --gui
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"could not measure SHA256SUMS"* ]] || false
+  rm "$T/fake/wc"
+  local out
+  for out in 'exit 1' 'echo not-a-hash'; do
+    printf '#!/bin/sh\n%s\n' "$out" > "$T/fake/shasum"; cp "$T/fake/shasum" "$T/fake/sha256sum"; chmod +x "$T/fake/"*
+    PATH="$T/fake:$PATH" FAKE_UNAME=Linux run bash "$SCRIPT" --gui
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"? signature: could not verify"* ]] || false
+    [[ "$output" == *"could not measure $IMG"* ]] || false
+  done
+}
+
+@test "SHA256SUMS and SHA256SUMS.sig over 64 KiB on disk are not checked, even when curl let them through" {
+  local f
+  for f in SHA256SUMS SHA256SUMS.sig; do
+    publish "$B/good.dmg"
+    head -c 65537 /dev/zero >> "$REL/$f"
+    FAKE_CURL_NOMAX=1 FAKE_UNAME=Linux run bash "$SCRIPT" --gui
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"$f is larger than the 65536-byte limit"* ]] || false
+  done
+}
+
+@test "allowed_signers cannot be written: could not verify, not a signature MISMATCH" {
+  mkdir -p "$T/fake"
+  local realmktemp; realmktemp="$(command -v mktemp)"
+  # The work directory comes with a directory where allowed_signers would go.
+  printf '#!/bin/sh\nd="$(%s "$@")" || exit 1\nmkdir "$d/allowed_signers"; echo "$d"\n' "$realmktemp" > "$T/fake/mktemp"
+  chmod +x "$T/fake/mktemp"
+  PATH="$T/fake:$PATH" FAKE_UNAME=Linux run bash "$SCRIPT" --gui
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"could not write the list of allowed signers"* ]] || false
+}
+
+@test "ssh-keygen killed by a signal or unable to run: could not verify, not a signature MISMATCH" {
+  mkdir -p "$T/fake"
+  local how
+  for how in 'kill -KILL $$' 'exit 126'; do
+    printf '#!/bin/sh\n%s\n' "$how" > "$T/fake/ssh-keygen"; chmod +x "$T/fake/ssh-keygen"
+    PATH="$T/fake:$PATH" FAKE_UNAME=Linux run bash "$SCRIPT" --gui
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"could not run the system tool ssh-keygen"* ]] || false
+    ! image_requested || false
+  done
+}
+
+# Default mode and --rubis: their own output, never a line of --gui.
+@test "default mode: its usual lines and exit codes, no GUI line, no banner" {
   local d="$T/cli/demo-v1.0.0"; mkdir -p "$d"
   ( cd "$d" && printf 'a\n' > demo && printf 'b\n' > install.sh && printf 'c\n' > demo.ps1 \
       && printf 'd\n' > install.ps1 && sum256 demo install.sh demo.ps1 install.ps1 > SHA256SUMS )
   ssh-keygen -Y sign -f "$B/k" -n file "$d/SHA256SUMS" >/dev/null 2>&1 </dev/null
-  local s rc
-  for s in old new; do
-    rc=0; PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0" bash "$T/$s/verify-releases.sh" > "$T/$s.out" 2>&1 || rc=$?
-    echo "exit $rc" >> "$T/$s.out"
-    rc=0; PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0 gone:9.9.9" bash "$T/$s/verify-releases.sh" >> "$T/$s.out" 2>&1 || rc=$?
-    echo "exit $rc" >> "$T/$s.out"
-  done
-  grep -q "4/4" "$T/new.out" || false
-  diff "$T/old.out" "$T/new.out"
+  PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0" run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "demo         demo-v1.0.0          "*"✓ signature + 4/4 files match"* ]] || false
+  [[ "$output" == *"Every release is correctly signed and every file matches its manifest."* ]] || false
+  [[ "$output" != *"TEST RUN"* && "$output" != *"Paranoid Tools"* && "$output" != *"signature:"* ]] || false
+  PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0 gone:9.9.9" run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ download failed: SHA256SUMS — curl "* ]] || false
+  [[ "$output" == *"There are problems — see ✗."* ]] || false
+  [[ "$output" != *"TEST RUN"* && "$output" != *"signature:"* ]] || false
 }
 
-@test "--rubis: output and exit code unchanged (no helper next to the script)" {
-  baseline
-  local s rc
-  for s in old new; do
-    cp "$T/$s/verify-releases.sh" "$T/verify-releases.sh"
-    rc=0; bash "$T/verify-releases.sh" --rubis > "$T/$s.out" 2>&1 || rc=$?; echo "exit $rc" >> "$T/$s.out"
-  done
-  grep -q "helper missing" "$T/new.out" || false
-  diff "$T/old.out" "$T/new.out"
+@test "--rubis: still its own branch (no helper next to the script: its own message, exit 2)" {
+  cp "$SCRIPT" "$T/verify-releases.sh"
+  run bash "$T/verify-releases.sh" --rubis
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Rubis Music: could not verify: helper missing ($(cd "$T" && pwd -P)/rubis-verify/rubis-verify)"* ]] || false
+  [[ "$output" != *"TEST RUN"* && "$output" != *"signature:"* ]] || false
 }
 
 # ---------------------------------------------------------------- macOS only
@@ -347,11 +446,20 @@ order() { grep -oE '^(curl .*|codesign --verify --strict |codesign --verify --de
   ! mounted_ever || false
 }
 
-@test "macOS: no valid stapled ticket: MISMATCH, never mounted" {
+@test "macOS: the stapled ticket not validated: could not verify (no verdict), never mounted" {
   need_mac
   FAKE_STAPLER=refuse run bash "$SCRIPT" --gui
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"no valid stapled notarization ticket"* ]] || false
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"* ]] || false
+  [[ "$output" == *"the stapled ticket could not be validated: exit 65"* ]] || false
+  ! mounted_ever || false
+}
+
+@test "macOS: codesign exit 2 (bad arguments) is could not verify, not a MISMATCH" {
+  need_mac
+  FAKE_CODESIGN=usage run bash "$SCRIPT" --gui
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"could not run the system tool codesign: exit 2"* ]] || false
   ! mounted_ever || false
 }
 
@@ -371,7 +479,7 @@ order() { grep -oE '^(curl .*|codesign --verify --strict |codesign --verify --de
   [ "$status" -eq 1 ]
   [[ "$output" == *"✓ signature: verified"* ]] || false
   [[ "$output" == *"✗ version: MISMATCH"* ]] || false
-  [[ "$output" == *"the pinned version is $VER, the app inside the image is 0.2.3"* ]] || false
+  [[ "$output" == *"the pinned version is $VER, the app inside the image is $OTHER"* ]] || false
   grep -q '^hdiutil detach' "$LOG" || false
 }
 
@@ -418,4 +526,65 @@ order() { grep -oE '^(curl .*|codesign --verify --strict |codesign --verify --de
   run bash "$SCRIPT" --gui-image "$B/wrongver.dmg"
   [ "$status" -eq 1 ]
   [[ "$output" == *"✗ version: MISMATCH"* ]] || false
+}
+
+@test "macOS: plutil fails to extract the version: version could not verify, not a MISMATCH" {
+  need_mac
+  rm "$T/tools/plutil"; printf '#!/bin/sh\necho "Could not extract value"; exit 1\n' > "$T/tools/plutil"; chmod +x "$T/tools/plutil"
+  run bash "$SCRIPT" --gui-image "$B/good.dmg"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? version: could not verify"* ]] || false
+  [[ "$output" == *"could not read the version of the app inside the image: exit 1"* ]] || false
+}
+
+@test "macOS: --gui-image needs no curl, ssh-keygen or SHA-256 tool" {
+  need_mac
+  local d; d="$(minpath curl ssh-keygen shasum sha256sum)"
+  PATH="$d" run "$BASH" "$SCRIPT" --gui-image "$B/good.dmg"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"✓ version: verified"* ]] || false
+}
+
+mountpoint_of_run() { sed -n 's/^hdiutil attach .* -mountpoint \(.*\/mnt\) .*/\1/p' "$LOG" | head -n 1; }
+
+@test "macOS: detach fails: the mount is reported, the work directory kept, and the gate does not exit 0" {
+  need_mac
+  FAKE_DETACH=fail run bash "$SCRIPT" --gui-image "$B/good.dmg"
+  local m; m="$(mountpoint_of_run)"
+  /usr/bin/hdiutil detach -force "$m" >/dev/null 2>&1; local still=$?
+  [ -d "${m%/mnt}" ]; local kept=$?
+  rm -rf "${m%/mnt}"
+  [ "$still" -eq 0 ]
+  [ "$kept" -eq 0 ]
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"the disk image is still mounted at $m"* ]] || false
+  [[ "$output" == *"Cleanup did not finish"* ]] || false
+}
+
+@test "macOS: the work directory cannot be removed: said so, and the gate does not exit 0" {
+  need_mac
+  mkdir -p "$T/fake"; local realrm; realrm="$(command -v rm)"
+  printf '#!/bin/sh\ncase "$*" in *paranoid-verify.*) exit 1 ;; esac\nexec %s "$@"\n' "$realrm" > "$T/fake/rm"
+  chmod +x "$T/fake/rm"
+  PATH="$T/fake:$PATH" run bash "$SCRIPT" --gui-image "$B/good.dmg"
+  local m; m="$(mountpoint_of_run)"; rm -rf "${m%/mnt}"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"the work directory was not removed"* ]] || false
+  grep -q '^hdiutil detach' "$LOG" || false
+}
+
+@test "macOS: a signal while the image is mounted, and another during cleanup: detached, work directory gone, exit 2" {
+  need_mac
+  FAKE_CODESIGN=hold FAKE_DETACH=hold bash "$SCRIPT" --gui-image "$B/good.dmg" > "$T/out" 2>&1 &
+  local pid=$! i rc
+  for i in $(seq 100); do [[ -e "$T/held" ]] && break; sleep 0.1; done
+  kill -TERM "$pid"; : > "$T/release"
+  for i in $(seq 100); do [[ -e "$T/held2" ]] && break; sleep 0.1; done
+  kill -TERM "$pid"; : > "$T/release2"
+  rc=0; wait "$pid" || rc=$?
+  local m; m="$(mountpoint_of_run)"
+  [ -e "$T/held2" ]
+  [ "$rc" -eq 2 ]
+  grep -q '^hdiutil detach' "$LOG" || false
+  [ ! -e "${m%/mnt}" ] || { rm -rf "${m%/mnt}"; false; }
 }

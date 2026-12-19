@@ -349,13 +349,16 @@ CLI и лаунчер по-прежнему en/ru.
    `GUI_VERSION` в `verify-releases.sh`, команды скачивания в `README.md` и `README.ru.md` (`gui-vX.Y.Z`,
    `ParanoidTools-X.Y.Z.dmg`; sha256 в README вписать после сборки). Тег `gui-vX.Y.Z` на этот коммит, push тега.
 2. С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; затем
-   `bash verify-releases.sh --gui-image build/ParanoidTools-X.Y.Z.dmg` → код 0.
+   `bash verify-releases.sh --gui-image gui/macos-app/build/ParanoidTools-X.Y.Z.dmg` → код 0.
 3. Черновик релиза ровно с одним файлом:
    `gh release create gui-vX.Y.Z --draft --title gui-vX.Y.Z gui/macos-app/build/ParanoidTools-X.Y.Z.dmg`.
-4. Actions → `gui-sign` → Run workflow, `tag = gui-vX.Y.Z`. Workflow проверяет тег, версии в lockstep, что релиз —
-   черновик ровно с образом, проверки Apple и версию внутри (`--gui-image`, `stapler`), только потом пишет
-   `SHA256SUMS`, подписывает `RELEASE_SIGNING_KEY`, загружает, скачивает три файла обратно, сверяет с
-   закреплённым ключом и публикует. Любой сбой оставляет черновик невидимым.
+4. Actions → `gui-sign` → Run workflow, `tag = gui-vX.Y.Z`, `commit` = полный 40-символьный SHA утверждённого
+   коммита выпуска (тег обязан указывать на него, иначе отказ). Workflow проверяет тег и коммит, версии в
+   lockstep, что релиз — черновик с образом, проверки Apple и версию внутри (`--gui-image`, `stapler`), только
+   потом пишет `SHA256SUMS`, подписывает `RELEASE_SIGNING_KEY`, загружает, скачивает три файла обратно, сверяет
+   с закреплённым ключом, ещё раз читает релиз (по-прежнему черновик ровно с тремя файлами) и публикует. Любой
+   сбой оставляет черновик невидимым. Повторный запуск после сбоя разрешён: оставшиеся от него `SHA256SUMS` /
+   `SHA256SUMS.sig` принимаются, пересоздаются и заменяются (`--clobber`).
 5. После публикации: `bash verify-releases.sh --gui` → подпись и версия «проверено», свежесть «не удалось
    проверить», код 2.
 

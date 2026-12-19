@@ -5,20 +5,27 @@ name: gui-sign
 # (gui/macos-app/build.sh --notarize); this workflow is then run by hand on that draft.
 #
 # Fail-closed, in this order — nothing is signed before every check passed:
-#   1. strict tag grammar gui-vX.Y.Z; check out the tag's commit;
+#   1. strict tag grammar gui-vX.Y.Z; check out the tag; its commit == the `commit` input (the full
+#      SHA the owner approved), so a moved or mistaken tag is refused;
 #   2. lockstep: tag version == MARKETING_VERSION (project.yml) == the GUI_VERSION pin in
 #      verify-releases.sh == the image named in the README download commands;
-#   3. the release is a DRAFT (a published one is refused) holding exactly ParanoidTools-X.Y.Z.dmg;
+#   3. the release is a DRAFT (a published one is refused) holding ParanoidTools-X.Y.Z.dmg, plus at most
+#      the SHA256SUMS / SHA256SUMS.sig a failed earlier run left (a re-run regenerates and replaces them);
 #   4. Apple's checks of the image and the app inside, and the version inside == the tag:
 #      `verify-releases.sh --gui-image` (the same code users run with --gui), plus the stapled ticket;
 #   5. SHA256SUMS (one line), signed exactly like release.yml; uploaded to the draft;
-#   6. all three files downloaded back and verified against the PINNED public key; then publish.
+#   6. all three files downloaded back and verified against the PINNED public key; the release is read
+#      again — still a draft, exactly the three files — and only then published.
 # A failure anywhere leaves the release a draft: invisible to the public.
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: 'Draft GUI release to sign and publish (gui-vX.Y.Z)'
+        required: true
+        type: string
+      commit:
+        description: 'Full 40-hex SHA of the release commit you approved (the tag must point at it)'
         required: true
         type: string
 
@@ -29,21 +36,33 @@ jobs:
   sign:
     runs-on: macos-latest
     steps:
-      - name: Validate the tag
+      - name: Validate the tag and the commit
         env:
           TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
         run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Commit '$COMMIT' is not a full 40-hex SHA — refusing to sign." >&2
+            exit 1
+          fi
           if [[ ! "$TAG" =~ ^gui-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             echo "Tag '$TAG' does not match gui-vX.Y.Z — refusing to sign." >&2
             exit 1
           fi
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
-          echo "VER=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          { echo "TAG=$TAG"; echo "VER=${BASH_REMATCH[1]}"; echo "COMMIT=$COMMIT"; } >> "$GITHUB_ENV"
 
       # Pinned by commit, as in release.yml: this job holds the signing key.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           ref: refs/tags/${{ inputs.tag }}
+
+      - name: The tag must point at the approved commit
+        run: |
+          head="$(git rev-parse HEAD)"
+          if [ "$head" != "$COMMIT" ]; then
+            echo "$TAG points at $head, not at the approved commit $COMMIT — refusing to sign." >&2
+            exit 1
+          fi
 
       - name: Pinned versions must be in lockstep with the tag
         run: |
@@ -53,29 +72,42 @@ jobs:
           grep -Eq "^GUI_VERSION=\"${VER//./\\.}\"\$" verify-releases.sh \
             || { echo "verify-releases.sh: GUI_VERSION pin is not $VER" >&2; bad=1; }
           # The README download commands are checked here, at release time only: until the signed
-          # release exists they keep naming the previous image.
+          # release exists they keep naming the previous image. grep: 0 found, 1 not found, 2+ could
+          # not read — each grep runs on its own, so a read error is never taken for "no match".
+          url="releases/download/gui-v$VER/ParanoidTools-$VER.dmg"
           for f in README.md README.ru.md; do
-            hits="$(grep -oE 'ParanoidTools-[0-9]+\.[0-9]+\.[0-9]+\.dmg|download/gui-v[0-9]+\.[0-9]+\.[0-9]+/' "$f" | sort -u)"
-            [ -n "$hits" ] || { echo "$f: no GUI download command found" >&2; bad=1; continue; }
-            stale="$(printf '%s\n' "$hits" | grep -vFx -e "ParanoidTools-$VER.dmg" -e "download/gui-v$VER/" | tr '\n' ' ')"
-            [ -z "$stale" ] || { echo "$f still names: $stale(the tag is $VER)" >&2; bad=1; }
+            rc=0; grep -qF -- "$url" "$f" || rc=$?
+            case "$rc" in
+              0) ;;
+              1) echo "$f: the download URL $url is missing" >&2; bad=1 ;;
+              *) echo "$f: could not read (grep exit $rc)" >&2; bad=1; continue ;;
+            esac
+            # No other GUI version in a download URL or an image file name.
+            rc=0; hits="$(grep -oE 'ParanoidTools-[0-9]+\.[0-9]+\.[0-9]+\.dmg|download/gui-v[0-9]+\.[0-9]+\.[0-9]+/' "$f")" || rc=$?
+            [ "$rc" -le 1 ] || { echo "$f: could not read (grep exit $rc)" >&2; bad=1; continue; }
+            rc=0; stale="$(grep -vFx -e "ParanoidTools-$VER.dmg" -e "download/gui-v$VER/" <<< "$hits")" || rc=$?
+            [ "$rc" -le 1 ] || { echo "$f: grep exit $rc" >&2; bad=1; continue; }
+            [ -z "$stale" ] || { echo "$f still names: $(tr '\n' ' ' <<< "$stale")(the tag is $VER)" >&2; bad=1; }
           done
           [ "$bad" -eq 0 ] || exit 1
 
-      - name: The release must be a draft holding exactly the image
+      - name: The release must be a draft holding the image (plus what a failed run left)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
-          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(",")')"
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | sort | join(",")')"
           if [ "$draft" != "true" ]; then
             echo "$TAG is not a draft release (isDraft=$draft) — refusing to sign a published release." >&2
             exit 1
           fi
-          if [ "$assets" != "ParanoidTools-$VER.dmg" ]; then
-            echo "$TAG must hold exactly ParanoidTools-$VER.dmg, holds: $assets" >&2
-            exit 1
-          fi
+          # A re-run after a partial upload finds SHA256SUMS and/or its .sig; both are regenerated.
+          case "$assets" in
+            "ParanoidTools-$VER.dmg" | "ParanoidTools-$VER.dmg,SHA256SUMS" | "ParanoidTools-$VER.dmg,SHA256SUMS.sig" \
+              | "ParanoidTools-$VER.dmg,SHA256SUMS,SHA256SUMS.sig") ;;
+            *) echo "$TAG must hold ParanoidTools-$VER.dmg (and at most SHA256SUMS, SHA256SUMS.sig), holds: $assets" >&2
+               exit 1 ;;
+          esac
 
       - name: Download the image
         env:
@@ -120,7 +152,7 @@ jobs:
       - name: Upload the manifest and its signature to the draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/SHA256SUMS dist/SHA256SUMS.sig
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/SHA256SUMS dist/SHA256SUMS.sig
 
       - name: Verify what GitHub actually stored, then publish
         env:
@@ -148,5 +180,12 @@ jobs:
             shasum -a 256 -c SHA256SUMS
             cmp "ParanoidTools-$VER.dmg" "../dist/ParanoidTools-$VER.dmg"
           )
+          # Read the release again right before publishing: still a draft, exactly the three files.
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | sort | join(",")')"
+          if [ "$draft" != "true" ] || [ "$assets" != "ParanoidTools-$VER.dmg,SHA256SUMS,SHA256SUMS.sig" ]; then
+            echo "Before publishing: isDraft=$draft, holds: $assets — expected a draft with exactly the three files." >&2
+            exit 1
+          fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "Published $TAG."

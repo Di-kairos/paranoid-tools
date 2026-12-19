@@ -40,8 +40,8 @@
 # the image (size-capped) matches it → on macOS only, before mounting: Developer ID of team
 # TA24A89R8H, Gatekeeper, stapled ticket → mounted read-only in a private directory, the app
 # (no symlinks) is com.dikairos.paranoidtools of the same team, Gatekeeper → its
-# CFBundleShortVersionString == the pin. Same three results and exit codes as --rubis. Releases
-# up to 0.2.1 predate the signature: "could not verify". Off macOS only Ed25519 + SHA-256 run,
+# CFBundleShortVersionString == the pin. Same three results and exit codes as --rubis. Only the
+# pinned release is checked; without its SHA256SUMS: "could not verify". Off macOS only Ed25519 + SHA-256 run,
 # and the result says so. Any PT_VERIFY_* override prints a TEST RUN banner first.
 # --gui-image FILE runs only the Apple and version checks on a local image: the pre-sign gate of
 # .github/workflows/gui-sign.yml, not a user check (it proves nothing about what was published).
@@ -115,8 +115,8 @@ t() {
     ru:g_r_nc_cnv) printf 'не проверялась: проверку подписи не удалось довести до конца' ;;
     en:g_r_fresh) printf 'there is no trusted, time-limited statement of the latest release; a correctly signed old release can be served again, so "this is the newest release" cannot be established' ;;
     ru:g_r_fresh) printf 'нет доверенного источника актуальной версии с ограниченным сроком действия; старый подписанный выпуск можно подсовывать снова, поэтому «это последний выпуск» подтвердить нельзя' ;;
-    en:g_r_nomanifest) printf 'this release was published before signing was introduced (0.2.1 and older), or the manifest is missing; the disk image was not downloaded' ;;
-    ru:g_r_nomanifest) printf 'выпуск опубликован до введения подписи (0.2.1 и старше), либо манифеста нет; образ не скачивался' ;;
+    en:g_r_nomanifest) printf 'the pinned release has no SHA256SUMS (not published yet, or published without one); the disk image was not downloaded' ;;
+    ru:g_r_nomanifest) printf 'у закреплённого выпуска нет SHA256SUMS (ещё не опубликован или опубликован без него); образ не скачивался' ;;
     en:g_r_fetch) printf 'could not download %s: %s' "$2" "$3" ;;
     ru:g_r_fetch) printf 'не удалось скачать %s: %s' "$2" "$3" ;;
     en:g_r_local) printf 'cannot read the local image %s' "$2" ;;
@@ -143,8 +143,22 @@ t() {
     ru:g_r_gate_dmg) printf 'Gatekeeper не принимает образ как нотаризованный: %s' "$2" ;;
     en:g_r_gate_app) printf 'Gatekeeper does not accept the app as notarized: %s' "$2" ;;
     ru:g_r_gate_app) printf 'Gatekeeper не принимает приложение как нотаризованное: %s' "$2" ;;
-    en:g_r_staple) printf 'the disk image has no valid stapled notarization ticket: %s' "$2" ;;
-    ru:g_r_staple) printf 'у образа нет действительного приложенного билета нотаризации: %s' "$2" ;;
+    en:g_r_staple) printf 'the stapled ticket could not be validated: %s' "$2" ;;
+    ru:g_r_staple) printf 'приложенный билет нотаризации не удалось подтвердить: %s' "$2" ;;
+    en:g_r_noos) printf 'cannot tell the operating system (uname failed or printed nothing)' ;;
+    ru:g_r_noos) printf 'не удалось определить операционную систему (uname не сработал или ничего не вывел)' ;;
+    en:g_r_need) printf 'the tool %s is not installed' "$2" ;;
+    ru:g_r_need) printf 'не установлена программа %s' "$2" ;;
+    en:g_r_read) printf 'could not measure %s (reading it or computing its SHA-256 failed)' "$2" ;;
+    ru:g_r_read) printf 'не удалось измерить %s (не прочиталось или не вычислился SHA-256)' "$2" ;;
+    en:g_r_signers) printf 'could not write the list of allowed signers' ;;
+    ru:g_r_signers) printf 'не удалось записать список допустимых подписантов' ;;
+    en:g_r_toobig_f) printf '%s is larger than the %s-byte limit; it was not checked' "$2" "$3" ;;
+    ru:g_r_toobig_f) printf '%s больше предела в %s байт; он не проверялся' "$2" "$3" ;;
+    en:g_r_ver_cnv) printf 'could not read the version of the app inside the image: %s' "$2" ;;
+    ru:g_r_ver_cnv) printf 'не удалось прочитать версию приложения в образе: %s' "$2" ;;
+    en:g_s_clean) printf ' Cleanup did not finish (see the note above), so the exit code is at least 2.' ;;
+    ru:g_s_clean) printf ' Уборка не завершилась (см. внимание выше), поэтому код выхода не меньше 2.' ;;
     en:g_n_nostapler) printf '; the stapled ticket was not checked (stapler is part of the Xcode command line tools)' ;;
     ru:g_n_nostapler) printf '; приложенный билет нотаризации не проверялся (stapler входит в Xcode command line tools)' ;;
     en:g_r_mount) printf 'could not mount the disk image read-only: %s' "$2" ;;
@@ -192,14 +206,6 @@ if [[ "${1:-}" == "--rubis" ]]; then
   t no_runtime "$helper"; exit 2
 fi
 
-for tool in curl ssh-keygen; do
-  command -v "$tool" >/dev/null 2>&1 || { t need "$tool"; exit 1; }
-done
-# Cross-platform sha256: shasum (macOS) or sha256sum (Linux).
-if command -v shasum >/dev/null 2>&1; then SHA() { shasum -a 256 "$@"; }
-elif command -v sha256sum >/dev/null 2>&1; then SHA() { sha256sum "$@"; }
-else t need "shasum / sha256sum"; exit 1; fi
-
 # Paranoid Tools, the window app (--gui; --gui-image FILE is the pre-sign gate of gui-sign.yml).
 # Pinned; .github/workflows/gui-sign.yml refuses to sign a tag that differs from it.
 GUI_VERSION="0.2.2"
@@ -230,15 +236,20 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   gc() { if [[ -t 1 ]]; then printf '\033[%sm%s\033[0m' "$1" "$2"; else printf '%s' "$2"; fi; }
 
   SIG=cnv; SIG_WHY="$(t g_r_unchecked)"; VER=cnv; VER_WHY="$(t g_r_unchecked)"
-  W=""; MNT=""
+  W=""; MNT=""; GDIRTY=0
+  # GDIRTY=1: the image could not be detached or the work directory removed — never exit 0 then.
   gcleanup() {
+    trap '' INT TERM HUP   # a second signal must not cut the cleanup short
     if [[ -n "$MNT" ]]; then
-      local m="$MNT"; MNT=""
+      local m="$MNT" mounts; MNT=""
       gx hdiutil detach "$m"; [[ "$RC" -eq 0 ]] || gx hdiutil detach -force "$m"
-      # Still mounted: keep the work directory too (it holds the mount point).
-      if [[ "$RC" -ne 0 ]] && /sbin/mount | grep -qF " on $m ("; then t g_n_mounted "$m"; W=""; fi
+      # Gone only when the mount table could be read and no longer lists it; otherwise keep the
+      # work directory too (it holds the mount point).
+      if [[ "$RC" -ne 0 ]] && { ! mounts="$(/sbin/mount)" || [[ "$mounts" == *" on $m ("* ]]; }; then
+        t g_n_mounted "$m"; W=""; GDIRTY=1
+      fi
     fi
-    if [[ -n "$W" ]]; then rm -rf "$W" 2>/dev/null || t g_n_workdir "$W"; W=""; fi
+    if [[ -n "$W" ]]; then rm -rf "$W" 2>/dev/null || { t g_n_workdir "$W"; GDIRTY=1; }; W=""; fi
   }
   trap gcleanup EXIT
   trap 'exit 2' INT TERM HUP
@@ -261,8 +272,9 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
     [[ -n "$bad" ]] && sum="$(t g_s_bad "$bad")"
     [[ -n "$ok" ]] && sum="${sum:+$sum }$(t g_s_ok "$ok")"
     [[ -n "$open" ]] && sum="${sum:+$sum }$(t g_s_open "$open")"
+    [[ "$GDIRTY" -eq 1 && -z "$bad" ]] && sum="$sum$(t g_s_clean)"
     printf '%s\n' "$sum"
-    if [[ -n "$bad" ]]; then exit 1; elif [[ -n "$open" ]]; then exit 2; else exit 0; fi
+    if [[ -n "$bad" ]]; then exit 1; elif [[ -n "$open" || "$GDIRTY" -eq 1 ]]; then exit 2; else exit 0; fi
   }
   # The check ends at the first failure: $1 = bad (MISMATCH) or cnv (could not verify).
   gstop() { SIG="$1"; SIG_WHY="$2"; VER=cnv; VER_WHY="$(t "g_r_nc_$1")"; gfinish; }
@@ -279,7 +291,14 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
     return 1
   }
 
-  OS="$("$(gtool uname)" 2>/dev/null)"
+  # Every measurement is checked on its own: one that failed is "could not verify", never a verdict.
+  num='^[0-9]+$'; hex64='^[0-9a-f]{64}$'
+  gsize() { # file: SIZE = its byte count on disk
+    SIZE="$(wc -c < "$1")" && SIZE="${SIZE//[[:space:]]/}" && [[ "$SIZE" =~ $num ]] \
+      || gstop cnv "$(t g_r_read "${1##*/}")"
+  }
+
+  if ! OS="$("$(gtool uname)" 2>/dev/null)" || [[ -z "$OS" ]]; then gstop cnv "$(t g_r_noos)"; fi
   if [[ "$OS" == Darwin ]]; then
     # Private work directory (mktemp: 0700) in the per-user temporary directory from getconf —
     # never TMPDIR, which whoever starts this script can point anywhere. Ours, not writable by others.
@@ -298,27 +317,48 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   if [[ "$LOCAL" -eq 1 ]]; then
     if [[ ! -f "${2:-}" ]] || ! cp -- "$2" "$IMG"; then gstop cnv "$(t g_r_local "${2:-}")"; fi
   else
-    # a. The signed manifest of the pinned tag. No manifest = a release from before the signature.
+    # Only this mode downloads and verifies: its tools are checked here, not for --gui-image.
+    for tool in curl ssh-keygen; do
+      command -v "$tool" >/dev/null 2>&1 || gstop cnv "$(t g_r_need "$tool")"
+    done
+    if command -v shasum >/dev/null 2>&1; then SHA() { shasum -a 256 "$@"; }
+    elif command -v sha256sum >/dev/null 2>&1; then SHA() { sha256sum "$@"; }
+    else gstop cnv "$(t g_r_need "shasum / sha256sum")"; fi
+    # a. The signed manifest of the pinned tag. No manifest = the pinned release is not signed (yet).
+    #    The 64 KiB caps hold on the bytes on disk too: older curl ignores --max-filesize on a stream.
     gfetch SHA256SUMS "$W/SHA256SUMS" 65536
     case $? in 0) ;; 4) gstop cnv "$(t g_r_nomanifest)" ;; *) gstop cnv "$(t g_r_fetch SHA256SUMS "$GERR")" ;; esac
+    gsize "$W/SHA256SUMS"; (( SIZE <= 65536 )) || gstop cnv "$(t g_r_toobig_f SHA256SUMS 65536)"
+    msize="$SIZE"
     gfetch SHA256SUMS.sig "$W/SHA256SUMS.sig" 65536
     case $? in 0) ;; 4) gstop bad "$(t g_r_nosig)" ;; *) gstop cnv "$(t g_r_fetch SHA256SUMS.sig "$GERR")" ;; esac
+    gsize "$W/SHA256SUMS.sig"; (( SIZE <= 65536 )) || gstop cnv "$(t g_r_toobig_f SHA256SUMS.sig 65536)"
     # b. Ed25519 over the manifest, against the pinned key, namespace "file" (as release.yml signs).
-    printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" > "$W/allowed_signers"
+    #    126/127 (cannot run) and 129-254 (killed by a signal) are no verdict on the signature.
+    printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" 2>/dev/null > "$W/allowed_signers" \
+      || gstop cnv "$(t g_r_signers)"
     ssh-keygen -Y verify -f "$W/allowed_signers" -I "$PRINCIPAL" -n file \
-      -s "$W/SHA256SUMS.sig" < "$W/SHA256SUMS" >/dev/null 2>&1 || gstop bad "$(t g_r_sigbad)"
+      -s "$W/SHA256SUMS.sig" < "$W/SHA256SUMS" >/dev/null 2>&1
+    rc=$?
+    if (( rc == 126 || rc == 127 || (rc >= 129 && rc <= 254) )); then
+      gstop cnv "$(t g_r_tool ssh-keygen "exit $rc")"
+    fi
+    (( rc == 0 )) || gstop bad "$(t g_r_sigbad)"
     # c. Exactly one line, for exactly this image, nothing before or after it.
-    line=""; IFS= read -r line < "$W/SHA256SUMS"
+    line="$(head -n 1 < "$W/SHA256SUMS")" || gstop cnv "$(t g_r_read SHA256SUMS)"
     re='^([0-9a-f]{64})  (.+)$'
     if [[ "$line" =~ $re ]]; then want="${BASH_REMATCH[1]}"; name="${BASH_REMATCH[2]}"; else want=""; name=""; fi
-    if [[ -z "$want" || "$name" != "$IMG_NAME" ]] || (( $(wc -c < "$W/SHA256SUMS") != ${#line} + 1 )); then
+    if [[ -z "$want" || "$name" != "$IMG_NAME" ]] || (( msize != ${#line} + 1 )); then
       gstop bad "$(t g_r_manifest "$IMG_NAME")"
     fi
     # d. The image, size-capped (curl, then the bytes on disk), and its SHA-256.
     gfetch "$IMG_NAME" "$IMG" "$GUI_MAX"
     case $? in 0) ;; 63) gstop cnv "$(t g_r_toobig "$GUI_MAX")" ;; *) gstop cnv "$(t g_r_fetch "$IMG_NAME" "$GERR")" ;; esac
-    (( $(wc -c < "$IMG") <= GUI_MAX )) || gstop cnv "$(t g_r_toobig "$GUI_MAX")"
-    [[ "$(SHA "$IMG" | awk '{print $1}')" == "$want" ]] || gstop bad "$(t g_r_hash)"
+    gsize "$IMG"; (( SIZE <= GUI_MAX )) || gstop cnv "$(t g_r_toobig "$GUI_MAX")"
+    got="$(SHA "$IMG")" || gstop cnv "$(t g_r_read "$IMG_NAME")"
+    got="${got%% *}"
+    [[ "$got" =~ $hex64 ]] || gstop cnv "$(t g_r_read "$IMG_NAME")"
+    [[ "$got" == "$want" ]] || gstop bad "$(t g_r_hash)"
     # g. Not macOS: Ed25519 + SHA-256 only, and the result says so.
     if [[ "$OS" != Darwin ]]; then
       SIG=ok; SIG_WHY="$(t g_r_sig_other)"; VER=cnv; VER_WHY="$(t g_r_needmac)"; gfinish
@@ -331,10 +371,12 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   DEVID='anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists'
   DEVID+=' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
   DEVID+=" and certificate leaf[subject.OU] = \"$GUI_TEAM\""
+  # codesign(1): 0 valid, 1 verification failed, 3 requirement not satisfied; 2 (bad arguments)
+  # and anything else (cannot run, killed by a signal) gave no verdict.
   gsign() { # what-for-the-reason, codesign args…
     local key="$1"; shift
     gx codesign "$@"
-    (( RC < 126 )) || gstop cnv "$(t g_r_tool codesign "$OUT")"
+    [[ "$RC" -eq 0 || "$RC" -eq 1 || "$RC" -eq 3 ]] || gstop cnv "$(t g_r_tool codesign "exit $RC: $OUT")"
     (( RC == 0 )) || gstop bad "$(t "$key" "$OUT")"
   }
   # spctl(8): 0 accepted, 3 denied; anything else (or killed by a signal) gave no verdict.
@@ -348,9 +390,9 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   ggate g_r_gate_dmg --type open --context context:primary-signature -vv "$IMG"
   note=""
   if [[ -x "$(gtool stapler)" ]]; then
+    # stapler's exit codes are not documented well enough to be a verdict (spctl gave Gatekeeper's).
     gx stapler validate "$IMG"
-    (( RC < 126 )) || gstop cnv "$(t g_r_tool stapler "$OUT")"
-    (( RC == 0 )) || gstop bad "$(t g_r_staple "$OUT")"
+    (( RC == 0 )) || gstop cnv "$(t g_r_staple "exit $RC: $OUT")"
   else
     note="$(t g_n_nostapler)"
   fi
@@ -370,11 +412,20 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   SIG=ok
   if [[ "$LOCAL" -eq 1 ]]; then SIG_WHY="$(t g_r_sig_local "$note")"; else SIG_WHY="$(t g_r_sig_mac "$note")"; fi
   gx plutil -extract CFBundleShortVersionString raw -o - "$PL"
-  if (( RC >= 126 )); then VER=cnv; VER_WHY="$(t g_r_tool plutil "$OUT")"
-  elif [[ "$RC" -eq 0 && "$ALL" == "$GUI_VERSION" ]]; then VER=ok; VER_WHY="$(t g_r_ver_ok)"
-  else VER=bad; VER_WHY="$(t g_r_ver_bad "$([[ "$RC" -eq 0 ]] && echo "$ALL" || echo "?")")"; fi
+  # Only a version that was read and differs is a MISMATCH; a failed extraction is no verdict.
+  if (( RC != 0 )); then VER=cnv; VER_WHY="$(t g_r_ver_cnv "exit $RC: $OUT")"
+  elif [[ "$ALL" == "$GUI_VERSION" ]]; then VER=ok; VER_WHY="$(t g_r_ver_ok)"
+  else VER=bad; VER_WHY="$(t g_r_ver_bad "$ALL")"; fi
   gfinish
 fi
+
+for tool in curl ssh-keygen; do
+  command -v "$tool" >/dev/null 2>&1 || { t need "$tool"; exit 1; }
+done
+# Cross-platform sha256: shasum (macOS) or sha256sum (Linux).
+if command -v shasum >/dev/null 2>&1; then SHA() { shasum -a 256 "$@"; }
+elif command -v sha256sum >/dev/null 2>&1; then SHA() { sha256sum "$@"; }
+else t need "shasum / sha256sum"; exit 1; fi
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" > "$W/allowed_signers"
