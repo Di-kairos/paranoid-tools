@@ -548,9 +548,10 @@ SH
   printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nchmod 000 "$(dirname "$f")"\n' > "$bin/vim"; chmod +x "$bin/vim"
   run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
   chmod 700 "$work/d"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   echo "$output" | grep -q "could NOT be deleted"
   [ -z "$(echo "$output" | grep 'Draft shredded')" ]   # a bare `! cmd` never fails a bats test
+  [ -n "$(ls -A "$work/d")" ]                          # the draft really is still there
   rm -rf "$work"
 }
 
@@ -588,8 +589,77 @@ SH
   # the file is absent there, yet the draft still exists.
   printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nd="$(dirname "$f")"\nmv "$d" "$d.moved"\nmkdir "$d"\n' > "$bin/vim"; chmod +x "$bin/vim"
   run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   echo "$output" | grep -q "could NOT be deleted"
   [ -z "$(echo "$output" | grep 'Draft shredded')" ]
+  [ -n "$(ls -A "$work/d.moved")" ]   # the draft really is still there
   rm -rf "$work"
+}
+
+@test "a failed detach inside new is retried by the EXIT trap (two hdiutil calls)" {
+  work="$(mktemp -d)"; mkdir "$work/d"; ed="$work/ed"; _fake_editor "$ed"
+  export GD_EDITED_PATH="$work/edited" GD_EDITED_MODE="$work/mode"
+  run env ST_LOCALE=en EDITOR="$ed" W="$work" bash -c "
+    source '$SCRIPT'
+    _pick_draft_dir() { printf '%s\tram\t/dev/disk99' \"\$W/d\"; }
+    hdiutil() { echo x >> \"\$W/calls\"; [ \"\$(wc -l < \"\$W/calls\")\" -gt 1 ]; }
+    cmd_new
+  "
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q "Draft shredded"
+  [ "$(wc -l < "$work/calls" | tr -d ' ')" = 2 ]
+  rm -rf "$work"
+}
+
+@test "an editor that exits non-zero still gets the failure note when the draft stays" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nchmod 500 "$(dirname "$f")"\nexit 3\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  chmod 700 "$work/d"
+  [ "$status" -eq 1 ]
+  echo "$output" | grep -q "could NOT be deleted"
+  [ -z "$(echo "$output" | grep 'Draft shredded')" ]
+  [ -n "$(ls -A "$work/d")" ]
+  rm -rf "$work"
+}
+
+@test "an editor that exits non-zero keeps its exit code once the draft is gone" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nexit 3\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  [ "$status" -eq 3 ]
+  echo "$output" | grep -q "Draft shredded"
+  [ -z "$(ls -A "$work/d")" ]
+  rm -rf "$work"
+}
+
+@test "_draft_absent needs a readable listing without the name" {
+  work="$(mktemp -d)"; : > "$work/f"
+  run bash -c "source '$SCRIPT'; _draft_absent '$work' '$work/f'"
+  [ "$status" -ne 0 ]
+  rm "$work/f"
+  run bash -c "source '$SCRIPT'; _draft_absent '$work' '$work/f'"
+  [ "$status" -eq 0 ]
+  # A name that -e cannot see (dangling symlink) is still in the listing: not absent.
+  ln -s /nonexistent "$work/f"
+  run bash -c "source '$SCRIPT'; _draft_absent '$work' '$work/f'"
+  [ "$status" -ne 0 ]
+  ln -s "$work" "$work.link"   # and the same through a symlinked directory
+  run bash -c "source '$SCRIPT'; _draft_absent '$work.link' '$work.link/f'"
+  rm "$work.link" "$work/f"
+  [ "$status" -ne 0 ]
+  chmod 300 "$work"   # searchable, not listable: absence cannot be shown
+  run bash -c "source '$SCRIPT'; _draft_absent '$work' '$work/f'"
+  chmod 700 "$work"
+  [ "$status" -ne 0 ]
+  rm -rf "$work"
+}
+
+@test "_dir_id prints device:inode or nothing" {
+  run bash -c "source '$SCRIPT'; _dir_id /"
+  echo "$output" | grep -Eq '^[0-9]+:[0-9]+$'
+  run bash -c "source '$SCRIPT'; stat() { echo garbage; return 1; }; _dir_id /"
+  [ -z "$output" ]
+  run bash -c "source '$SCRIPT'; stat() { echo garbage; return 0; }; _dir_id /"
+  [ -z "$output" ]
 }
