@@ -43,6 +43,9 @@
 # CFBundleShortVersionString == the pin. Same three results and exit codes as --rubis. Only the
 # pinned release is checked; without its SHA256SUMS: "could not verify". Off macOS only Ed25519 + SHA-256 run,
 # and the result says so. Any PT_VERIFY_* override prints a TEST RUN banner first.
+# Not defended, as for --rubis: a process that controls this script's environment (PATH decides
+# which curl, ssh-keygen and shasum run; BASH_ENV, exported functions), and any process running
+# as the same user, which can swap the image in the work directory between the checks.
 # --gui-image FILE runs only the Apple and version checks on a local image: the pre-sign gate of
 # .github/workflows/gui-sign.yml, not a user check (it proves nothing about what was published).
 set -uo pipefail
@@ -214,8 +217,8 @@ GUI_BUNDLE="com.dikairos.paranoidtools"
 GUI_APP="ParanoidTools.app"   # what gui/macos-app/build.sh builds and make-dmg.sh puts in the image
 if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   # Any PT_VERIFY_* replaces a trust anchor, the source or the tools: say so before anything else.
-  overrides="$(compgen -v PT_VERIFY_ | tr '\n' ' ')"
-  [[ -n "$overrides" ]] && t g_banner "${overrides% }"
+  overrides="$(compgen -v PT_VERIFY_)"   # no external tool: the banner must not depend on PATH
+  [[ -n "$overrides" ]] && t g_banner "${overrides//$'\n'/ }"
   GUI_MAX="${PT_VERIFY_GUI_MAX:-536870912}"   # 512 MiB; the 0.2.1 image is a few MB
   IMG_NAME="ParanoidTools-$GUI_VERSION.dmg"
   LOCAL=0; [[ "$1" == "--gui-image" ]] && LOCAL=1
@@ -226,7 +229,7 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
     if [[ -n "${PT_VERIFY_TOOLS:-}" ]]; then printf '%s/%s\n' "$PT_VERIFY_TOOLS" "$1"; return; fi
     case "$1" in
       spctl) echo /usr/sbin/spctl ;;
-      stapler) local d; d="$(/usr/bin/xcode-select -p 2>/dev/null)" && [[ -n "$d" ]] \
+      stapler) local d; d="$(/usr/bin/env -u DEVELOPER_DIR /usr/bin/xcode-select -p 2>/dev/null)" && [[ -n "$d" ]] \
                  && echo "$d/usr/bin/stapler" || echo /nonexistent/stapler ;;
       *) echo "/usr/bin/$1" ;;
     esac
