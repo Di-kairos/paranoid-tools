@@ -23,8 +23,15 @@
 # 1 a mismatch, 2 incomplete (always 2 or 1 today: freshness cannot be verified yet).
 # Rubis is signed with raw Ed25519 (Sparkle), which neither ssh-keygen nor the system
 # LibreSSL can check, hence the helper. Build it from source, from the repository root
-# (needs only the Xcode command line tools; Foundation + CryptoKit, no packages):
+# (needs only the Xcode command line tools; Foundation + CryptoKit, no packages), then sign
+# it with the hardened runtime so dyld ignores DYLD_INSERT_LIBRARIES — a helper without it
+# is refused:
 #   swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift
+#   codesign -f -s - -o runtime rubis-verify/rubis-verify
+# Not defended: a process that controls this script's own environment (BASH_ENV, exported
+# functions) — run rubis-verify/rubis-verify directly when the environment is not trusted;
+# and any process running as the same user, which can replace the helper or swap the image
+# in its work directory.
 # The default mode below (the five tools) does not use the helper and is unchanged.
 set -uo pipefail
 
@@ -57,15 +64,24 @@ t() {
     ru:nothing)  echo "Проверять было нечего — ни один релиз не проверен." ;;
     en:problems) echo "There are problems — see ✗." ;;
     ru:problems) echo "Есть проблемы — см. ✗." ;;
-    en:no_helper) printf '\033[33m? Rubis Music: could not verify: helper missing (%s)\033[0m\nBuild it: swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift\n' "$2" ;;
-    ru:no_helper) printf '\033[33m? Rubis Music: не удалось проверить: нет помощника (%s)\033[0m\nСоберите его: swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift\n' "$2" ;;
+    en:no_helper) printf '\033[33m? Rubis Music: could not verify: helper missing (%s)\033[0m\nBuild it:\n%s\n' "$2" "$RV_BUILD" ;;
+    ru:no_helper) printf '\033[33m? Rubis Music: не удалось проверить: нет помощника (%s)\033[0m\nСоберите его:\n%s\n' "$2" "$RV_BUILD" ;;
+    en:no_runtime) printf '\033[33m? Rubis Music: could not verify: the helper was not built with the hardened runtime (%s)\033[0m\nBuild it:\n%s\n' "$2" "$RV_BUILD" ;;
+    ru:no_runtime) printf '\033[33m? Rubis Music: не удалось проверить: помощник собран без hardened runtime (%s)\033[0m\nСоберите его:\n%s\n' "$2" "$RV_BUILD" ;;
   esac
 }
 
 if [[ "${1:-}" == "--rubis" ]]; then
   helper="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/rubis-verify/rubis-verify"
-  [[ -f "$helper" && -x "$helper" ]] && exec "$helper"
-  t no_helper "$helper"; exit 2
+  RV_BUILD='  swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift
+  codesign -f -s - -o runtime rubis-verify/rubis-verify'
+  [[ -f "$helper" && -x "$helper" ]] || { t no_helper "$helper"; exit 2; }
+  # Without the hardened runtime dyld loads DYLD_INSERT_LIBRARIES into the helper.
+  sig="$(/usr/bin/codesign -d --verbose=4 "$helper" 2>&1)"
+  if [[ "$sig" =~ flags=0x[0-9a-f]+\(([a-z,-]*)\) && ",${BASH_REMATCH[1]}," == *,runtime,* ]]; then
+    exec "$helper"
+  fi
+  t no_runtime "$helper"; exit 2
 fi
 
 for tool in curl ssh-keygen; do

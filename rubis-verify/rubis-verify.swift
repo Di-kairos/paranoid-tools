@@ -2,8 +2,12 @@
 // (com.dikairos.escapement) without trusting the update feed, the GitHub account
 // that hosts it, or the app itself. Foundation + CryptoKit only, one file.
 //
-// Build (production):
+// Build (production) — compile, then sign with the hardened runtime, which makes dyld ignore
+// DYLD_INSERT_LIBRARIES and the like (a plain swiftc build is only linker-signed and loads them;
+// verify-releases.sh --rubis refuses such a helper). Ad-hoc identity here; a shipped copy
+// carries a Developer ID:
 //   swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift
+//   codesign -f -s - -o runtime rubis-verify/rubis-verify
 // Build (tests only — NEVER ship this one):
 //   swiftc -O -D RUBIS_VERIFY_TESTING -o <somewhere>/rubis-verify-test rubis-verify/rubis-verify.swift
 //
@@ -23,6 +27,11 @@
 // What it never does: run anything from the image, mount an image whose bytes did not
 // pass the Ed25519 check and Apple's checks, read the feed's XML before its signature
 // verified, take the key from the feed, the app or the environment (production build).
+//
+// Not defended: a process that controls the environment of the bash wrapper
+// verify-releases.sh (BASH_ENV, exported functions) — run this binary directly when that
+// environment is not trusted; and any process running as the same user, which can swap the
+// image in the work directory between the checks or replace this helper.
 
 import CryptoKit
 import Foundation
@@ -46,6 +55,9 @@ let dmgPrefix = "https://github.com/Di-kairos/rubis-releases/releases/download/"
 let pinnedFeedHosts: Set<String> = ["raw.githubusercontent.com"]
 // GitHub answers a release download with a redirect to its asset storage.
 let pinnedDMGHosts: Set<String> = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
+// Set to true once the first signed feed is published. Then an unsigned feed can only mean
+// the signature was removed on the way, and it is a signature MISMATCH (exit 1).
+let feedSigningRequired = false
 let sparkleNS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 let maxFeedBytes = 2 << 20      // the live feed with 41 releases is ~44 KB
 let maxDMGBytes = 512 << 20     // the 0.11.10 image is ~13 MB
@@ -79,6 +91,7 @@ struct Config {
     var feedHosts = pinnedFeedHosts
     var dmgHosts = pinnedDMGHosts
     var dmgBase = dmgPrefix          // where the image for an accepted URL is fetched from
+    var requireSignedFeed = feedSigningRequired
     var tools: [String: String?] = [
         "codesign": "/usr/bin/codesign",
         "spctl": "/usr/sbin/spctl",
@@ -103,7 +116,13 @@ FileHandle.standardError.write(Data((testBanner + "\n").utf8))
 if let k = env["RV_TEST_PUBKEY"], let d = Data(base64Encoded: k) { cfg.key = d }
 if let r = env["RV_TEST_REVOKED"] { cfg.revoked.append(r) }
 if let f = env["RV_TEST_FEED_URL"], let u = URL(string: f) { cfg.feedURL = u; cfg.feedHosts = [u.host ?? ""] }
-if let b = env["RV_TEST_DMG_BASE"] { cfg.dmgBase = b }
+if let b = env["RV_TEST_DMG_BASE"] {
+    cfg.dmgBase = b
+    if let h = URL(string: b)?.host, !h.isEmpty { cfg.dmgHosts = [h] }   // the tests' loopback server
+}
+// One more allowed host (for both downloads), to show that an allowed host is still refused over http.
+if let h = env["RV_TEST_EXTRA_HOST"] { cfg.feedHosts.insert(h); cfg.dmgHosts.insert(h) }
+if let v = env["RV_TEST_FEED_SIGNING_REQUIRED"] { cfg.requireSignedFeed = v == "1" }
 if let dir = env["RV_TEST_TOOLS_DIR"] {
     for name in ["codesign", "spctl", "hdiutil", "stapler"] { cfg.tools[name] = dir + "/" + name }
 }
@@ -288,7 +307,15 @@ final class Fetcher: NSObject, URLSessionDataDelegate {
     let done = DispatchSemaphore(value: 0)
     init(limit: Int, hosts: Set<String>) { self.limit = limit; self.hosts = hosts }
 
-    func allowed(_ u: URL?) -> Bool { u?.scheme == "https" && hosts.contains(u?.host ?? "") }
+    func allowed(_ u: URL?) -> Bool {
+        guard let u, let host = u.host, hosts.contains(host) else { return false }
+        #if RUBIS_VERIFY_TESTING
+        // Test build only: plain http to the tests' loopback server, so the real download
+        // code runs in the tests. The production build has no such branch.
+        if u.absoluteString.hasPrefix("http://127.0.0.1:") { return true }
+        #endif
+        return u.scheme == "https"
+    }
 
     func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse,
                     newRequest req: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
@@ -592,13 +619,19 @@ let (content, feedSig): (Data, Data)
 switch extractSignedFeed(feed) {
 case .unsigned:
     // Today's state (until Rubis 0.11.11): nothing in the feed is authenticated, so none
-    // of it is used — not even to pick the image to download.
+    // of it is used — not even to pick the image to download. An attacker on the way can
+    // also strip the block from a signed feed: the reason says both.
+    if cfg.requireSignedFeed {
+        signatureMismatch(Msg(
+            en: "the update feed carries no signature, but Rubis feeds are signed — the signature was removed on the way; nothing in it can be trusted; the disk image was not downloaded",
+            ru: "в ленте обновлений нет подписи, хотя ленты Rubis подписываются, — подпись удалили по дороге; ничему в ней верить нельзя; образ не скачивался"))
+    }
     signature = Outcome(state: .couldNotVerify, reason: Msg(
-        en: "the update feed is not signed yet, so nothing in it can be trusted; the disk image was not downloaded",
-        ru: "лента обновлений ещё не подписана, ничему в ней верить нельзя; образ не скачивался"))
+        en: "the update feed carries no signature — either it is not signed yet (true until Rubis 0.11.11) or the signature was removed on the way; nothing in it can be trusted; the disk image was not downloaded",
+        ru: "в ленте обновлений нет подписи — либо она ещё не подписана (так до Rubis 0.11.11), либо подпись удалили по дороге; ничему в ней верить нельзя; образ не скачивался"))
     version = Outcome(state: .couldNotVerify, reason: Msg(
-        en: "the update feed is not signed yet: there is no authenticated announcement of a release",
-        ru: "лента обновлений ещё не подписана: подтверждённого объявления выпуска нет"))
+        en: "the update feed carries no signature — either it is not signed yet (true until Rubis 0.11.11) or the signature was removed on the way: there is no authenticated announcement of a release; the disk image was not downloaded",
+        ru: "в ленте обновлений нет подписи — либо она ещё не подписана (так до Rubis 0.11.11), либо подпись удалили по дороге: подтверждённого объявления выпуска нет; образ не скачивался"))
     finish()
 case .malformed(let m):
     signatureMismatch(m)
@@ -644,7 +677,26 @@ guard ed25519Valid(top.signature, dmg) else {
 }
 
 // The verified bytes go to a private directory (0700); every later step reads this copy.
-let work = NSTemporaryDirectory() + "rubis-verify.XXXXXX"
+// Its parent is the per-user temporary directory from confstr — never TMPDIR, which whoever
+// starts this program can point anywhere — and it must be ours and closed to others.
+func darwinUserTempDir() -> String? {
+    let n = confstr(_CS_DARWIN_USER_TEMP_DIR, nil, 0)
+    guard n > 0 else { return nil }
+    var buf = [CChar](repeating: 0, count: n)
+    guard confstr(_CS_DARWIN_USER_TEMP_DIR, &buf, n) == n else { return nil }
+    return String(cString: buf)
+}
+var workParent = darwinUserTempDir()
+#if RUBIS_VERIFY_TESTING
+if let p = env["RV_TEST_WORK_PARENT"] { workParent = p }
+#endif
+var parentStat = stat()
+guard let parent = workParent, lstat(parent, &parentStat) == 0, parentStat.st_mode & S_IFMT == S_IFDIR,
+      parentStat.st_uid == getuid(), parentStat.st_mode & 0o022 == 0 else {
+    stopIncomplete(Msg(en: "the per-user temporary directory (\(workParent ?? "unknown")) is not a directory owned by this user and closed to others",
+                       ru: "личный временный каталог (\(workParent ?? "неизвестен")) — не каталог этого пользователя, закрытый для других"))
+}
+let work = (parent.hasSuffix("/") ? parent : parent + "/") + "rubis-verify.XXXXXX"
 var template = Array(work.utf8CString)
 guard mkdtemp(&template) != nil else { stopIncomplete(Msg(en: "cannot create a private work directory", ru: "не удалось создать рабочий каталог")) }
 workDir = String(cString: template)

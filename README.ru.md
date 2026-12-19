@@ -122,7 +122,9 @@ PowerShell-двойник и оба установщика): непровере�
 
 `bash verify-releases.sh --rubis` отдельным режимом проверяет верхний выпуск в ленте
 обновлений соседнего приложения Rubis Music — через маленький помощник, собранный из одного
-файла на Swift (`swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift`).
+файла на Swift и подписанный с hardened runtime (`swiftc -O -o rubis-verify/rubis-verify
+rubis-verify/rubis-verify.swift`, затем `codesign -f -s - -o runtime rubis-verify/rubis-verify`;
+помощник без hardened runtime не запускается).
 Результатов три и они раздельные — подпись, версия, свежесть, — каждый *проверено*, *не совпало* или *не
 удалось проверить*. Свежесть пока всегда *не удалось проверить*: нет надёжного источника
 того, какой выпуск последний, поэтому верно подписанный старый выпуск не отличить от нового.

@@ -119,7 +119,9 @@ That is the claim in the heading, executable. More on what is tested and how:
 
 `bash verify-releases.sh --rubis` checks the top release in the Rubis update feed (the
 sibling app Rubis Music) in a separate mode, through a small helper built from one Swift file
-(`swiftc -O -o rubis-verify/rubis-verify rubis-verify/rubis-verify.swift`). It gives three
+and signed with the hardened runtime (`swiftc -O -o rubis-verify/rubis-verify
+rubis-verify/rubis-verify.swift`, then `codesign -f -s - -o runtime rubis-verify/rubis-verify`;
+a helper without the hardened runtime is refused). It gives three
 separate results — signature, version, freshness — each *verified*, *mismatch* or *could
 not verify*. Freshness is always *could not verify* for now: nothing trustworthy says which
 release is the latest, so a correctly signed old release cannot be told from the newest.

@@ -6,7 +6,7 @@
 # setup_file compiles the helper twice: the production build (no test seams at all) and the
 # test build (-D RUBIS_VERIFY_TESTING: throwaway key, file:// fixtures, fake Apple tools from
 # RV_TEST_TOOLS_DIR). Keys are throwaway Ed25519 keys made here; disk images are synthetic
-# (hdiutil create); no network is used. The fake codesign/spctl/stapler only model Apple's
+# (hdiutil create); no network beyond a loopback server on 127.0.0.1 that some tests start. The fake codesign/spctl/stapler only model Apple's
 # verdicts — these tests prove what the helper does with them, not what Apple's tools do.
 # hdiutil is the real one, behind a wrapper that logs every call.
 #
@@ -20,7 +20,10 @@ setup_file() {
   ROOT="${BATS_TEST_DIRNAME}/.."
   export B="${BATS_FILE_TMPDIR}"
   local src="${RV_SRC:-$ROOT/rubis-verify/rubis-verify.swift}"
-  swiftc -O -o "$B/rv-prod" "$src"
+  # The production build exactly as documented; rv-prod-plain is the same binary before codesign.
+  swiftc -O -o "$B/rv-prod-plain" "$src"
+  cp "$B/rv-prod-plain" "$B/rv-prod"
+  codesign -f -s - -o runtime "$B/rv-prod" 2>/dev/null
   swiftc -O -D RUBIS_VERIFY_TESTING -o "$B/rv-test" "$src"
   swiftc -O -o "$B/sign" "$ROOT/test/rubis-sign.swift"
   "$B/sign" keygen "$B/key" > "$B/key.pub"
@@ -65,6 +68,47 @@ exec /usr/bin/hdiutil "$@"
 EOF
   chmod +x "$B/tools/"*
 
+  # Loopback HTTP server for the tests of the real download code (test build only allows
+  # http://127.0.0.1). Binds port 0, writes the port it got; routes by the first path part:
+  #   /plain/<f>  <f> with its Content-Length       /nolen/<f>  <f> + 4096 bytes, no Content-Length
+  #   /biglen/<f> Content-Length 1000 above the size /404/<f>    404
+  #   /redir/<n>/<f> n redirects, then /plain/<f>    /tohost/<f> redirect to localhost (not allowed)
+  #   /toscheme/<f> redirect to file:///etc/hosts
+  # Every request path is appended to <root>/server.log.
+  cat > "$B/server.py" <<'EOF'
+import http.server, os, sys
+root = sys.argv[1]
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+    def log_message(self, *a): pass
+    def go(self, loc):
+        self.send_response(302); self.send_header("Location", loc); self.end_headers()
+    def do_GET(self):
+        with open(os.path.join(root, "server.log"), "a") as f: f.write(self.path + "\n")
+        mode, _, rest = self.path.lstrip("/").partition("/")
+        if mode == "redir":
+            n, _, f = rest.partition("/")
+            return self.go("/redir/%d/%s" % (int(n) - 1, f) if int(n) > 1 else "/plain/" + f)
+        if mode == "tohost": return self.go("http://localhost:%d/plain/%s" % (port, rest))
+        if mode == "toscheme": return self.go("file:///etc/hosts")
+        path = os.path.join(root, rest)
+        if mode == "404" or ".." in rest or not os.path.isfile(path):
+            self.send_response(404); self.end_headers(); return
+        data = open(path, "rb").read()
+        self.send_response(200)
+        if mode == "plain": self.send_header("Content-Length", str(len(data)))
+        if mode == "biglen": self.send_header("Content-Length", str(len(data) + 1000))
+        if mode == "nolen": data += b"x" * 4096
+        self.end_headers()
+        try: self.wfile.write(data)
+        except OSError: pass
+s = http.server.HTTPServer(("127.0.0.1", 0), H)
+port = s.server_address[1]
+with open(os.path.join(root, "port.tmp"), "w") as f: f.write(str(port))
+os.rename(os.path.join(root, "port.tmp"), os.path.join(root, "port"))
+s.serve_forever()
+EOF
+
   # A plist outside any image that already says the "right" version — the symlink trap's bait.
   plist 0.11.11 42 > "$B/bait-Info.plist"
   mkdmg good 0.11.11 42
@@ -93,6 +137,22 @@ setup() {
   export RV_TEST_FEED_URL="file://$T/appcast.xml" RV_TEST_DMG_BASE="file://$T/dl/"
   export RV_TEST_TOOLS_DIR="$B/tools" RV_TEST_LOG="$T/log" PT_LANG=en
   : > "$T/log"
+}
+
+teardown() {
+  if [[ -f "$T/server.pid" ]]; then
+    kill "$(cat "$T/server.pid")" 2>/dev/null; wait "$(cat "$T/server.pid")" 2>/dev/null
+  fi
+  return 0
+}
+
+# Starts the loopback server over $T; sets PORT. Fails the test if it does not come up in 5 s.
+serve() {
+  python3 -I "$B/server.py" "$T" >/dev/null 2>&1 3>&- &
+  echo $! > "$T/server.pid"
+  local i; for i in $(seq 50); do [[ -f "$T/port" ]] && break; sleep 0.1; done
+  PORT="$(cat "$T/port")"
+  : > "$T/server.log"
 }
 
 # The feed in the Rubis format; the top release signs the bytes of $1 (default: the good image).
@@ -154,9 +214,27 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
 @test "unsigned feed (today's live state): could not verify, image not downloaded, exit 2" {
   write_feed; rv
   [ "$status" -eq 2 ]
-  [[ "$output" == *"? signature: could not verify"*"not signed yet"* ]] || false
-  [[ "$output" == *"? version: could not verify"*"not signed yet"* ]] || false
+  # A stripped signature looks exactly like this: the reason must not reassure.
+  [[ "$output" == *"? signature: could not verify"*"carries no signature"*"not signed yet"*"removed on the way"*"not downloaded"* ]] || false
+  [[ "$output" == *"? version: could not verify"*"carries no signature"*"not signed yet"*"removed on the way"*"not downloaded"* ]] || false
   [[ "$output" != *"✓"* ]] || false
+  image_untouched
+  PT_LANG=ru rv
+  [[ "$output" == *"нет подписи"*"удалили по дороге"* ]] || false
+}
+
+@test "feedSigningRequired: when true, an unsigned (stripped) feed is a signature mismatch, exit 1" {
+  write_feed; sign_feed
+  sed -i '' '/^<!-- sparkle-signatures:$/,$d' "$T/appcast.xml"   # strip the signature block
+  ! grep -q sparkle-signatures "$T/appcast.xml" || false
+  RV_TEST_FEED_SIGNING_REQUIRED=1 rv
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"*"carries no signature"*"removed on the way"* ]] || false
+  image_untouched
+  RV_TEST_FEED_SIGNING_REQUIRED=0 rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"carries no signature"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
   image_untouched
 }
 
@@ -456,6 +534,125 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [[ "$output" != *"✓"* ]] || false
   [[ "$output" == *"could not download the update feed from raw.githubusercontent.com"* ]] || false
   ! strings "$B/rv-prod" | grep -q 'RV_TEST_' || false
+  # Nor the test build's plain-http loopback allowance.
+  strings "$B/rv-test" | grep -q 'http://127\.0\.0\.1:'
+  ! strings "$B/rv-prod" | grep -q '127\.0\.0\.1' || false
+}
+
+@test "hardened runtime: an injected DYLD_INSERT_LIBRARIES constructor has no effect; a helper without it is refused" {
+  command -v cc >/dev/null || skip "no C compiler"
+  # The constructor would end the helper with exit 0 before it checks anything.
+  printf '#include <fcntl.h>\n#include <unistd.h>\n__attribute__((constructor)) static void c(void) { close(open("%s", O_CREAT|O_WRONLY, 0600)); _exit(0); }\n' \
+    "$T/injected" > "$T/inject.c"
+  cc -dynamiclib -o "$T/inject.dylib" "$T/inject.c"
+  /usr/bin/codesign -d --verbose=4 "$B/rv-prod" 2>&1 | grep -q 'flags=0x[0-9a-f]*([a-z,-]*runtime'
+  # sandbox-exec (SIP-protected) drops DYLD_* from its own environment: /usr/bin/env sets it again.
+  # Control: the very same build before codesign -o runtime runs the constructor.
+  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod-plain"
+  [ "$status" -eq 0 ]
+  [ -f "$T/injected" ]
+  rm "$T/injected"
+  run sandbox-exec -p '(version 1)(allow default)(deny network*)' /usr/bin/env DYLD_INSERT_LIBRARIES="$T/inject.dylib" "$B/rv-prod"
+  [ "$status" -eq 2 ]
+  [ ! -f "$T/injected" ]
+  [[ "$output" == *"could not download the update feed from raw.githubusercontent.com"* ]] || false
+  # verify-releases.sh --rubis refuses the build without the hardened runtime, without running it.
+  mkdir -p "$T/s/rubis-verify"
+  cp "${BATS_TEST_DIRNAME}/../verify-releases.sh" "$T/s/"
+  cp "$B/rv-prod-plain" "$T/s/rubis-verify/rubis-verify"
+  run bash "$T/s/verify-releases.sh" --rubis
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"could not verify: the helper was not built with the hardened runtime"* ]] || false
+  [[ "$output" == *"codesign -f -s - -o runtime rubis-verify/rubis-verify"* ]] || false
+  [[ "$output" != *"release check"* ]] || false
+}
+
+@test "real downloader over loopback http: a normal 200 verifies" {
+  write_feed; sign_feed; serve
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/plain/appcast.xml" RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/plain/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"✓ signature: verified"* ]] || false
+  [[ "$output" == *"✓ version: verified"* ]] || false
+  grep -qx '/plain/appcast.xml' "$T/server.log"
+  grep -qx '/plain/dl/v0.11.11/RubisMusic-0.11.11.dmg' "$T/server.log"
+  no_mounts
+}
+
+@test "real downloader: redirect to a host not on the allow-list, or off the allowed scheme, is refused" {
+  write_feed; sign_feed; serve
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/tohost/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"redirect to localhost refused"* ]] || false
+  ! grep -q '^/plain/' "$T/server.log" || false
+  # localhost made an allowed host: the redirect is still refused — plain http is not allowed to it.
+  RV_TEST_EXTRA_HOST=localhost RV_TEST_FEED_URL="http://127.0.0.1:$PORT/tohost/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"redirect to localhost refused (only HTTPS to 127.0.0.1, localhost)"* ]] || false
+  ! grep -q '^/plain/' "$T/server.log" || false
+  # A redirect to another scheme (file:) is refused too.
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/toscheme/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the update feed"* ]] || false
+  [[ "$output" != *"✓"* ]] || false
+  # The same for the image: a redirect off the allow-list is never followed.
+  RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/tohost/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the disk image"*"redirect to localhost refused"* ]] || false
+  ! grep -q '^/plain/' "$T/server.log" || false
+  never_mounted
+}
+
+@test "real downloader: more than 5 redirects is could not verify; 5 are followed" {
+  write_feed; sign_feed; serve
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/redir/6/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the update feed"*"refused"* ]] || false
+  ! grep -q '^/plain/' "$T/server.log" || false
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/redir/5/appcast.xml" RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/plain/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"✓ signature: verified"* ]] || false
+}
+
+@test "real downloader: HTTP 404 is could not verify" {
+  write_feed; sign_feed; serve
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/404/appcast.xml" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the update feed"*"HTTP 404"* ]] || false
+  RV_TEST_FEED_URL="http://127.0.0.1:$PORT/plain/appcast.xml" RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/404/dl/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"could not download the disk image: HTTP 404"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
+  never_mounted
+}
+
+@test "real downloader: Content-Length above the signed length, or a longer body without one, is a length mismatch" {
+  write_feed; sign_feed; serve
+  export RV_TEST_FEED_URL="http://127.0.0.1:$PORT/plain/appcast.xml"
+  RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/biglen/dl/" rv
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"*"sends or announces more than"*"the signed feed says"* ]] || false
+  RV_TEST_DMG_BASE="http://127.0.0.1:$PORT/nolen/dl/" rv
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"*"sends or announces more than"*"the signed feed says"* ]] || false
+  never_mounted
+}
+
+@test "the work directory ignores TMPDIR and must be private to this user" {
+  write_feed; sign_feed
+  mkdir -m 777 "$T/hostile"
+  TMPDIR="$T/hostile/" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"✓ signature: verified"* ]] || false
+  local mnt; mnt="$(sed -n 's/^hdiutil attach .* -mountpoint \(.*\/mnt\) .*\.dmg$/\1/p' "$T/log")"
+  [[ "$mnt" == "$(getconf DARWIN_USER_TEMP_DIR)"rubis-verify.*/mnt ]] || false
+  [[ "$mnt" != "$T/hostile"* ]] || false
+  # A parent directory others can write to is refused (test-only override of the confstr path).
+  : > "$T/log"
+  RV_TEST_WORK_PARENT="$T/hostile" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"not a directory owned by this user and closed to others"* ]] || false
+  never_mounted
+  [ -z "$(ls -A "$T/hostile")" ]
 }
 
 @test "verify-releases.sh --rubis: helper at the fixed path only; missing helper is 'could not verify'" {
@@ -467,6 +664,7 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [[ "$output" == *"could not verify: helper missing"* ]] || false
   [[ "$output" != *"FAKE-FROM-PATH"* ]] || false
   mkdir "$T/s/rubis-verify"; cp "$B/rv-test" "$T/s/rubis-verify/rubis-verify"
+  codesign -f -s - -o runtime "$T/s/rubis-verify/rubis-verify" 2>/dev/null
   write_feed; sign_feed
   run bash "$T/s/verify-releases.sh" --rubis
   [ "$status" -eq 2 ]
