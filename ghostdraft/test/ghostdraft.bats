@@ -540,3 +540,56 @@ SH
   [[ "$output" != *"Draft shredded"* ]]
   rm -rf "$work"
 }
+
+@test "a draft in a directory that became unreadable is not reported as shredded" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  # The editor takes away all access to the draft's directory: the file can no longer be seen,
+  # and 'not seen' must not read as 'gone'.
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nchmod 000 "$(dirname "$f")"\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  chmod 700 "$work/d"
+  [ "$status" -ne 0 ]
+  echo "$output" | grep -q "could NOT be deleted"
+  [ -z "$(echo "$output" | grep 'Draft shredded')" ]   # a bare `! cmd` never fails a bats test
+  rm -rf "$work"
+}
+
+@test "a draft deleted on the second attempt is reported as shredded, not as an error" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"; ed="$work/ed"; _fake_editor "$ed"
+  export GD_EDITED_PATH="$work/edited" GD_EDITED_MODE="$work/mode"
+  # rm fails once, then works: the verdict is the final state, not the first attempt.
+  printf '#!/usr/bin/env bash\nif [ ! -e "%s/rm-failed" ]; then : > "%s/rm-failed"; exit 1; fi\nexec /bin/rm "$@"\n' "$work" "$work" > "$bin/rm"; chmod +x "$bin/rm"
+  run env ST_LOCALE=en EDITOR="$ed" PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  [ -e "$work/rm-failed" ]
+  [ "$status" -eq 0 ]
+  [ -z "$(echo "$output" | grep 'could NOT be deleted')" ]
+  echo "$output" | grep -q "Draft shredded"
+  [ ! -e "$(cat "$work/edited")" ]
+  /bin/rm -rf "$work"
+}
+
+@test "a failed RAM-disk detach keeps the device, so the EXIT trap retries it" {
+  run bash -c "
+    source '$SCRIPT'
+    hdiutil() { return 1; }
+    _GD_RAM_DEV=/dev/disk99; _gd_cleanup
+    printf 'after-fail=%s\n' \"\$_GD_RAM_DEV\"
+    hdiutil() { return 0; }
+    _gd_cleanup
+    printf 'after-ok=%s\n' \"\$_GD_RAM_DEV\"
+  "
+  echo "$output" | grep -q "^after-fail=/dev/disk99$"
+  echo "$output" | grep -q "^after-ok=$"
+}
+
+@test "a draft whose directory was swapped for another one is not reported as shredded" {
+  work="$(mktemp -d)"; bin="$work/bin"; mkdir -p "$bin"
+  # The editor moves the draft's directory away and puts an empty one at the same path:
+  # the file is absent there, yet the draft still exists.
+  printf '#!/usr/bin/env bash\nfor f; do :; done\nprintf x > "$f"\nd="$(dirname "$f")"\nmv "$d" "$d.moved"\nmkdir "$d"\n' > "$bin/vim"; chmod +x "$bin/vim"
+  run env -u EDITOR ST_LOCALE=en PATH="$bin:$STUBS:/usr/bin:/bin" GHOSTDRAFT_DIR="$work/d" bash "$SCRIPT" new
+  [ "$status" -ne 0 ]
+  echo "$output" | grep -q "could NOT be deleted"
+  [ -z "$(echo "$output" | grep 'Draft shredded')" ]
+  rm -rf "$work"
+}

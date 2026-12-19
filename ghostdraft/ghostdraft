@@ -434,13 +434,17 @@ _clip_put() {
   return 0
 }
 
+# device:inode of a directory (symlinks followed): tells the draft's own directory from another
+# one put at the same path. GNU form first: GNU `stat -f` does not fail, it prints garbage.
+_dir_id() { stat -Lc '%d:%i' "$1" 2>/dev/null || stat -Lf '%d:%i' "$1" 2>/dev/null || true; }
+
 # Trap: shred the file → clean editor residue → detach the RAM disk (if ours).
 _gd_cleanup() {
   _shred_file "$_GD_DRAFT_FILE" || true   # under set -e a failure here must not skip the detach
   _clean_editor_residue "$_GD_DRAFT_FILE"
   if [[ -n "$_GD_RAM_DEV" ]]; then
-    hdiutil detach "$_GD_RAM_DEV" >/dev/null 2>&1 || true
-    _GD_RAM_DEV=""
+    # Forget the device only once it is really gone: a failed detach is retried by the EXIT trap.
+    if hdiutil detach "$_GD_RAM_DEV" >/dev/null 2>&1; then _GD_RAM_DEV=""; fi
   fi
 }
 
@@ -477,6 +481,7 @@ cmd_new() {
   f="$(mktemp "${dir%/}/.ghostdraft.XXXXXX")" || { err "$(t new_no_loc)"; _gd_cleanup; exit 3; }
   chmod 600 "$f"
   _GD_DRAFT_FILE="$f"
+  local dir_id; dir_id="$(_dir_id "$dir")"
   trap _gd_cleanup EXIT INT TERM
 
   case "$kind" in
@@ -552,16 +557,18 @@ cmd_new() {
 
   [[ $use_clip == 1 ]] && { _clip_put "$f" || true; }   # the clipboard must not break the shred
 
-  # Shred NOW and check, so the note below reports a deletion that happened; the EXIT trap
-  # repeats it idempotently and detaches the RAM disk.
-  local shred_ok=1
-  _shred_file "$f" || shred_ok=0
-  _clean_editor_residue "$f"
-  [[ -e "$f" ]] && shred_ok=0
-  # Detach the RAM disk now, so the verdict is final: a draft on a detached RAM disk is gone with
-  # it; one whose directory is still there (unreadable or not) may still be on disk.
+  # Shred and detach NOW, so the note below reports what happened; the EXIT trap repeats it
+  # idempotently. The verdict is the final state only, and "gone" needs proof: either our RAM
+  # disk was detached (the bytes went with it), or the directory is the one the draft was made in,
+  # can be searched, and the file is not in it. A directory we can no longer look into, or another
+  # one at the same path, proves nothing — the draft may still be there.
+  _shred_file "$f" || true   # first attempt; _gd_cleanup below is the second
   _gd_cleanup
-  if [[ $shred_ok == 0 && ( -e "$f" || -d "$(dirname "$f")" ) ]]; then err "$(t new_shred_fail "$f")"; exit 1; fi
+  local gone=0
+  if [[ -n "$ram_dev" && -z "$_GD_RAM_DEV" ]]; then gone=1
+  elif [[ -d "$dir" && -x "$dir" && -n "$dir_id" && "$(_dir_id "$dir")" == "$dir_id" && ! -e "$f" ]]; then gone=1
+  fi
+  if [[ $gone == 0 ]]; then err "$(t new_shred_fail "$f")"; exit 1; fi
   if [[ $_builtin_vim == 1 ]]; then info "$(t new_residue_vim)"; else warn "$(t new_residue)"; fi
   # cleanup fires via trap EXIT (shred + residue cleanup + RAM detach).
 }
