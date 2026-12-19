@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+## [0.5.18] — 2026-12-19
+
+### Added
+- **Украинский язык (macOS и Windows).** Все сообщения и справка написаны по-украински, а не
+  переведены с русского. Язык берётся из `ST_LANG=uk` или из локали системы (`uk_UA` / `uk-UA`).
+  Строка без украинского варианта показывается по-английски, а не именем ключа.
+
+### Changed
+- **Подтверждение просит «введи yes»** — на «ты», как и весь остальной текст (русский и
+  украинский).
+
 ## [0.5.17] — 2026-12-03
 
 ### Fixed
@@ -629,7 +640,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.17...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.18...HEAD
+[0.5.18]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.17...securetrash-v0.5.18
 [0.5.17]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.16...securetrash-v0.5.17
 [0.5.16]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...securetrash-v0.5.16
 [0.5.15]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.14...securetrash-v0.5.15

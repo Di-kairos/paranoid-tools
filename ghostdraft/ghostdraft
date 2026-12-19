@@ -13,7 +13,7 @@
 # The full core comes in later packs; see README "Scope & limitations".
 set -euo pipefail
 
-VERSION="0.1.25"
+VERSION="0.1.26"
 
 # === BEGIN vendored common (pin: 5ffaf6f) ===
 # shellcheck shell=bash

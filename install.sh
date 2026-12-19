@@ -151,10 +151,10 @@ version_var_for() {
 # never used — in the monorepo it means "the latest release of ANY tool".
 tool_version_for() {
   case "$1" in
-    securetrash) echo "0.5.17" ;;
+    securetrash) echo "0.5.18" ;;
     vaultwatch)  echo "0.1.22" ;;
     panic)       echo "0.1.20" ;;
-    ghostdraft)  echo "0.1.25" ;;
+    ghostdraft)  echo "0.1.26" ;;
     seedsplit)   echo "0.5.11" ;;
   esac
 }
