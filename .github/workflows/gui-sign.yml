@@ -1,0 +1,152 @@
+name: gui-sign
+# Signs a release of the window app (Paranoid Tools, tag gui-vX.Y.Z) with the ecosystem's Ed25519
+# release key and publishes it (ark-hub D-011). The image itself is built, signed with the Developer
+# ID, notarized and uploaded as a DRAFT release on the machine that holds the Apple key
+# (gui/macos-app/build.sh --notarize); this workflow is then run by hand on that draft.
+#
+# Fail-closed, in this order — nothing is signed before every check passed:
+#   1. strict tag grammar gui-vX.Y.Z; check out the tag's commit;
+#   2. lockstep: tag version == MARKETING_VERSION (project.yml) == the GUI_VERSION pin in
+#      verify-releases.sh == the image named in the README download commands;
+#   3. the release is a DRAFT (a published one is refused) holding exactly ParanoidTools-X.Y.Z.dmg;
+#   4. Apple's checks of the image and the app inside, and the version inside == the tag:
+#      `verify-releases.sh --gui-image` (the same code users run with --gui), plus the stapled ticket;
+#   5. SHA256SUMS (one line), signed exactly like release.yml; uploaded to the draft;
+#   6. all three files downloaded back and verified against the PINNED public key; then publish.
+# A failure anywhere leaves the release a draft: invisible to the public.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Draft GUI release to sign and publish (gui-vX.Y.Z)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: macos-latest
+    steps:
+      - name: Validate the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^gui-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Tag '$TAG' does not match gui-vX.Y.Z — refusing to sign." >&2
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VER=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      # Pinned by commit, as in release.yml: this job holds the signing key.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Pinned versions must be in lockstep with the tag
+        run: |
+          bad=0
+          pv="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' gui/macos-app/project.yml)"
+          [ "$pv" = "$VER" ] || { echo "project.yml: MARKETING_VERSION is '$pv', the tag is $VER" >&2; bad=1; }
+          grep -Eq "^GUI_VERSION=\"${VER//./\\.}\"\$" verify-releases.sh \
+            || { echo "verify-releases.sh: GUI_VERSION pin is not $VER" >&2; bad=1; }
+          # The README download commands are checked here, at release time only: until the signed
+          # release exists they keep naming the previous image.
+          for f in README.md README.ru.md; do
+            hits="$(grep -oE 'ParanoidTools-[0-9]+\.[0-9]+\.[0-9]+\.dmg|download/gui-v[0-9]+\.[0-9]+\.[0-9]+/' "$f" | sort -u)"
+            [ -n "$hits" ] || { echo "$f: no GUI download command found" >&2; bad=1; continue; }
+            stale="$(printf '%s\n' "$hits" | grep -vFx -e "ParanoidTools-$VER.dmg" -e "download/gui-v$VER/" | tr '\n' ' ')"
+            [ -z "$stale" ] || { echo "$f still names: $stale(the tag is $VER)" >&2; bad=1; }
+          done
+          [ "$bad" -eq 0 ] || exit 1
+
+      - name: The release must be a draft holding exactly the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(",")')"
+          if [ "$draft" != "true" ]; then
+            echo "$TAG is not a draft release (isDraft=$draft) — refusing to sign a published release." >&2
+            exit 1
+          fi
+          if [ "$assets" != "ParanoidTools-$VER.dmg" ]; then
+            echo "$TAG must hold exactly ParanoidTools-$VER.dmg, holds: $assets" >&2
+            exit 1
+          fi
+
+      - name: Download the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "ParanoidTools-$VER.dmg"
+
+      - name: Apple's checks and the version inside (the code users run)
+        run: |
+          # Developer ID of team TA24A89R8H on the image, Gatekeeper (open), mounted read-only, the app is
+          # com.dikairos.paranoidtools with the same Developer ID, Gatekeeper (execute), and
+          # CFBundleShortVersionString == the pinned version == the tag (lockstep above). Exit 0 only
+          # when all of that verified.
+          bash verify-releases.sh --gui-image "dist/ParanoidTools-$VER.dmg"
+          # The verifier only notes a missing stapler; here the stapled ticket is mandatory.
+          xcrun stapler validate "dist/ParanoidTools-$VER.dmg"
+
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          shasum -a 256 "ParanoidTools-$VER.dmg" > SHA256SUMS
+          [ "$(wc -l < SHA256SUMS)" -eq 1 ] || { echo "SHA256SUMS is not one line" >&2; exit 1; }
+          cat SHA256SUMS
+
+      - name: Sign SHA256SUMS
+        working-directory: dist
+        env:
+          SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          # As release.yml: the dedicated ed25519 release key, namespace 'file'. No key → no release.
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "RELEASE_SIGNING_KEY is not set — aborting (signing is mandatory)." >&2
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f signing_key' EXIT
+          printf '%s\n' "$SIGNING_KEY" > signing_key
+          ssh-keygen -Y sign -f signing_key -n file SHA256SUMS
+          echo "Signed SHA256SUMS → SHA256SUMS.sig"
+
+      - name: Upload the manifest and its signature to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/SHA256SUMS dist/SHA256SUMS.sig
+
+      - name: Verify what GitHub actually stored, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir back
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir back
+          names="$(cd back && printf '%s ' *)"
+          if [ "$names" != "ParanoidTools-$VER.dmg SHA256SUMS SHA256SUMS.sig " ]; then
+            echo "The draft holds: $names — expected the image, SHA256SUMS and SHA256SUMS.sig." >&2
+            exit 1
+          fi
+          # Against the key pinned in verify-releases.sh (what users verify with), not the secret that
+          # just signed: a key rotated in Secrets but not in the verifier fails here, not at every user.
+          pubkey="$(grep -m1 '^PUB=' verify-releases.sh | grep -oE 'ssh-ed25519 [A-Za-z0-9+/=]+')"
+          principal="$(sed -n 's/^PRINCIPAL="\(.*\)"$/\1/p' verify-releases.sh)"
+          if [ -z "$pubkey" ] || [ -z "$principal" ]; then
+            echo "Could not read the pinned pubkey/principal out of verify-releases.sh." >&2
+            exit 1
+          fi
+          printf '%s namespaces="file" %s\n' "$principal" "$pubkey" > allowed_signers
+          (
+            cd back || exit 1
+            ssh-keygen -Y verify -f ../allowed_signers -I "$principal" -n file -s SHA256SUMS.sig < SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+            cmp "ParanoidTools-$VER.dmg" "../dist/ParanoidTools-$VER.dmg"
+          )
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          echo "Published $TAG."

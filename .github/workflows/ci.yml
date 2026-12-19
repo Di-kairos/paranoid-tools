@@ -65,14 +65,15 @@ jobs:
   rubis-verify:
     # The Rubis release verifier (rubis-verify/, verify-releases.sh --rubis) is macOS only, so its
     # bats tests are skipped in the Linux `launcher` job and run here: throwaway keys, stubbed
-    # Apple tools, a loopback server; no network and no signing identity.
+    # Apple tools, a loopback server; no network and no signing identity. The macOS half of the
+    # window-app verifier (verify-releases.sh --gui: real hdiutil mounts) runs here too.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - name: Install bats
         run: brew install bats-core
-      - name: bats (Rubis release verifier)
-        run: bats test/verify-rubis.bats
+      - name: bats (Rubis and window-app release verifiers)
+        run: bats test/verify-rubis.bats test/verify-gui.bats
 
   windows:
     # The Windows mirror `windows/paranoid.ps1` (PowerShell, BETA): Pester checks the orchestration
