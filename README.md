@@ -197,7 +197,16 @@ spctl --assess -v --type open --context context:primary-signature ParanoidTools-
 xcrun stapler validate ParanoidTools-0.2.1.dmg
 ```
 
-Unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
+From 0.2.2 on, a GUI release also carries a `SHA256SUMS` signed with the same Ed25519 release
+key as the CLIs, and `bash verify-releases.sh --gui` checks it end to end: the signature and the
+image's hash, then — on macOS — Apple's signature and notarization of the image and of the app
+inside, and that the app is the pinned version. It reports three results — signature, version,
+freshness — each verified, MISMATCH or could not verify; freshness cannot be verified yet, so even
+a good release ends with exit code 2. It checks only the release pinned in the script; while that
+release has no `SHA256SUMS` (before 0.2.2 is published), it reports the signature as "could not
+verify" and does not download the image.
+
+Up to 0.2.1, unlike the CLI releases, the image carries no Ed25519-signed `SHA256SUMS`: that key signs
 artifacts built in CI, and this one has to be built on the machine holding the Apple
 signing key. Apple's signature and the stapled ticket are the chain you verify here —
 plus the checksum above, and the source, which builds the same image with

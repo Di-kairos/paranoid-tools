@@ -343,6 +343,25 @@ sha256 `90b13682b002f84902079485b4cb5c9d12b66bd4b5da9a2c95058db9d49c9074`. Пр�
 Внутри — `3518258` (иконка, генератор `gui/macos-app/tools/render_icon.swift`) и `0aba6d9` (`uk`, все 125 строк).
 CLI и лаунчер по-прежнему en/ru.
 
+**Порядок выпуска окна с 0.2.2 (ark-hub D-011): черновик → `gui-sign.yml` → публикация.** 0.2.1 и старше не
+подписаны и задним числом не подписываются.
+1. Одним коммитом поднять версию в четырёх местах: `MARKETING_VERSION` в `gui/macos-app/project.yml`,
+   `GUI_VERSION` в `verify-releases.sh`, команды скачивания в `README.md` и `README.ru.md` (`gui-vX.Y.Z`,
+   `ParanoidTools-X.Y.Z.dmg`; контрольной суммы образа в README нет — только команда её посчитать). Тег `gui-vX.Y.Z` на этот коммит, push тега.
+2. С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; затем
+   `bash verify-releases.sh --gui-image gui/macos-app/build/ParanoidTools-X.Y.Z.dmg` → код 0.
+3. Черновик релиза ровно с одним файлом:
+   `gh release create gui-vX.Y.Z --draft --title gui-vX.Y.Z gui/macos-app/build/ParanoidTools-X.Y.Z.dmg`.
+4. Actions → `gui-sign` → Run workflow, `tag = gui-vX.Y.Z`, `commit` = полный 40-символьный SHA утверждённого
+   коммита выпуска (тег обязан указывать на него, иначе отказ). Workflow проверяет тег и коммит, версии в
+   lockstep, что релиз — черновик с образом, проверки Apple и версию внутри (`--gui-image`, `stapler`), только
+   потом пишет `SHA256SUMS`, подписывает `RELEASE_SIGNING_KEY`, загружает, скачивает три файла обратно, сверяет
+   с закреплённым ключом, ещё раз читает релиз (по-прежнему черновик ровно с тремя файлами) и публикует. Любой
+   сбой оставляет черновик невидимым. Повторный запуск после сбоя разрешён: оставшиеся от него `SHA256SUMS` /
+   `SHA256SUMS.sig` принимаются, пересоздаются и заменяются (`--clobber`).
+5. После публикации: `bash verify-releases.sh --gui` → подпись и версия «проверено», свежесть «не удалось
+   проверить», код 2.
+
 Бандл и `.dmg` — build-артефакты, в git не лежат (`.gitignore`), пересобираются из исходника.
 Фон образа и `.icns` — единственные ассеты, они в git есть; растеризатора SVG на машинах нет,
 оба нарисованы разово на CoreGraphics (генераторы, как и у `assets/logo.png`, не хранятся).
