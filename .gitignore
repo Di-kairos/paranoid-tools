@@ -25,3 +25,6 @@ __pycache__/
 # Window app (ark-hub D-006) — Xcode user state and local builds
 gui/macos-app/**/xcuserdata/
 gui/macos-app/build/
+
+# rubis-verify helper built locally from rubis-verify/rubis-verify.swift (see verify-releases.sh)
+rubis-verify/rubis-verify
