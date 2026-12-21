@@ -901,7 +901,7 @@ Describe 'Localization' {
         Resolve-PtLang -Override 'system' -SystemLang 'uk' | Should -Be 'uk'
         Get-PtL -Key 'vault_closed' -Lang 'uk' | Should -Be 'закритий'
         Get-PtL -Key 'notif_uac_declined_panic' -Lang 'uk' | Should -Match 'шифр-томи НЕ закрито'
-        Get-PtL -Key 'login_admin_on' -Lang 'uk' | Should -Match 'скомпрометує'
+        Get-PtL -Key 'login_admin_on' -Lang 'uk' | Should -Match 'скомпрометують'
         (Get-PtMenuSpec -VaultState 'closed' -Lang 'uk' -Elevated $true -FvOn $true -Mount '')[6].Label | Should -Be 'Відкрити сейф'
         # the Ukrainian apostrophe is U+02BC; U+2019 would be a string delimiter in PowerShell
         (($PtStrings.uk.Values) -join '') | Should -Not -Match ([string][char]0x2019)
