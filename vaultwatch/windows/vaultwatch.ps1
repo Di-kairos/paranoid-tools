@@ -42,9 +42,9 @@ $script:VW_CLOUD_TABLE = @(
 
 # --- locale ---
 function Get-VwLocale {
-    $want = $env:ST_LANG
-    if ($want) { if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' } }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:VW_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-VwLocale }
@@ -65,7 +65,7 @@ function Stop-VwCommand { param([int]$Code = 1) throw [VwExit]::new($Code) }
 function Confirm-Vw {
     param([string]$Prompt)
     if ($env:ST_ASSUME_YES -eq '1') { return $true }
-    $suffix = if ($script:VW_LOCALE -eq 'ru') { '[введи yes]' } else { '[type yes]' }
+    $suffix = if ($script:VW_LOCALE -in 'ru', 'uk') { '[введи yes]' } else { '[type yes]' }
     return ((Read-Host "$Prompt $suffix") -eq 'yes')
 }
 
@@ -75,103 +75,171 @@ function T {
     switch ("$($script:VW_LOCALE):$Key") {
         'en:unknown_cmd'   { return "Unknown command: $A" }
         'ru:unknown_cmd'   { return "Неизвестная команда: $A" }
+        'uk:unknown_cmd'   { return "Невідома команда: $A" }
         'en:need_ps7'      { return "vaultwatch requires PowerShell 7+ (pwsh); running under $A. TTL auto-dismount and hooks call pwsh.exe and will not fire on Windows PowerShell 5.1. Install PowerShell 7: https://aka.ms/powershell" }
         'ru:need_ps7'      { return "vaultwatch требует PowerShell 7+ (pwsh); запущен под $A. TTL-авторазмонтирование и хуки зовут pwsh.exe и НЕ сработают на Windows PowerShell 5.1. Установи PowerShell 7: https://aka.ms/powershell" }
+        'uk:need_ps7'      { return "vaultwatch потребує PowerShell 7+ (pwsh); запущено під $A. TTL-авторозмонтування і хуки викликають pwsh.exe і НЕ спрацюють на Windows PowerShell 5.1. Встанови PowerShell 7: https://aka.ms/powershell" }
         'en:need_admin'    { return 'vaultwatch start needs an administrator console. The TTL auto-dismount calls Lock-BitLocker and the scheduled tasks register at the highest run level - both are administrator-only, and without rights the guard would register and then silently never fire. Nothing was started. Open PowerShell as administrator and try again.' }
         'ru:need_admin'    { return 'vaultwatch start требует консоли администратора. TTL-авторазмонтирование зовёт Lock-BitLocker, а задачи регистрируются с наивысшими правами — и то и другое доступно только администратору, а без прав сторож зарегистрировался бы и молча никогда не сработал. Ничего не запущено. Открой PowerShell от имени администратора и повтори.' }
+        'uk:need_admin'    { return 'vaultwatch start потребує консолі адміністратора. TTL-авторозмонтування викликає Lock-BitLocker, а завдання реєструються з найвищими правами — і те, і те доступне лише адміністраторові, а без прав сторож зареєструвався б і мовчки ніколи не спрацював. Нічого не запущено. Відкрий PowerShell від імені адміністратора і повтори.' }
         'en:elev_ask'      { return 'vaultwatch start needs administrator rights - Windows will ask now. Confirm, and the session is started in its own window.' }
         'ru:elev_ask'      { return 'vaultwatch start требует прав администратора — Windows сейчас спросит. Подтверди, и сессия заведётся в отдельном окне.' }
+        'uk:elev_ask'      { return 'vaultwatch start потребує прав адміністратора — Windows зараз запитає. Підтвердь, і сесія запуститься в окремому вікні.' }
         'en:elev_declined' { return 'The rights prompt was declined - nothing was started.' }
         'ru:elev_declined' { return 'Запрос прав отклонён — ничего не запущено.' }
+        'uk:elev_declined' { return 'Запит прав відхилено — нічого не запущено.' }
         'en:elev_close'    { return 'Press Enter to close this window' }
         'ru:elev_close'    { return 'Нажми Enter, чтобы закрыть это окно' }
+        'uk:elev_close'    { return 'Натисни Enter, щоб закрити це вікно' }
         'en:need_mount'    { return 'this command needs a mountpoint argument.' }
         'ru:need_mount'    { return 'команде нужен аргумент — точка монтирования.' }
+        'uk:need_mount'    { return 'команді потрібен аргумент — точка монтування.' }
         'en:mount_missing' { return "mountpoint not found: $A" }
         'ru:mount_missing' { return "точка монтирования не найдена: $A" }
+        'uk:mount_missing' { return "точку монтування не знайдено: $A" }
         'en:watching'      { return "watching $A (Windows Search excluded; backup snapshots reported, not removed)." }
         'ru:watching'      { return "слежу за $A (исключён из Windows Search; backup-снапшоты репортятся, не удаляются)." }
+        'uk:watching'      { return "стежу за $A (виключено з Windows Search; про backup-снапшоти звітую, не видаляю)." }
         'en:watching_plain' { return "watching $A." }
         'ru:watching_plain' { return "слежу за $A." }
+        'uk:watching_plain' { return "стежу за $A." }
         'en:search_fail'   { return "could not exclude $A from Windows Search - it may still index the vault." }
         'ru:search_fail'   { return "не удалось исключить $A из Windows Search - он может продолжать индексировать сейф." }
+        'uk:search_fail'   { return "не вдалося виключити $A з Windows Search — він може й далі індексувати сейф." }
         'en:already_watching' { return "already watching $A — run vaultwatch stop first (a repeat start would lose the saved pre-session state)." }
         'en:restore_finished' { return "indexing restored for $A — the previous session could not do it (the volume was already gone) and kept the debt until now." }
         'ru:restore_finished' { return "индексация восстановлена для $A — прошлая сессия не смогла (том уже был отмонтирован) и держала долг до сих пор." }
+        'uk:restore_finished' { return "індексацію відновлено для $A — минула сесія не змогла (том уже було відмонтовано) і тримала борг досі." }
         'ru:already_watching' { return "уже слежу за $A — сначала vaultwatch stop (повторный start потерял бы сохранённое до-сессионное состояние)." }
+        'uk:already_watching' { return "уже стежу за $A — спершу vaultwatch stop (повторний start втратив би збережений досесійний стан)." }
         'en:cloud_outside' { return "$A active — vault is OUTSIDE its sync folder" }
         'ru:cloud_outside' { return "$A активен — vault ВНЕ его синк-папки" }
+        'uk:cloud_outside' { return "$A активний — vault ПОЗА його синк-текою" }
         'en:cloud_inside'  { return "$A active — vault is INSIDE its sync folder (!)" }
         'ru:cloud_inside'  { return "$A активен — vault ВНУТРИ его синк-папки (!)" }
+        'uk:cloud_inside'  { return "$A активний — vault УСЕРЕДИНІ його синк-теки (!)" }
         'en:no_session'    { return "no active vaultwatch session for $A (nothing to restore)." }
         'ru:no_session'    { return "нет активной сессии vaultwatch для $A (нечего восстанавливать)." }
+        'uk:no_session'    { return "немає активної сесії vaultwatch для $A (нічого відновлювати)." }
         'en:ttl_bad'       { return "bad --ttl duration: $A (use 30m, 2h, 45s, 1d or bare seconds)." }
         'ru:ttl_bad'       { return "неверная длительность --ttl: $A (формат: 30m, 2h, 45s, 1d или секунды)." }
+        'uk:ttl_bad'       { return "хибна тривалість --ttl: $A (формат: 30m, 2h, 45s, 1d або секунди)." }
         'en:ttl_scheduled' { return "auto-exit scheduled in $A." }
         'ru:ttl_scheduled' { return "авто-выход запланирован через $A." }
+        'uk:ttl_scheduled' { return "автовихід заплановано через $A." }
         'en:ttl_sched_fail'{ return 'TTL: scheduled task registration failed — auto-exit will NOT fire.' }
         'ru:ttl_sched_fail'{ return 'TTL: не удалось зарегистрировать задачу — авто-выход НЕ сработает.' }
+        'uk:ttl_sched_fail'{ return 'TTL: не вдалося зареєструвати завдання — автовихід НЕ спрацює.' }
         'en:guard_sched_fail'{ return 'unmount-guard: scheduled task registration failed — eject past stop will NOT auto-restore.' }
         'ru:guard_sched_fail'{ return 'unmount-guard: не удалось зарегистрировать задачу — eject мимо stop НЕ восстановит исключение.' }
+        'uk:guard_sched_fail'{ return 'unmount-guard: не вдалося зареєструвати завдання — якщо відʼєднати том без vaultwatch stop, індексація НЕ відновиться сама.' }
         'en:ttl_busy'      { return "TTL expired but $A has open files — NOT dismounted (use --force to override)." }
         'ru:ttl_busy'      { return "TTL истёк, но в $A открыты файлы — НЕ размонтирую (--force чтобы форсировать)." }
+        'uk:ttl_busy'      { return "TTL сплив, але в $A відкриті файли — НЕ розмонтовую (--force, щоб форсувати)." }
         'en:ttl_forcing'   { return "TTL expired and $A has open files - force-dismounting, because the session was started with --force. Files open at this moment may be corrupted." }
         'ru:ttl_forcing'   { return "TTL истёк, в $A открыты файлы — форсирую dismount, потому что сессия была запущена с --force. Файлы, открытые в этот момент, могут быть повреждены." }
+        'uk:ttl_forcing'   { return "TTL сплив, у $A відкриті файли — форсую dismount, бо сесію запущено з --force. Файли, відкриті в цю мить, можуть бути пошкоджені." }
         'en:ttl_detach_fail' { return "TTL: dismount $A failed — vault may still be open. Session state kept." }
         'ru:ttl_detach_fail' { return "TTL: dismount $A не удался — vault может быть открыт. Состояние сохранено." }
+        'uk:ttl_detach_fail' { return "TTL: dismount $A не вдався — vault може бути відкритий. Стан збережено." }
         'en:status_debt' { return "no session: indexing on the vault last mounted at $A is still owed (the volume was gone at stop) - it comes back when that vault is opened again.$B" }
         'ru:status_debt' { return "сессии нет: индексацию сейфа, смонтированного в последний раз в $A, ещё нужно вернуть (при stop тома уже не было) — она вернётся, когда этот сейф откроют снова.$B" }
+        'uk:status_debt' { return "сесії немає: індексацію сейфа, востаннє змонтованого в $A, ще треба повернути (під час stop тома вже не було) — вона повернеться, коли цей сейф відкриють знову.$B" }
         'en:task_remove_fail' { return "could not remove the scheduled task(s) $A - they were registered with administrator rights. Without a session they do nothing; run vaultwatch stop again from an administrator console to remove them." }
         'ru:task_remove_fail' { return "не удалось снять задачи планировщика $A — они заведены с правами администратора. Без сессии они ничего не делают; чтобы убрать их, повтори vaultwatch stop из консоли администратора." }
+        'uk:task_remove_fail' { return "не вдалося зняти завдання планувальника $A — їх заведено з правами адміністратора. Без сесії вони нічого не роблять; щоб прибрати їх, повтори vaultwatch stop з консолі адміністратора." }
         'en:debt_remove_fail' { return "indexing restored for $A, but the debt record could not be deleted - remove it by hand: $B" }
         'ru:debt_remove_fail' { return "индексация для $A возвращена, но запись о долге удалить не удалось — убери её вручную: $B" }
+        'uk:debt_remove_fail' { return "індексацію для $A повернуто, але запис про борг видалити не вдалося — прибери його вручну: $B" }
         'en:restore_incomplete' { return "Session state kept for $A — restore incomplete. Re-mount vault and run vaultwatch stop." }
         'en:restore_search_fail' { return "could not bring indexing back for $A — the debt is carried into this session and will be settled when it stops." }
         'ru:restore_search_fail' { return "не удалось вернуть индексацию для $A — долг перенесён в эту сессию и будет погашен при её остановке." }
+        'uk:restore_search_fail' { return "не вдалося повернути індексацію для $A — борг перенесено в цю сесію, його буде погашено, коли вона зупиниться." }
         'ru:restore_incomplete' { return "Состояние сохранено для $A — восстановление неполное. Перемонтируй vault и запусти vaultwatch stop." }
+        'uk:restore_incomplete' { return "Стан збережено для $A — відновлення неповне. Змонтуй vault знову і запусти vaultwatch stop." }
         'en:rep_header'    { return 'vaultwatch — session report' }
         'ru:rep_header'    { return 'vaultwatch — session report' }
+        'uk:rep_header'    { return 'vaultwatch — session report' }
         'en:rep_duration'  { return "  duration:        $A" }
         'ru:rep_duration'  { return "  длительность:    $A" }
+        'uk:rep_duration'  { return "  тривалість:      $A" }
         'en:rep_search_on' { return "  Windows Search:  indexing re-enabled for $A" }
         'ru:rep_search_on' { return "  Windows Search:  индексация снова включена для $A" }
+        'uk:rep_search_on' { return "  Windows Search:  індексацію знову ввімкнено для $A" }
         'en:rep_search_keep' { return '  Windows Search:  was already excluded before session — left as-is' }
         'ru:rep_search_keep' { return '  Windows Search:  было исключено до сессии — оставлено как есть' }
+        'uk:rep_search_keep' { return '  Windows Search:  було виключено до сесії — лишилось як є' }
         'en:rep_search_na' { return '  Windows Search:  NOT re-enabled yet — the volume is not mounted. NotContentIndexed lives on the volume itself, so the session is kept: open the vault again (or mount it and run "vaultwatch stop") and indexing comes back.' }
         'ru:rep_search_na' { return '  Windows Search:  ПОКА не включена обратно — том не смонтирован. NotContentIndexed живёт на самом томе, поэтому сессия сохранена: открой сейф снова (или смонтируй том и выполни "vaultwatch stop") — индексация вернётся.' }
+        'uk:rep_search_na' { return '  Windows Search:  ПОКИ не ввімкнена назад — том не змонтовано. NotContentIndexed живе на самому томі, тому сесію збережено: відкрий сейф знову (або змонтуй том і виконай "vaultwatch stop") — індексація повернеться.' }
         'en:rep_scope_kept' { return "  Search scope:    exclusion rule for $A kept on purpose - this vault volume stays out of the index (the rule follows the volume, not the letter)" }
         'ru:rep_scope_kept' { return "  Search scope:    правило исключения для $A оставлено намеренно — этот том сейфа не попадёт в индекс (правило привязано к тому, а не к букве)" }
+        'uk:rep_scope_kept' { return "  Search scope:    правило виключення для $A лишили навмисно — цей том сейфа не потрапить в індекс (правило привʼязане до тому, а не до літери)" }
         'en:rep_cloud_none' { return '  cloud daemons:   none active' }
         'ru:rep_cloud_none' { return '  cloud daemons:   активных нет' }
+        'uk:rep_cloud_none' { return '  cloud daemons:   активних немає' }
         'en:rep_snap_none' { return '  VSS shadows:     none observed (vssadmin list shadows)' }
         'ru:rep_snap_none' { return '  VSS shadows:     не обнаружено (vssadmin list shadows)' }
+        'uk:rep_snap_none' { return '  VSS shadows:     не виявлено (vssadmin list shadows)' }
         'en:rep_snap_some' { return "  VSS shadows:     $A present — vaultwatch does NOT delete them (see limitations)" }
         'ru:rep_snap_some' { return "  VSS shadows:     есть ($A) — vaultwatch их НЕ удаляет (см. limitations)" }
+        'uk:rep_snap_some' { return "  VSS shadows:     є ($A) — vaultwatch їх НЕ видаляє (див. limitations)" }
         'en:rep_snap_na'   { return '  VSS shadows:     UNKNOWN - vssadmin could not be read (it needs an administrator console). Assume a shadow copy may hold a full copy of anything that was outside the vault.' }
         'ru:rep_snap_na'   { return '  VSS shadows:     НЕИЗВЕСТНО — vssadmin прочитать не удалось (нужна консоль администратора). Считай, что теневая копия может хранить полную копию всего, что лежало вне сейфа.' }
+        'uk:rep_snap_na'   { return '  VSS shadows:     НЕВІДОМО — vssadmin прочитати не вдалося (потрібна консоль адміністратора). Вважай, що тіньова копія може зберігати повну копію всього, що лежало поза сейфом.' }
         'en:rep_swap'      { return '  pagefile (swap): NOT addressed (see limitations)' }
         'ru:rep_swap'      { return '  pagefile (swap): не затрагивается (см. limitations)' }
+        'uk:rep_swap'      { return '  pagefile (swap): не зачіпається (див. limitations)' }
         'en:status_no_sessions' { return 'vaultwatch: no active sessions.' }
         'ru:status_no_sessions' { return 'vaultwatch: нет активных сессий.' }
+        'uk:status_no_sessions' { return 'vaultwatch: немає активних сесій.' }
         'en:status_session' { return "session: $A" }
         'ru:status_session' { return "сессия: $A" }
+        'uk:status_session' { return "сесія: $A" }
         'en:status_search' { return "  Windows Search: was $A before session — currently EXCLUDED" }
         'ru:status_search' { return "  Windows Search: был $A до сессии — сейчас ИСКЛЮЧЁН" }
+        'uk:status_search' { return "  Windows Search: був $A до сесії — зараз ВИКЛЮЧЕНО" }
         'en:status_ttl'    { return "  TTL:            auto-exit in $A" }
         'ru:status_ttl'    { return "  TTL:            авто-выход через $A" }
+        'uk:status_ttl'    { return "  TTL:            автовихід через $A" }
         'en:hooks_installed' { return "Hooks installed in $A (post-open, post-close)." }
         'ru:hooks_installed' { return "Хуки установлены в $A (post-open, post-close)." }
+        'uk:hooks_installed' { return "Хуки встановлено в $A (post-open, post-close)." }
         'en:hook_skip_foreign' { return "Skipped ${A}: exists and is not managed by vaultwatch (left untouched)." }
         'ru:hook_skip_foreign' { return "Пропуск ${A}: существует и не управляется vaultwatch (не трогаю)." }
+        'uk:hook_skip_foreign' { return "Пропускаю ${A}: файл існує і vaultwatch ним не керує (не чіпаю)." }
         'en:hooks_removed' { return "Removed managed hooks from $A." }
         'ru:hooks_removed' { return "Удалены managed-хуки из $A." }
+        'uk:hooks_removed' { return "Managed-хуки видалено з $A." }
         'en:hook_skip_rm'  { return "Skipped ${A}: not managed by vaultwatch." }
         'ru:hook_skip_rm'  { return "Пропуск ${A}: не управляется vaultwatch." }
+        'uk:hook_skip_rm'  { return "Пропускаю ${A}: vaultwatch ним не керує." }
         default            { return $Key }
     }
 }
 
 function Get-VwUsage {
+    if ($script:VW_LOCALE -eq 'uk') {
+        return @'
+Usage: vaultwatch <command> [args]
+
+Commands:
+  start [--ttl D] [--force] <mount>
+                      Стерегти відкритий vault (Windows Search off, cloud-перевірка, VSS-звіт).
+                      --ttl D  авто-dismount через D (напр. 30m, 2h, 45s); --force
+                      форсує dismount при відкритих файлах (ризик втрати даних).
+  status              Показати активні сесії (лише читання)
+  stop <mount>        Відновити все і показати session report
+  install-hooks       Підключити vaultwatch до securetrash vault open/close
+  uninstall-hooks     Видалити хуки vaultwatch (лише свої, managed)
+  version             Показати версію
+
+Прапорці:
+  --yes               Не питати підтверджень (те саме, що ST_ASSUME_YES=1)
+
+start/stop зазвичай викликають хуки securetrash vault open/close.
+'@
+    }
     if ($script:VW_LOCALE -eq 'ru') {
         return @'
 Usage: vaultwatch <command> [args]

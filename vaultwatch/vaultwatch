@@ -234,89 +234,152 @@ start/stop обычно вызываются хуками securetrash vault open
 Хуки лежат в ${ST_HOOK_DIR:-~/.securetrash/hooks} и вызываются securetrash.
 EOF
       ;;
+    uk:usage)
+      cat <<'EOF'
+Usage: vaultwatch <command> [args]
+
+Commands:
+  start [--ttl D] [--force] <mount>
+                      Стерегти відкритий vault (Spotlight off, TM exclude, cloud-перевірка).
+                      --ttl D  авто-detach через D (напр. 30m, 2h, 45s); --force
+                      форсує detach при відкритих файлах (ризик втрати даних).
+  status              Показати активні сесії (лише читання)
+  stop <mount>        Відновити все і показати session report
+  install-hooks       Підключити vaultwatch до securetrash vault open/close
+  uninstall-hooks     Видалити хуки vaultwatch (лише свої, managed)
+  version             Показати версію
+
+Прапорці:
+  --yes               Не питати підтверджень (те саме, що ST_ASSUME_YES=1)
+
+start/stop зазвичай викликають хуки securetrash vault open/close.
+Хуки лежать у ${ST_HOOK_DIR:-~/.securetrash/hooks}, їх викликає securetrash.
+EOF
+      ;;
     en:hooks_installed)  printf 'Hooks installed in %s (post-open, post-close).' "$1" ;;
     ru:hooks_installed)  printf 'Хуки установлены в %s (post-open, post-close).' "$1" ;;
+    uk:hooks_installed)  printf 'Хуки встановлено в %s (post-open, post-close).' "$1" ;;
     en:hook_skip_foreign) printf 'Skipped %s: exists and is not managed by vaultwatch (left untouched).' "$1" ;;
     ru:hook_skip_foreign) printf 'Пропуск %s: существует и не управляется vaultwatch (не трогаю).' "$1" ;;
+    uk:hook_skip_foreign) printf 'Пропускаю %s: файл існує і vaultwatch ним не керує (не чіпаю).' "$1" ;;
     en:hooks_removed)    printf 'Removed managed hooks from %s.' "$1" ;;
     ru:hooks_removed)    printf 'Удалены managed-хуки из %s.' "$1" ;;
+    uk:hooks_removed)    printf 'Managed-хуки видалено з %s.' "$1" ;;
     en:hook_skip_rm)     printf 'Skipped %s: not managed by vaultwatch.' "$1" ;;
     ru:hook_skip_rm)     printf 'Пропуск %s: не управляется vaultwatch.' "$1" ;;
+    uk:hook_skip_rm)     printf 'Пропускаю %s: vaultwatch ним не керує.' "$1" ;;
     en:unknown_cmd)      printf 'Unknown command: %s' "$1" ;;
     ru:unknown_cmd)      printf 'Неизвестная команда: %s' "$1" ;;
+    uk:unknown_cmd)      printf 'Невідома команда: %s' "$1" ;;
     en:need_mount)       echo 'this command needs a mountpoint argument.' ;;
     ru:need_mount)       echo 'команде нужен аргумент — точка монтирования.' ;;
+    uk:need_mount)       echo 'команді потрібен аргумент — точка монтування.' ;;
     en:mount_missing)    printf 'mountpoint not found: %s' "$1" ;;
     ru:mount_missing)    printf 'точка монтирования не найдена: %s' "$1" ;;
+    uk:mount_missing)    printf 'точку монтування не знайдено: %s' "$1" ;;
     en:watching)         printf 'watching %s (Spotlight off, Time Machine excluded).' "$1" ;;
     ru:watching)         printf 'слежу за %s (Spotlight off, исключён из Time Machine).' "$1" ;;
+    uk:watching)         printf 'стежу за %s (Spotlight off, виключено з Time Machine).' "$1" ;;
     en:watching_plain)   printf 'watching %s.' "$1" ;;
     ru:watching_plain)   printf 'слежу за %s.' "$1" ;;
+    uk:watching_plain)   printf 'стежу за %s.' "$1" ;;
     en:spot_fail)        printf 'could not turn Spotlight off for %s — it may still index the vault.' "$1" ;;
     ru:spot_fail)        printf 'не удалось выключить Spotlight для %s — он может продолжать индексировать сейф.' "$1" ;;
+    uk:spot_fail)        printf 'не вдалося вимкнути Spotlight для %s — він може й далі індексувати сейф.' "$1" ;;
     en:tm_fail)          printf 'could not exclude %s from Time Machine — the next backup may copy what is inside.' "$1" ;;
     ru:tm_fail)          printf 'не удалось исключить %s из Time Machine — следующий бэкап может скопировать содержимое.' "$1" ;;
+    uk:tm_fail)          printf 'не вдалося виключити %s з Time Machine — наступний бекап може скопіювати вміст.' "$1" ;;
     en:already_watching) printf 'already watching %s — run vaultwatch stop first (a repeat start would lose the saved pre-session state).' "$1" ;;
     en:restore_finished) printf 'indexing restored for %s — the previous session could not do it (the volume was already gone) and kept the debt until now.' "$1" ;;
     ru:restore_finished) printf 'индексация восстановлена для %s — прошлая сессия не смогла (том уже был отмонтирован) и держала долг до сих пор.' "$1" ;;
+    uk:restore_finished) printf 'індексацію відновлено для %s — минула сесія не змогла (том уже було відмонтовано) і тримала борг досі.' "$1" ;;
     ru:already_watching) printf 'уже слежу за %s — сначала vaultwatch stop (повторный start потерял бы сохранённое до-сессионное состояние).' "$1" ;;
+    uk:already_watching) printf 'уже стежу за %s — спершу vaultwatch stop (повторний start втратив би збережений досесійний стан).' "$1" ;;
     en:cloud_outside)    printf '%s active — vault is OUTSIDE its sync folder' "$1" ;;
     ru:cloud_outside)    printf '%s активен — vault ВНЕ его синк-папки' "$1" ;;
+    uk:cloud_outside)    printf '%s активний — vault ПОЗА його синк-текою' "$1" ;;
     en:cloud_inside)     printf '%s active — vault is INSIDE its sync folder (!)' "$1" ;;
     ru:cloud_inside)     printf '%s активен — vault ВНУТРИ его синк-папки (!)' "$1" ;;
+    uk:cloud_inside)     printf '%s активний — vault УСЕРЕДИНІ його синк-теки (!)' "$1" ;;
     en:no_session)       printf 'no active vaultwatch session for %s (nothing to restore).' "$1" ;;
     ru:no_session)       printf 'нет активной сессии vaultwatch для %s (нечего восстанавливать).' "$1" ;;
+    uk:no_session)       printf 'немає активної сесії vaultwatch для %s (нічого відновлювати).' "$1" ;;
     en:ttl_bad)          printf 'bad --ttl duration: %s (use 30m, 2h, 45s, 1d or bare seconds).' "$1" ;;
     ru:ttl_bad)          printf 'неверная длительность --ttl: %s (формат: 30m, 2h, 45s, 1d или просто секунды).' "$1" ;;
+    uk:ttl_bad)          printf 'хибна тривалість --ttl: %s (формат: 30m, 2h, 45s, 1d або просто секунди).' "$1" ;;
     en:ttl_scheduled)    printf 'auto-exit scheduled in %s.' "$1" ;;
     ru:ttl_scheduled)    printf 'авто-выход запланирован через %s.' "$1" ;;
+    uk:ttl_scheduled)    printf 'автовихід заплановано через %s.' "$1" ;;
     en:ttl_busy)         printf 'TTL expired but %s has open files — NOT detached (use --force to override).' "$1" ;;
     ru:ttl_busy)         printf 'TTL истёк, но в %s открыты файлы — НЕ размонтирую (--force чтобы форсировать).' "$1" ;;
+    uk:ttl_busy)         printf 'TTL сплив, але в %s відкриті файли — НЕ розмонтовую (--force, щоб форсувати).' "$1" ;;
     en:ttl_forcing)       printf 'TTL expired and %s has open files — force-detaching, because the session was started with --force. Files open at this moment may be corrupted.' "$1" ;;
     ru:ttl_forcing)       printf 'TTL истёк, в %s открыты файлы — форсирую detach, потому что сессия запущена с --force. Файлы, открытые в этот момент, могут быть повреждены.' "$1" ;;
+    uk:ttl_forcing)       printf 'TTL сплив, у %s відкриті файли — форсую detach, бо сесію запущено з --force. Файли, відкриті в цю мить, можуть бути пошкоджені.' "$1" ;;
     en:ttl_detach_fail)   printf 'TTL: detach %s failed — vault may still be open. Session state kept.' "$1" ;;
     ru:ttl_detach_fail)   printf 'TTL: detach %s не удался — vault может быть открыт. Состояние сессии сохранено.' "$1" ;;
+    uk:ttl_detach_fail)   printf 'TTL: detach %s не вдався — vault може бути відкритий. Стан сесії збережено.' "$1" ;;
     en:ttl_sched_fail)    echo 'TTL: launchd bootstrap failed — auto-exit will NOT fire.' ;;
     ru:ttl_sched_fail)    echo 'TTL: ошибка launchd bootstrap — авто-выход НЕ сработает.' ;;
+    uk:ttl_sched_fail)    echo 'TTL: помилка launchd bootstrap — автовихід НЕ спрацює.' ;;
     en:guard_sched_fail)  echo 'unmount-guard: launchd bootstrap failed — exclusions will NOT auto-restore if you eject the vault from Finder (run "vaultwatch stop" manually then).' ;;
     ru:guard_sched_fail)  echo 'unmount-guard: ошибка launchd bootstrap — исключения НЕ восстановятся автоматически при извлечении тома из Finder (тогда запусти "vaultwatch stop" вручную).' ;;
+    uk:guard_sched_fail)  echo 'unmount-guard: помилка launchd bootstrap — виключення НЕ відновляться самі, якщо том витягнути з Finder (тоді запусти "vaultwatch stop" вручну).' ;;
     en:restore_spot_fail) printf 'Spotlight restore failed for %s — vault detached before stop. Re-mount and run vaultwatch stop.' "$1" ;;
     ru:restore_spot_fail) printf 'Spotlight не восстановлен для %s — vault размонтирован до stop. Перемонтируйте и запустите vaultwatch stop.' "$1" ;;
+    uk:restore_spot_fail) printf 'Spotlight не відновлено для %s — vault розмонтовано до stop. Змонтуй його знову і запусти vaultwatch stop.' "$1" ;;
     en:restore_incomplete) printf 'Session state kept for %s — restore incomplete. Re-mount vault and run vaultwatch stop.' "$1" ;;
     ru:restore_incomplete) printf 'Состояние сессии сохранено для %s — восстановление неполное. Перемонтируйте vault и запустите vaultwatch stop.' "$1" ;;
+    uk:restore_incomplete) printf 'Стан сесії збережено для %s — відновлення неповне. Змонтуй vault знову і запусти vaultwatch stop.' "$1" ;;
     en:rep_header)       echo 'vaultwatch — session report' ;;
     ru:rep_header)       echo 'vaultwatch — session report' ;;
+    uk:rep_header)       echo 'vaultwatch — session report' ;;
     en:rep_duration)     printf '  duration:        %s' "$1" ;;
     ru:rep_duration)     printf '  длительность:    %s' "$1" ;;
+    uk:rep_duration)     printf '  тривалість:      %s' "$1" ;;
     en:rep_spot_on)      printf '  Spotlight:       indexing re-enabled for %s' "$1" ;;
     ru:rep_spot_on)      printf '  Spotlight:       индексация снова включена для %s' "$1" ;;
+    uk:rep_spot_on)      printf '  Spotlight:       індексацію знову ввімкнено для %s' "$1" ;;
     en:rep_spot_keep)    echo '  Spotlight:       was already OFF before session — left OFF' ;;
     ru:rep_spot_keep)    echo '  Spotlight:       была выключена до сессии — оставлена OFF' ;;
+    uk:rep_spot_keep)    echo '  Spotlight:       була вимкнена до сесії — лишилась OFF' ;;
     en:rep_spot_na)      echo '  Spotlight:       NOT re-enabled yet — the volume is not mounted. The setting lives on the volume itself, so the session is kept: open the vault again (or mount it and run "vaultwatch stop") and indexing is turned back on.' ;;
     ru:rep_spot_na)      echo '  Spotlight:       ПОКА не включена обратно — том не смонтирован. Настройка живёт на самом томе, поэтому сессия сохранена: открой сейф снова (или смонтируй том и выполни "vaultwatch stop") — индексация вернётся.' ;;
+    uk:rep_spot_na)      echo '  Spotlight:       ПОКИ не ввімкнена назад — том не змонтовано. Налаштування живе на самому томі, тому сесію збережено: відкрий сейф знову (або змонтуй том і виконай "vaultwatch stop") — індексація повернеться.' ;;
     en:rep_tm_removed)   echo '  Time Machine:    exclusion removed (added by this session)' ;;
     ru:rep_tm_removed)   echo '  Time Machine:    исключение снято (добавляла эта сессия)' ;;
+    uk:rep_tm_removed)   echo '  Time Machine:    виключення знято (його додала ця сесія)' ;;
     en:rep_tm_keep)      echo '  Time Machine:    was already excluded before session — left as-is' ;;
     ru:rep_tm_keep)      echo '  Time Machine:    было исключено до сессии — оставлено как есть' ;;
+    uk:rep_tm_keep)      echo '  Time Machine:    було виключено до сесії — лишилось як є' ;;
     en:rep_cloud_none)   echo '  cloud daemons:   none active' ;;
     ru:rep_cloud_none)   echo '  cloud daemons:   активных нет' ;;
+    uk:rep_cloud_none)   echo '  cloud daemons:   активних немає' ;;
     en:rep_snap_none)    echo '  local snapshots: none observed (tmutil listlocalsnapshots /)' ;;
     ru:rep_snap_none)    echo '  local snapshots: не обнаружено (tmutil listlocalsnapshots /)' ;;
+    uk:rep_snap_none)    echo '  local snapshots: не виявлено (tmutil listlocalsnapshots /)' ;;
     en:rep_snap_some)    printf '  local snapshots: %s present — addexclusion does NOT delete them (see limitations)' "$1" ;;
     ru:rep_snap_some)    printf '  local snapshots: есть (%s) — addexclusion их НЕ удаляет (см. limitations)' "$1" ;;
+    uk:rep_snap_some)    printf '  local snapshots: є (%s) — addexclusion їх НЕ видаляє (див. limitations)' "$1" ;;
     en:rep_swap)         echo '  swap:            NOT addressed (see limitations)' ;;
     ru:rep_swap)         echo '  swap:            не затрагивается (см. limitations)' ;;
+    uk:rep_swap)         echo '  swap:            не зачіпається (див. limitations)' ;;
     en:status_no_sessions) echo 'vaultwatch: no active sessions.' ;;
     ru:status_no_sessions) echo 'vaultwatch: нет активных сессий.' ;;
+    uk:status_no_sessions) echo 'vaultwatch: немає активних сесій.' ;;
     en:status_session)   printf 'session: %s' "$1" ;;
     ru:status_session)   printf 'сессия: %s' "$1" ;;
+    uk:status_session)   printf 'сесія: %s' "$1" ;;
     en:status_spot)      printf '  Spotlight:     was %s before session — currently OFF' "$1" ;;
     ru:status_spot)      printf '  Spotlight:     был %s до сессии — сейчас ВЫКЛ' "$1" ;;
+    uk:status_spot)      printf '  Spotlight:     був %s до сесії — зараз ВИМК' "$1" ;;
     en:status_tm)        echo   '  Time Machine:  excluded by this session' ;;
     ru:status_tm)        echo   '  Time Machine:  исключён этой сессией' ;;
+    uk:status_tm)        echo   '  Time Machine:  виключено цією сесією' ;;
     en:status_ttl)       printf '  TTL:           auto-exit in %s' "$1" ;;
     ru:status_ttl)       printf '  TTL:           авто-выход через %s' "$1" ;;
-    # A key not yet written in this locale (uk while the tool has only en/ru) falls back to en,
+    uk:status_ttl)       printf '  TTL:           автовихід через %s' "$1" ;;
+    # A key not yet written in this locale falls back to en,
     # never to the bare key name.
     *) if [[ "$ST_LOCALE" != en ]]; then ST_LOCALE=en t "$key" "$@"; else echo "$key"; fi ;;
   esac

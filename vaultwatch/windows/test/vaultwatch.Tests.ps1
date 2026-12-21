@@ -1023,6 +1023,35 @@ Describe 'hooks' {
 }
 
 Describe 'i18n + CLI' {
+    It 'ST_LANG=uk -> Ukrainian strings, usage and yes prompt' {
+        $prev = $env:ST_LANG; $prevYes = $env:ST_ASSUME_YES
+        try {
+            $env:ST_LANG = 'uk-UA'
+            $script:VW_LOCALE = Get-VwLocale
+            $script:VW_LOCALE | Should -Be 'uk'
+            (T 'no_session' 'X:') | Should -Match 'немає активної сесії vaultwatch для X:'
+            Get-VwUsage | Should -Match 'Прапорці'
+            Mock Read-Host { 'yes' }
+            $env:ST_ASSUME_YES = $null
+            Confirm-Vw 'q' | Should -BeTrue
+            Should -Invoke Read-Host -ParameterFilter { $Prompt -eq 'q [введи yes]' }
+        } finally {
+            $env:ST_ASSUME_YES = $prevYes
+            if ($null -eq $prev) { Remove-Item Env:\ST_LANG -ErrorAction SilentlyContinue } else { $env:ST_LANG = $prev }
+            $script:VW_LOCALE = 'en'
+        }
+    }
+    It 'every en string has a ru and a uk twin' {
+        # T is a switch, not a table, so parity is read off the source: a missing key
+        # prints its own name to the user. Commented-out branches do not count.
+        $src = (Get-Content -LiteralPath $script:ScriptPath | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+        $keys = [regex]::Matches($src, "'en:(\w+)'") | ForEach-Object { $_.Groups[1].Value }
+        $keys.Count | Should -BeGreaterThan 0
+        $missing = foreach ($lang in 'ru', 'uk') {
+            $keys | Where-Object { $src -notmatch "'${lang}:$_'" } | ForEach-Object { "${lang}:$_" }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
     It 'returns English watching string by default' {
         $script:VW_LOCALE = 'en'
         (T 'watching' 'V:\') | Should -Match 'Windows Search'
