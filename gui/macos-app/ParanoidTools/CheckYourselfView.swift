@@ -36,7 +36,7 @@ struct VerifyView: View {
     private var checkSection: some View {
         PageSection("1 · Check it yourself") {
             Note("Do not take our word for it: check the signatures yourself. Each check shows its result in plain text.")
-            Note("Press each button once: the first checks the five tools, the second checks this app. A window with plain text opens — that is the Terminal app, and it is supposed to look like that. Do not type anything; just read the result. You can close it when you are done.")
+            Note("Press each button once: the first checks the five tools, the second checks the published download of this app. A window with plain text opens — that is the Terminal app, and it is supposed to look like that. Do not type anything; just read the result. You can close it when you are done.")
             Note("Installed on this Mac:")
             LeaderRow(title: Text("This app")) { Text(verbatim: appVersion) }
             ForEach(ecosystemCLIs, id: \.self) { name in
@@ -59,11 +59,11 @@ struct VerifyView: View {
             }
             Sub("Check this app's release")
             Note("This button checks the download of version 0.2.2 on GitHub. It does not look at the copy installed on this Mac. Versions 0.2.1 and older were published without our signature, so this check cannot cover them; they carry only Apple's.")
-            Note("A good result: the first two lines — signature and version — start with ✓ and say “verified”. The third line, freshness, starts with ? and always says “could not verify”: nobody can yet confirm which release is the newest. That alone does not mean something is wrong. A ? on the signature or version line is not a good result.")
+            Note("A good result: the first two lines — signature and version — start with ✓ and say “verified”. The third line, freshness, starts with ? and always says “could not verify”: this check cannot yet confirm which release is the newest. That alone does not mean something is wrong. A ? on the signature or version line is not a good result.")
             checkButton("Check this app's release", .app)
             Note("If signature or version says “could not verify”, check your connection and try once more. If it says “MISMATCH”, do not install that download and do not keep trying until it passes: tell the project (its address is on its GitHub page).")
             Expert("Details of the app-release check (for experts)") {
-                Note("What it checks: the disk image of this app, version 0.2.2, on GitHub — its signature and checksum. On a Mac also Apple's signature and notarization (Apple's check for harmful software) of the image and of the app inside, and that the app inside is Paranoid Tools, version 0.2.2.")
+                Note("What it checks: the disk image of this app, version 0.2.2, on GitHub — its signature and checksum. On a Mac also Apple's signature and notarization (Apple's check for known harmful software) of the image and of the app inside, and that the app inside is Paranoid Tools, version 0.2.2.")
                 Note("Compared with: the same signing key, and Apple's records for developer team TA24A89R8H, which macOS itself checks.")
                 Note("What you should see: three results — signature, version, freshness — each “verified”, “MISMATCH” or “could not verify”, with the date. Signature and version should say “verified”. Freshness says “could not verify” for now: there is no trusted statement of which release is the newest. That is expected.")
                 Note("What it does not prove: anything about the copy installed on this Mac — only about the published image. And not that it is the newest release.")
@@ -87,8 +87,8 @@ struct VerifyView: View {
     // MARK: 2 · Куда ходим в сеть
 
     private var onlineSection: some View {
-        PageSection("2 · Where it goes online") {
-            Note("This app itself never connects to the internet: its code contains no network calls. Only the programs it starts do. Below are the connections made by this window and its check script; the tools you start from other screens are not listed here. The checks only download files; they send none of yours.")
+        PageSection("2 · Where the app goes online") {
+            Note("This app itself never connects to the internet: nothing in its code goes online. Only the programs it starts do. Below are the connections started from this window and by its check script; the tools you start from other screens are not listed here. The checks only download files; they send none of yours.")
             ForEach(Array(CheckYourselfContent.connections.enumerated()), id: \.offset) { _, c in
                 VStack(alignment: .leading, spacing: 4) {
                     Sub(c.title)
@@ -119,9 +119,9 @@ struct VerifyView: View {
     // MARK: 3 · Чего не обещаем
 
     private var limitsSection: some View {
-        PageSection("3 · What it does not promise") {
-            Note("It makes no backups and cannot undo anything. PANIC detaches the vault by force, and files left open in it can be damaged. A ghostdraft note is shredded when you close it. On a modern Mac disk, deleting or overwriting a file may not really erase it.")
-            Note("The checks prove where a file came from, not that it is good. “Signed” does not mean “independently reviewed”: one person maintains the project.")
+        PageSection("3 · What we don't promise") {
+            Note("This app makes no backups and cannot undo anything. PANIC detaches the vault by force, and files left open in it can be damaged. A ghostdraft note is shredded when you close it. On a modern Mac disk, deleting or overwriting a file may not really erase it.")
+            Note("The checks show that the files are the ones signed with the project's key, not that the software is safe. “Signed” does not mean “independently reviewed”: one person maintains the project.")
             Note("They cannot show that a release is the newest: a correctly signed old release can be shown to you again.")
             Expert("What this window stores, and a stronger check (for experts)") {
                 Note("This window only shows what the tools report and starts them in Terminal. It does not check them itself. The state is refreshed every 15 seconds unless you change it in Settings, so it can be a few seconds old.")
@@ -130,7 +130,7 @@ struct VerifyView: View {
                 Note("A check started from inside this app uses the copy of the script that is inside this app. If this app were not genuine, its script could say anything. A check from a copy of the script you got separately proves more. Here is how:")
                 Note("Paste these lines into the Terminal app. They need git, which macOS offers to install the first time.")
                 Code(CheckYourselfContent.ownCopyCommand)
-                CopyButton(title: "Copy the commands", value: CheckYourselfContent.ownCopyCommand)
+                CopyButton(title: "Copy Commands", value: CheckYourselfContent.ownCopyCommand)
             }
         }
     }
@@ -139,7 +139,7 @@ struct VerifyView: View {
 
     private var signedSection: some View {
         PageSection("4 · Who signed") {
-            Note("This app: signed by us with an Apple Developer ID certificate, and checked by Apple for harmful software (Apple calls this notarization). The second check above verifies this for the published download of version 0.2.2, not for the copy on your Mac.")
+            Note("This app: signed by us with an Apple Developer ID certificate, and checked by Apple for known harmful software (Apple calls this notarization). The second check above verifies this for the published download of version 0.2.2, not for the copy on your Mac.")
             Note("The five tools, and from version 0.2.2 the signed list of files of this app's release: signed with one key. It belongs to one person, the project's maintainer.")
             Note("If the key is stolen, there is no automatic cancellation: until you update, files signed with the stolen key would still pass these checks. The project says it would announce it at the top of its README and SECURITY.md.")
             Note("Versions 0.2.1 and older of this app have no signature of ours, only Apple's. The check here does not cover them.")
@@ -153,7 +153,7 @@ struct VerifyView: View {
                 Code(CheckYourselfContent.pinnedFingerprint, mono: true)
                 Note("To see the fingerprint yourself, save the key line to a file named key.pub and run:")
                 Code(CheckYourselfContent.fingerprintCommand)
-                CopyButton(title: "Copy the key", value: CheckYourselfContent.pinnedKey)
+                CopyButton(title: "Copy Key", value: CheckYourselfContent.pinnedKey)
             }
         }
     }
