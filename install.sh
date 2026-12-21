@@ -35,7 +35,7 @@
 set -euo pipefail
 
 # --- language detection ---
-# Parity with the five tools: English by default, Russian is opt-in. The installer's
+# Parity with the five tools: English by default, Russian and Ukrainian are opt-in. The installer's
 # security errors (signature failure, missing verifier) must be readable by whoever
 # is installing: previously they were Russian-only, which for an EN user amounted
 # to a silent refusal with no reason given.
@@ -43,9 +43,9 @@ set -euo pipefail
 _detect_locale() {
   local want="${PT_LANG:-${ST_LANG:-}}"
   if [[ -n "$want" ]]; then
-    case "$want" in ru*) echo "ru"; return ;; *) echo "en"; return ;; esac
+    case "$want" in ru*) echo "ru"; return ;; uk*) echo "uk"; return ;; *) echo "en"; return ;; esac
   fi
-  case "${LC_ALL:-${LANG:-}}" in ru*) echo "ru" ;; *) echo "en" ;; esac
+  case "${LC_ALL:-${LANG:-}}" in ru*) echo "ru" ;; uk*) echo "uk" ;; *) echo "en" ;; esac
 }
 LOCALE="$(_detect_locale)"
 
@@ -54,58 +54,85 @@ t() {
   case "$LOCALE:$1" in
     en:only_macos)     echo "Paranoid Tools targets macOS." ;;
     ru:only_macos)     echo "Paranoid Tools рассчитаны на macOS." ;;
+    uk:only_macos)     echo "Paranoid Tools призначені для macOS." ;;
     en:uninstalling)   printf 'Removing Paranoid Tools from %s...\n' "$2" ;;
     ru:uninstalling)   printf 'Удаляю Paranoid Tools из %s...\n' "$2" ;;
+    uk:uninstalling)   printf 'Видаляю Paranoid Tools з %s...\n' "$2" ;;
     en:removed)        printf '  ✓ removed %s\n' "$2" ;;
     ru:removed)        printf '  ✓ удалён %s\n' "$2" ;;
+    uk:removed)        printf '  ✓ видалено %s\n' "$2" ;;
     en:uninstall_done) echo "Done. (A Homebrew-installed securetrash, if any, was left alone — remove it with 'brew uninstall'.)" ;;
     ru:uninstall_done) echo "Готово. (Homebrew-версия securetrash, если была, не тронута — снимай через 'brew uninstall'.)" ;;
+    uk:uninstall_done) echo "Готово. (Версію securetrash з Homebrew, якщо була, не зачеплено — прибери через 'brew uninstall'.)" ;;
     en:dl_fail)        printf '  ✗ %s: could not download the release (%s).\n' "$2" "$3" ;;
     ru:dl_fail)        printf '  ✗ %s: не удалось скачать релиз (%s).\n' "$2" "$3" ;;
+    uk:dl_fail)        printf '  ✗ %s: не вдалося завантажити реліз (%s).\n' "$2" "$3" ;;
     en:sig_bad)        printf '  ✗ %s: the release signature did NOT verify — skipping (possible tampering).\n' "$2" ;;
     ru:sig_bad)        printf '  ✗ %s: подпись релиза НЕ прошла проверку — пропускаю (возможна подмена).\n' "$2" ;;
+    uk:sig_bad)        printf '  ✗ %s: підпис релізу НЕ пройшов перевірку — пропускаю (можливе втручання).\n' "$2" ;;
     en:sig_missing)    printf '  ✗ %s: no release signature available — skipping (override: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
     ru:sig_missing)    printf '  ✗ %s: подпись релиза недоступна — пропускаю (обход: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
+    uk:sig_missing)    printf '  ✗ %s: підпис релізу недоступний — пропускаю (обхід: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
     en:no_verifier)    printf '  ✗ %s: ssh-keygen is unavailable, so the signature cannot be checked; skipping (override: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
     ru:no_verifier)    printf '  ✗ %s: ssh-keygen недоступен — подпись проверить нечем; пропускаю (обход: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
+    uk:no_verifier)    printf '  ✗ %s: ssh-keygen недоступний — підпис перевірити нічим; пропускаю (обхід: ALLOW_UNSIGNED_LEGACY=1).\n' "$2" ;;
     en:no_verifier_warn) printf '  ! ssh-keygen is unavailable — the signature of %s was NOT verified (ALLOW_UNSIGNED_LEGACY=1, checksum only).\n' "$2" ;;
     ru:no_verifier_warn) printf '  ! ssh-keygen недоступен — подпись %s НЕ проверена (ALLOW_UNSIGNED_LEGACY=1, только SHA256).\n' "$2" ;;
+    uk:no_verifier_warn) printf '  ! ssh-keygen недоступний — підпис %s НЕ перевірено (ALLOW_UNSIGNED_LEGACY=1, лише контрольна сума).\n' "$2" ;;
     en:sum_mismatch)   printf '  ✗ %s: checksum mismatch on install.sh — skipping.\n' "$2" ;;
     ru:sum_mismatch)   printf '  ✗ %s: контрольная сумма install.sh не совпала — пропускаю.\n' "$2" ;;
+    uk:sum_mismatch)   printf '  ✗ %s: контрольна сума install.sh не збіглася — пропускаю.\n' "$2" ;;
     en:tool_fail)      printf "  ✗ %s: the tool's own installer exited with an error:\n" "$2" ;;
     ru:tool_fail)      printf '  ✗ %s: установщик тула завершился с ошибкой:\n' "$2" ;;
+    uk:tool_fail)      printf '  ✗ %s: власний інсталятор інструмента завершився з помилкою:\n' "$2" ;;
     en:installing)     printf 'Installing Paranoid Tools into %s...\n' "$2" ;;
     ru:installing)     printf 'Ставлю Paranoid Tools в %s...\n' "$2" ;;
+    uk:installing)     printf 'Встановлюю Paranoid Tools у %s...\n' "$2" ;;
     en:from_worktree)  printf '  ✓ %s → %s (from the working copy)\n' "$2" "$3" ;;
     ru:from_worktree)  printf '  ✓ %s → %s (из рабочей копии)\n' "$2" "$3" ;;
+    uk:from_worktree)  printf '  ✓ %s → %s (з робочої копії)\n' "$2" "$3" ;;
     en:from_release)   printf '  ✓ %s → %s (from the signed release)\n' "$2" "$3" ;;
     ru:from_release)   printf '  ✓ %s → %s (из подписанного релиза)\n' "$2" "$3" ;;
+    uk:from_release)   printf '  ✓ %s → %s (з підписаного релізу)\n' "$2" "$3" ;;
     en:installed_n)    printf 'Tools installed: %s/%s (+ the paranoid launcher).\n' "$2" "$3" ;;
     ru:installed_n)    printf 'Установлено инструментов: %s/%s (+ лаунчер paranoid).\n' "$2" "$3" ;;
+    uk:installed_n)    printf 'Встановлено інструментів: %s/%s (+ лаунчер paranoid).\n' "$2" "$3" ;;
     en:partial_note)   echo "Some tools did not install — see the messages above (network / signature / directory)." ;;
     ru:partial_note)   echo "Часть тулов не встала — см. сообщения выше (сеть / подпись / каталог)." ;;
+    uk:partial_note)   echo "Частина інструментів не встановилася — дивись повідомлення вище (мережа / підпис / каталог)." ;;
     en:path_ok)        printf 'PATH: %s is already on PATH — call the tools by name.\n' "$2" ;;
     ru:path_ok)        printf 'PATH: %s уже в PATH — вызывай тулы по имени.\n' "$2" ;;
+    uk:path_ok)        printf 'PATH: %s уже в PATH — викликай інструменти за назвою.\n' "$2" ;;
     en:path_missing)   printf 'WARNING: %s is NOT on PATH. Add this to ~/.zshrc:\n' "$2" ;;
     ru:path_missing)   printf 'ВНИМАНИЕ: %s НЕ в PATH. Добавь в ~/.zshrc:\n' "$2" ;;
+    uk:path_missing)   printf 'УВАГА: %s НЕ в PATH. Додай у ~/.zshrc:\n' "$2" ;;
     en:path_added)     printf 'PATH: added %s to %s — open a new terminal window, then run paranoid.\n' "$2" "$3" ;;
     ru:path_added)     printf 'PATH: %s добавлен в %s — открой новое окно терминала и запусти paranoid.\n' "$2" "$3" ;;
+    uk:path_added)     printf 'PATH: %s додано в %s — відкрий нове вікно термінала й запусти paranoid.\n' "$2" "$3" ;;
     en:path_in_rc)     printf 'PATH: %s is already in %s — open a new terminal window, then run paranoid.\n' "$2" "$3" ;;
     ru:path_in_rc)     printf 'PATH: %s уже прописан в %s — открой новое окно терминала и запусти paranoid.\n' "$2" "$3" ;;
+    uk:path_in_rc)     printf 'PATH: %s уже є в %s — відкрий нове вікно термінала й запусти paranoid.\n' "$2" "$3" ;;
     en:state_fail)     printf 'WARNING: could not write %s — the launcher Update item will not find this clone.\n' "$2" ;;
     ru:state_fail)     printf 'ВНИМАНИЕ: не смог записать %s — пункт «Обновить» в лаунчере не найдёт этот клон.\n' "$2" ;;
+    uk:state_fail)     printf 'УВАГА: не можу записати %s — пункт «Оновити» в лаунчері не знайде цей клон.\n' "$2" ;;
     en:state_nogit)    printf 'NOTE: %s is not a git clone, so the launcher Update item has nothing to pull from here — it would reinstall these same files. For it to bring new versions, clone the repository and install from the clone once.\n' "$2" ;;
     ru:state_nogit)    printf 'ЗАМЕТКА: %s — не git-клон, пункту «Обновить» тянуть отсюда нечего: он переставит те же самые файлы. Чтобы он приносил новые версии, склонируй репозиторий и один раз поставь из клона.\n' "$2" ;;
+    uk:state_nogit)    printf 'ПРИМІТКА: %s — не git-клон, пункту «Оновити» немає звідки взяти оновлення: він перевстановить ті самі файли. Щоб він приносив нові версії, склонуй репозиторій і один раз встанови з клона.\n' "$2" ;;
     en:check_hint)     echo "Check: securetrash version  |  panic version  |  ghostdraft version" ;;
     ru:check_hint)     echo "Проверь: securetrash version  |  panic version  |  ghostdraft version" ;;
+    uk:check_hint)     echo "Перевір: securetrash version  |  panic version  |  ghostdraft version" ;;
     en:run_launcher)   echo "Run the launcher: paranoid" ;;
     ru:run_launcher)   echo "Запусти лаунчер: paranoid" ;;
+    uk:run_launcher)   echo "Запусти лаунчер: paranoid" ;;
     en:guide_hint)     echo "Guide: GUIDE.md" ;;
     ru:guide_hint)     echo "Гайд по-русски: ИНСТРУКЦИЯ.md" ;;
+    uk:guide_hint)     echo "Посібник англійською: GUIDE.md" ;;
     en:partial_exit)   printf 'Installation is incomplete (%s/%s) — exiting with an error. Override: PT_ALLOW_PARTIAL=1.\n' "$2" "$3" ;;
     ru:partial_exit)   printf 'Установка неполная (%s/%s) — выхожу с ошибкой. Обход: PT_ALLOW_PARTIAL=1.\n' "$2" "$3" ;;
+    uk:partial_exit)   printf 'Встановлення неповне (%s/%s) — виходжу з помилкою. Обхід: PT_ALLOW_PARTIAL=1.\n' "$2" "$3" ;;
     en:dev_banner)     echo "!!! PT_DEV=1: UNVERIFIED WORKTREE INSTALL — tools are copied from the local working copy, release signatures are NOT checked. Unset PT_DEV for the signed path." ;;
     ru:dev_banner)     echo "!!! PT_DEV=1: УСТАНОВКА ИЗ РАБОЧЕЙ КОПИИ БЕЗ ПРОВЕРКИ — инструменты копируются локально, подписи релизов НЕ проверяются. Убери PT_DEV, чтобы вернуть подписанный путь." ;;
+    uk:dev_banner)     echo "!!! PT_DEV=1: ВСТАНОВЛЕННЯ З РОБОЧОЇ КОПІЇ БЕЗ ПЕРЕВІРКИ — інструменти копіюються з локальної робочої копії, підписи релізів НЕ перевіряються. Зніми змінну PT_DEV, щоб встановлювати з підписаних релізів." ;;
     *) echo "$1" ;;
   esac
 }

@@ -50,6 +50,25 @@ teardown() { rm -rf "$TMP"; }
   [[ "$output" == *"Удаляю Paranoid Tools"* ]]
 }
 
+@test "PT_LANG=uk switches to Ukrainian" {
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bin" PT_LANG=uk \
+    bash "$SCRIPT" --uninstall
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Видаляю Paranoid Tools"* ]] || false
+  [[ "$output" != *"Удаляю"* ]] || false
+}
+
+@test "a Ukrainian system locale selects Ukrainian without PT_LANG or ST_LANG" {
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bin" LANG=uk_UA.UTF-8 \
+    bash "$SCRIPT" --uninstall
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Видаляю Paranoid Tools"* ]] || false
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bin" ST_LANG=uk LANG=en_US.UTF-8 \
+    bash "$SCRIPT" --uninstall
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Видаляю Paranoid Tools"* ]] || false
+}
+
 @test "PT_LANG wins over ST_LANG" {
   run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bin" ST_LANG=ru PT_LANG=en \
     bash "$SCRIPT" --uninstall
@@ -71,8 +90,19 @@ teardown() { rm -rf "$TMP"; }
   [ "$en" == "$ru" ]
 }
 
+@test "every en string has a ru and a uk twin" {
+  local body en lang missing=""
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#')"
+  en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  [ -n "$en" ]
+  for lang in ru uk; do
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
 @test "no t() branch calls itself" {
-  ! grep -qE '^\s+(en|ru):([a-z_]+)\)\s+t \2\b' "$SCRIPT"
+  ! grep -qE '^\s+(en|ru|uk):([a-z_]+)\)\s+t \2\b' "$SCRIPT"
 }
 
 @test "no Russian literals left outside the t() table" {
@@ -88,13 +118,13 @@ teardown() { rm -rf "$TMP"; }
 @test "every t() branch ends its line (a missing newline glues the next output on)" {
   # printf without \n would glue the message to the following output — that is how the
   # English diagnostics about a failing child installer already lost their formatting once.
-  ! grep -E "^\s+(en|ru):[a-z_]+\)\s+printf" "$SCRIPT" | grep -vq '\\n'
+  ! grep -E "^\s+(en|ru|uk):[a-z_]+\)\s+printf" "$SCRIPT" | grep -vq '\\n'
 }
 
 @test "security-critical messages are non-empty in both locales" {
   # Take ONLY the t() function — sourcing would run the whole install.
   fn="$(sed -n '/^t() {/,/^}/p' "$SCRIPT")"
-  for loc in en ru; do
+  for loc in en ru uk; do
     for key in sig_bad sig_missing no_verifier no_verifier_warn sum_mismatch tool_fail dl_fail; do
       out="$(LOCALE="$loc" bash -c "$fn"$'\n'"LOCALE=$loc; t $key seedsplit https://example/x")"
       [ -n "$out" ]
