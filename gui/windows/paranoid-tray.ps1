@@ -199,6 +199,55 @@ $script:PtStrings = @{
         notif_update='Доступно обновление: {0}. Установить — в меню трея: «Доступно обновление».'
         ob_update_line='Проверять обновления раз в сутки (один запрос к github.com)'
     }
+    uk = @{
+        vault_label='Сейф:'; vault_open_risk='ВІДКРИТИЙ — під загрозою'; vault_closed='закритий'; vault_not_setup='не створений'
+        vault_unknown='стан невідомий — таблиця томів недоступна'; vault_ask='Запитати securetrash про стан сейфа'
+        fv_label='BitLocker:'; fv_on='увімкнено'; fv_off='вимк / невідомо'
+        status_item='Стан — повна перевірка (лише читання)'; panic_item='ПАНІКА — сховати й замкнути'
+        vault_menu='Сейф'; vault_close='Закрити сейф'; vault_open='Відкрити сейф'; vault_create='Створити сейф'
+        vault_delete='Видалити сейф…'
+        launcher_item='Відкрити повний лаунчер (paranoid)'; settings_item='Налаштування…'; login_item='Запускати під час входу'
+        login_admin_item='Запускати під час входу З ПРАВАМИ адміністратора (без UAC для сейфа й ПАНІКИ)'
+        login_admin_on='Автозапуск тепер піднімає трей від адміністратора: сполучення клавіш паніки спрацьовує без діалогу. Трей працює з правами адміністратора весь сеанс: якщо його скомпрометують, то разом із цими правами.'
+        login_admin_off='Автозапуск з підвищеними правами прибрано. Трей знову стартує від звичайного користувача, а сейф і ПАНІКА просять права в момент використання.'
+        login_admin_declined='У правах відмовлено — налаштування автозапуску не змінено.'
+        login_admin_stale='Автозапуск з підвищеними правами веде на іншу копію трея: під час входу піднімається вона, а не ця встановлена. Вибери «Запускати під час входу З ПРАВАМИ» ще раз — завдання переїде сюди.'
+        setup_item='Гід із налаштування…'; quit_item='Вийти з Paranoid Bar'
+        ttl_expired='таймер скінчився'; auto_exit_in='закриється сам за'; watching_no_ttl='охорона без таймера'
+        tip_open='Сейф ВІДКРИТИЙ — під загрозою, поки відкритий'; tip_closed='Сейф закритий'
+        notif_ttl_warn='Сейф автозакриється за {0}'; notif_ttl_expired='TTL vaultwatch скінчився — сейф досі ВІДКРИТИЙ'
+        notif_long_open='Сейф відкритий понад 30 хвилин (без vaultwatch)'; notif_panic_arm='Натисни ще раз для ПАНІКИ'
+        uac_suffix='(попросить права адміністратора)'; notif_uac_declined='У правах відмовлено — НІЧОГО не зроблено'
+        notif_uac_declined_panic='У правах відмовлено — буфер очищено, екран заблоковано; шифр-томи НЕ закрито'
+        notif_hotkey_fail='Сполучення клавіш паніки недоступне (зайняте іншим застосунком)'
+        vw_start='Стерегти сейф — автоматично закрити через…'; vw_stop='Зняти охорону сейфа (vaultwatch)'
+        vw_needs_open='Стерегти сейф (vaultwatch) — спершу відкрий сейф'
+        ttl_30m='30 хвилин'; ttl_1h='1 година'; ttl_2h='2 години'; ttl_4h='4 години'; ttl_none='Без таймера — доки не закрию сам'
+        notepad_menu='Нотатник — текст, який не потрапляє на диск (ghostdraft)'
+        ghost_note='Написати нотатку — зникне, коли закриєш'; ghost_pipe='Вставити текст і подивитися — нічого не зберігається'
+        secrets_menu='Секрети — розділити на частки / зібрати (seedsplit)'
+        split_item='Розділити секрет на частки'; combine_item='Зібрати секрет із часток'
+        press_enter_close='Готово. Натисни Enter, щоб закрити вікно'
+        notif_hotkey_moved='Сполучення клавіш паніки тепер {0}, подвійне натискання (було Ctrl+Alt+Shift+P). Змінити — у Налаштуваннях.'
+        hint_combine='Встав частки, по одній на рядок. Потім натисни Ctrl-Z і Enter.'
+        hint_pipe='Встав текст, потім натисни Ctrl-Z і Enter. На диск нічого не пишеться.'
+        hint_split='Введи секрет (він не показується). Вийдуть 3 частки, і будь-які 2 з них його відновлять: запиши кожну й тримай у різних місцях.'
+        set_title='Paranoid Bar — Налаштування'
+        set_vol='Том сейфа:'; set_poll='Інтервал опитування (с):'; set_lang='Мова:'; set_hotkey='Клавіші паніки:'
+        set_save='Зберегти'; set_cancel='Скасувати'; set_setup_btn='Показати гід'; hk_off='Вимк'; lang_system='Системна'
+        ob_title='Paranoid Bar — Ласкаво просимо'
+        ob_sub='Панель стану поверх тих самих підписаних CLI. Секрети через GUI не проходять.'
+        ob_cli_ok='CLI встановлено (усі 5 інструментів + лаунчер)'; ob_cli_missing='CLI не знайдено — спершу встанови'
+        ob_vault_ok='Сейф створено'; ob_vault_missing='Сейфа ще немає'; ob_create_btn='Створити сейф…'
+        ob_hotkey_line='Сполучення клавіш паніки'; ob_login_line='Запускати під час входу'; ob_enable_btn='Увімкнути'
+        ob_risk='Відкритий сейф завжди «під загрозою» — GUI цього не ховає.'; ob_done='Готово'
+        ob_icon_line='Іконка на панелі завдань (Windows ховає нові іконки під ^)'; ob_show_btn='Показати'
+        ob_howto='Меню — за кліком на іконку-замок, лівою або правою кнопкою.'
+        set_vol_auto='автоматично — лиши порожнім'
+        upd_item='Є оновлення: {0}'; upd_check_item='Перевіряти оновлення раз на добу'
+        notif_update='Є оновлення: {0}. Встановити — у меню трея: «Є оновлення».'
+        ob_update_line='Перевіряти оновлення раз на добу (один запит до github.com)'
+    }
 }
 # Note: fv_label on Windows = BitLocker (platform honesty), on macOS = FileVault.
 # The key itself is identical — key parity is preserved, the values are platform-specific.
@@ -206,8 +255,8 @@ $script:PtStrings = @{
 
 function Resolve-PtLang {
     param([string]$Override = 'system', [string]$SystemLang = (Get-Culture).TwoLetterISOLanguageName)
-    if ($Override -in @('en', 'ru')) { return $Override }
-    if ($SystemLang -like 'ru*') { return 'ru' } else { return 'en' }
+    if ($Override -in @('en', 'ru', 'uk')) { return $Override }
+    if ($SystemLang -like 'ru*') { return 'ru' } elseif ($SystemLang -like 'uk*') { return 'uk' } else { return 'en' }
 }
 function Get-PtL {
     param([Parameter(Mandatory)][string]$Key, [string]$Lang)
@@ -760,7 +809,7 @@ function Test-PtClisInstalled {
 
 # ComboBox values by index (mirror of macOS langValues/hotkeyValues) — a single source of truth
 # for the form (Show-PtSettingsForm) and for sanitization in Get/Set-PtSettings.
-$script:PtLangValues = @('system', 'en', 'ru')
+$script:PtLangValues = @('system', 'en', 'ru', 'uk')
 $script:PtHotkeyValues = @('ctrl-alt-p', 'ctrl-alt-shift-p', 'ctrl-alt-shift-l', 'off')
 $script:PtHotkeyLabels = @('Ctrl+Alt+P', 'Ctrl+Alt+Shift+P', 'Ctrl+Alt+Shift+L')
 $script:PtHotkeyDefault = 'ctrl-alt-p'
@@ -1039,7 +1088,7 @@ function Show-PtSettingsForm {
     $lblLang.Text = (Get-PtL set_lang -Lang $lang); $lblLang.SetBounds(12, 86, 110, 20)
     $cbLang = New-Object System.Windows.Forms.ComboBox
     $cbLang.DropDownStyle = 'DropDownList'; $cbLang.SetBounds(130, 83, 150, 22)
-    [void]$cbLang.Items.AddRange(@((Get-PtL lang_system -Lang $lang), 'English', 'Русский'))
+    [void]$cbLang.Items.AddRange(@((Get-PtL lang_system -Lang $lang), 'English', 'Русский', 'Українська'))
     $cbLang.SelectedIndex = [math]::Max(0, $script:PtLangValues.IndexOf($cur.Language))
 
     $lblHk = New-Object System.Windows.Forms.Label

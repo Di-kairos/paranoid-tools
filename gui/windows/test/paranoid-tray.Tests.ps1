@@ -896,6 +896,29 @@ Describe 'Localization' {
     It 'has identical key sets for en and ru' {
         ($PtStrings.en.Keys | Sort-Object) -join ',' | Should -Be (($PtStrings.ru.Keys | Sort-Object) -join ',')
     }
+    It 'resolves and speaks Ukrainian' {
+        Resolve-PtLang -Override 'uk' -SystemLang 'en' | Should -Be 'uk'
+        Resolve-PtLang -Override 'system' -SystemLang 'uk' | Should -Be 'uk'
+        Get-PtL -Key 'vault_closed' -Lang 'uk' | Should -Be 'закритий'
+        Get-PtL -Key 'notif_uac_declined_panic' -Lang 'uk' | Should -Match 'шифр-томи НЕ закрито'
+        Get-PtL -Key 'login_admin_on' -Lang 'uk' | Should -Match 'скомпрометує'
+        (Get-PtMenuSpec -VaultState 'closed' -Lang 'uk' -Elevated $true -FvOn $true -Mount '')[6].Label | Should -Be 'Відкрити сейф'
+        # the Ukrainian apostrophe is U+02BC; U+2019 would be a string delimiter in PowerShell
+        (($PtStrings.uk.Values) -join '') | Should -Not -Match ([string][char]0x2019)
+    }
+    It 'every en string has a ru and a uk twin with the same placeholders' {
+        foreach ($k in $PtStrings.en.Keys) {
+            foreach ($l in 'ru', 'uk') {
+                $PtStrings[$l].ContainsKey($k) | Should -BeTrue -Because "$l lacks $k"
+                ([regex]::Matches($PtStrings[$l][$k], '\{\d\}') | ForEach-Object Value | Sort-Object) -join ',' |
+                    Should -Be (([regex]::Matches($PtStrings.en[$k], '\{\d\}') | ForEach-Object Value | Sort-Object) -join ',') -Because "$l placeholders of $k"
+            }
+        }
+        ($PtStrings.uk.Keys | Sort-Object) -join ',' | Should -Be (($PtStrings.en.Keys | Sort-Object) -join ',')
+    }
+    It 'Ukrainian worst-case tooltip stays within the 127-character limit' {
+        (Get-PtTrayTooltip -State 'open' -Ttl 86399 -Lang 'uk').Length | Should -BeLessOrEqual 127
+    }
 }
 
 Describe 'Onboarding' {
