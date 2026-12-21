@@ -182,12 +182,12 @@ securetrash, vaultwatch, panic и ghostdraft построены на прими�
 
 `Paranoid Tools.app` — окно и значок в строке меню поверх тех же пяти CLI: приложение их
 запускает, а не заменяет, и без них бесполезно, так что сначала поставь инструменты командой
-выше. Образ лежит в [GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.1):
+выше. Образ лежит в [GUI-релизе](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.2):
 открой его и перетащи приложение на `/Applications`.
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.1/ParanoidTools-0.2.1.dmg
-shasum -a 256 ParanoidTools-0.2.1.dmg
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.2/ParanoidTools-0.2.2.dmg
+shasum -a 256 ParanoidTools-0.2.2.dmg
 # a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39
 ```
 
@@ -196,9 +196,9 @@ Gatekeeper пропускает его без плясок с «неустано
 машине, которая видит его впервые. Не верь на слово — проверь до запуска:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.1.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.2.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidTools-0.2.1.dmg
+xcrun stapler validate ParanoidTools-0.2.2.dmg
 ```
 
 С 0.2.2 GUI-релиз несёт и `SHA256SUMS`, подписанный тем же ключом релизов Ed25519, что и CLI, а

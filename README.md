@@ -178,12 +178,12 @@ them in one place.
 
 `Paranoid Tools.app` is a window and a menu-bar icon over the five CLIs — it runs them, it
 does not replace them, and it is useless without them, so install the tools above first.
-Download the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.1),
+Download the image from the [GUI release](https://github.com/Di-kairos/paranoid-tools/releases/tag/gui-v0.2.2),
 open it, drag the app onto `/Applications`:
 
 ```bash
-curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.1/ParanoidTools-0.2.1.dmg
-shasum -a 256 ParanoidTools-0.2.1.dmg
+curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.2/ParanoidTools-0.2.2.dmg
+shasum -a 256 ParanoidTools-0.2.2.dmg
 # a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39
 ```
 
@@ -192,9 +192,9 @@ it opens without the "unidentified developer" dance, and Gatekeeper accepts it
 **offline**, on a machine that has never seen it. Verify that yourself before you run it:
 
 ```bash
-spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.1.dmg
+spctl --assess -v --type open --context context:primary-signature ParanoidTools-0.2.2.dmg
 #   → accepted, source=Notarized Developer ID
-xcrun stapler validate ParanoidTools-0.2.1.dmg
+xcrun stapler validate ParanoidTools-0.2.2.dmg
 ```
 
 From 0.2.2 on, a GUI release also carries a `SHA256SUMS` signed with the same Ed25519 release
