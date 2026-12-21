@@ -19,13 +19,11 @@
 
 $VERSION = '0.5.11'
 
-# --- locale: en by default; ru — if ST_LANG or the system UI locale starts with 'ru' ---
+# --- locale: en by default; ru / uk — if ST_LANG or the system UI locale starts with it ---
 function Get-SsLocale {
-    $want = $env:ST_LANG
-    if ($want) {
-        if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' }
-    }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:SS_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-SsLocale }
@@ -50,67 +48,113 @@ function T {
     switch ("${loc}:${Key}") {
         'en:unknown_cmd'          { return "Unknown command: $A" }
         'ru:unknown_cmd'          { return "Неизвестная команда: $A" }
+        'uk:unknown_cmd'          { return "Невідома команда: $A" }
         'en:split_bad_arg'        { return "split: unknown argument: $A" }
         'ru:split_bad_arg'        { return "split: неизвестный аргумент: $A" }
+        'uk:split_bad_arg'        { return "split: невідомий аргумент: $A" }
         'en:split_file_unreadable'{ return "split: file not readable: $A" }
         'ru:split_file_unreadable'{ return "split: файл недоступен: $A" }
+        'uk:split_file_unreadable'{ return "split: файл недоступний: $A" }
         'en:split_empty_secret'   { return 'split: empty secret (feed it via stdin or --file)' }
         'ru:split_empty_secret'   { return 'split: пустой секрет (подай через stdin или --file)' }
+        'uk:split_empty_secret'   { return 'split: порожній секрет (подай через stdin або --file)' }
         'en:split_prompt'         { return 'Secret to split (not echoed; Enter when done)' }
         'ru:split_prompt'         { return 'Секрет для разбиения (ввод не отображается; Enter — готово)' }
+        'uk:split_prompt'         { return 'Секрет для розбиття (введення не відображається; Enter — готово)' }
         'en:split_nt_not_num'     { return 'split: -n/-t must be numbers' }
         'ru:split_nt_not_num'     { return 'split: -n/-t должны быть числами' }
+        'uk:split_nt_not_num'     { return 'split: -n/-t мають бути числами' }
         'en:split_t_min'          { return 'split: threshold -t must be >=2 (else a share equals the whole secret)' }
         'ru:split_t_min'          { return 'split: порог -t должен быть >=2 (иначе доля = весь секрет)' }
+        'uk:split_t_min'          { return 'split: поріг -t має бути >=2 (інакше частка = увесь секрет)' }
         'en:split_n_lt_t'         { return "split: number of shares -n ($A) must be >= threshold -t ($B)" }
         'ru:split_n_lt_t'         { return "split: число долей -n ($A) должно быть >= порога -t ($B)" }
+        'uk:split_n_lt_t'         { return "split: кількість часток -n ($A) має бути >= порога -t ($B)" }
         'en:split_n_max'          { return 'split: -n cannot exceed 255 (GF(256) evaluation points)' }
         'ru:split_n_max'          { return 'split: -n не может превышать 255 (точки оценки GF(256))' }
+        'uk:split_n_max'          { return 'split: -n не може перевищувати 255 (точки оцінки GF(256))' }
         'en:split_secret_big'     { return 'split: secret too large (>65535 bytes)' }
         'ru:split_secret_big'     { return 'split: секрет слишком большой (>65535 байт)' }
+        'uk:split_secret_big'     { return 'split: секрет завеликий (>65535 байт)' }
         'en:split_selfcheck_fail' { return 'split: internal self-check FAILED — the generated shares do not reconstruct the secret. Nothing was printed; do NOT rely on any partial output. Please re-run and report this.' }
         'ru:split_selfcheck_fail' { return 'split: внутренняя self-проверка НЕ ПРОШЛА — сгенерированные доли не собирают секрет. Ничего не напечатано; НЕ полагайся на частичный вывод. Перезапусти и сообщи об этом.' }
+        'uk:split_selfcheck_fail' { return 'split: внутрішня самоперевірка НЕ ПРОЙДЕНА — згенеровані частки не збирають секрет. Нічого не надруковано; НЕ покладайся на частковий вивід. Перезапусти й повідом про це.' }
         'en:combine_not_sss2'     { return "combine: line does not look like an SSS2/SSS3 share: $A" }
         'ru:combine_not_sss2'     { return "combine: строка не похожа на долю формата SSS2/SSS3: $A" }
+        'uk:combine_not_sss2'     { return "combine: рядок не схожий на частку формату SSS2/SSS3: $A" }
         'en:combine_bad_parity'   { return "combine: share x=${A} has a parity field of the wrong length — the share is readable but cannot be repaired. Re-copy it from the paper." }
         'ru:combine_bad_parity'   { return "combine: у доли x=${A} поле parity неверной длины — доля читается, но чинить её нечем. Перепиши её с бумаги заново." }
+        'uk:combine_bad_parity'   { return "combine: у частки x=${A} поле parity має неправильну довжину — частка читається, але виправити її нічим. Перепиши її з паперу наново." }
         'en:combine_repaired'     { return "share x=${A}: ${B} mistyped byte(s) corrected from the parity field." }
         'ru:combine_repaired'     { return "доля x=${A}: по parity исправлено байт с опечаткой: ${B}." }
+        'uk:combine_repaired'     { return "частка x=${A}: за parity виправлено байтів з одруківкою: ${B}." }
         'en:combine_unrepairable' { return "combine: share x=${A} is damaged beyond what the parity field can fix (SSS3 corrects up to 2 mistyped bytes per share). Re-copy it from the paper." }
         'ru:combine_unrepairable' { return "combine: доля x=${A} повреждена сильнее, чем чинит parity (SSS3 исправляет до 2 байт с опечаткой на долю). Перепиши её с бумаги заново." }
+        'uk:combine_unrepairable' { return "combine: частка x=${A} пошкоджена сильніше, ніж виправляє parity (SSS3 виправляє до 2 байтів з одруківкою на частку). Перепиши її з паперу наново." }
         'en:combine_corrupt'      { return "combine: share corrupted (checksum mismatch): x=$A" }
         'ru:combine_corrupt'      { return "combine: доля повреждена (контрольная сумма не сошлась): x=$A" }
+        'uk:combine_corrupt'      { return "combine: частка пошкоджена (контрольна сума не збіглася): x=$A" }
         'en:combine_bad_x'        { return "combine: invalid share index x=$A" }
         'ru:combine_bad_x'        { return "combine: недопустимый номер доли x=$A" }
+        'uk:combine_bad_x'        { return "combine: неприпустимий номер частки x=$A" }
         'en:combine_diff_splits'  { return "combine: shares from DIFFERENT splits (set-id mismatch: $A != $B)" }
         'ru:combine_diff_splits'  { return "combine: доли от РАЗНЫХ сплитов (set-id не совпал: $A != $B)" }
+        'uk:combine_diff_splits'  { return "combine: частки з РІЗНИХ розбиттів (set-id не збігся: $A != $B)" }
         'en:combine_diff_t'       { return "combine: shares declare a different threshold T ($A != $B) — incompatible set" }
         'ru:combine_diff_t'       { return "combine: доли заявляют разный порог T ($A != $B) — несовместимый набор" }
+        'uk:combine_diff_t'       { return "combine: частки заявляють різний поріг T ($A != $B) — несумісний набір" }
         'en:combine_dup'          { return "combine: duplicate share x=$A" }
         'ru:combine_dup'          { return "combine: повторяющаяся доля x=$A" }
+        'uk:combine_dup'          { return "combine: частка x=$A повторюється" }
         'en:combine_diff_len'     { return 'combine: shares of different length — incompatible set' }
         'ru:combine_diff_len'     { return 'combine: доли разной длины — несовместимый набор' }
+        'uk:combine_diff_len'     { return 'combine: частки різної довжини — несумісний набір' }
         'en:combine_no_shares'    { return 'combine: no shares provided' }
         'ru:combine_no_shares'    { return 'combine: не подано ни одной доли' }
+        'uk:combine_no_shares'    { return 'combine: не подано жодної частки' }
         'en:combine_below'        { return "combine: below threshold — need at least $A shares, got $B" }
         'ru:combine_below'        { return "combine: ниже порога — нужно минимум $A долей, подано $B" }
+        'uk:combine_below'        { return "combine: нижче порога — потрібно щонайменше $A часток, подано $B" }
         'en:combine_coincident'   { return 'combine: coincident share points' }
         'ru:combine_coincident'   { return 'combine: совпадающие точки долей' }
+        'uk:combine_coincident'   { return 'combine: збігаються точки часток' }
         'en:combine_integrity'    { return 'combine: reconstruction failed the integrity check (corrupted shares or incompatible set)' }
         'ru:combine_integrity'    { return 'combine: восстановление не прошло проверку целостности (повреждение долей или несовместимый набор)' }
+        'uk:combine_integrity'    { return 'combine: відновлення не пройшло перевірку цілісності (пошкоджені частки або несумісний набір)' }
         'en:verify_ok'            { return "verify: shares are consistent, the secret is recoverable ($A bytes). The secret is NOT shown." }
         'ru:verify_ok'            { return "verify: доли согласованы, секрет восстановим ($A байт). Секрет НЕ показан." }
+        'uk:verify_ok'            { return "verify: частки узгоджені, секрет відновлюваний ($A байт). Секрет НЕ показано." }
         'en:pp_sealed_win_v2'     { return 'These shares are passphrase-encrypted in the authenticated format (magic SSPP2). The bytes below are the SEALED container, NOT the secret — strip the first 5 bytes, decrypt with: ... | openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -iter 600000 ; the last 16 bytes of the result are a sha256 tag over the secret - they must match, or the passphrase was wrong.' }
         'ru:pp_sealed_win_v2'     { return 'Доли зашифрованы passphrase в аутентифицированном формате (магия SSPP2). Байты ниже — ЗАПЕЧАТАННЫЙ контейнер, НЕ секрет: убери первые 5 байт и расшифруй ... | openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -iter 600000 ; последние 16 байт результата — sha256-тег секрета, он обязан совпасть, иначе passphrase неверный.' }
+        'uk:pp_sealed_win_v2'     { return 'Частки зашифровано passphrase в автентифікованому форматі (магія SSPP2). Байти нижче — ЗАПЕЧАТАНИЙ контейнер, НЕ секрет: прибери перші 5 байтів і розшифруй ... | openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -iter 600000 ; останні 16 байтів результату — sha256-тег секрету, він мусить збігтися, інакше passphrase неправильний.' }
         'en:pp_sealed_win_v1'     { return 'These shares are passphrase-encrypted in the authenticated format (magic SSPP1). The bytes below are the SEALED container, NOT the secret — strip the first 5 bytes, decrypt with: ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 ; the last 16 bytes of the result are a sha256 tag over the secret - they must match, or the passphrase was wrong.' }
         'ru:pp_sealed_win_v1'     { return 'Доли зашифрованы passphrase в аутентифицированном формате (магия SSPP1). Байты ниже — ЗАПЕЧАТАННЫЙ контейнер, НЕ секрет: убери первые 5 байт и расшифруй ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 ; последние 16 байт результата — sha256-тег секрета, он обязан совпасть, иначе passphrase неверный.' }
+        'uk:pp_sealed_win_v1'     { return 'Частки зашифровано passphrase в автентифікованому форматі (магія SSPP1). Байти нижче — ЗАПЕЧАТАНИЙ контейнер, НЕ секрет: прибери перші 5 байтів і розшифруй ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 ; останні 16 байтів результату — sha256-тег секрету, він мусить збігтися, інакше passphrase неправильний.' }
         'en:pp_sealed_win'        { return 'These shares are passphrase-encrypted (openssl AES-256-CBC/PBKDF2, created with -p). The bytes below are the SEALED container, NOT the secret — decrypt them: ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000' }
         'ru:pp_sealed_win'        { return 'Доли зашифрованы passphrase (openssl AES-256-CBC/PBKDF2, сделаны с -p). Байты ниже — ЗАПЕЧАТАННЫЙ контейнер, НЕ секрет — расшифруй: ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000' }
+        'uk:pp_sealed_win'        { return 'Частки зашифровано passphrase (openssl AES-256-CBC/PBKDF2, створено з -p). Байти нижче — ЗАПЕЧАТАНИЙ контейнер, НЕ секрет — розшифруй: ... | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000' }
         default                   { return $Key }
     }
 }
 
 function Get-SsUsage {
+    if ($script:SS_LOCALE -eq 'uk') {
+        return @'
+Usage: seedsplit <command> [args]
+
+Commands:
+  split [-n N] [-t T] [--file F]   Розбити секрет (зі stdin або --file) на N часток;
+                                   будь-які T відновлюють його. Типово: -n 3 -t 2.
+  combine [FILE...]                Відновити секрет із >=T часток
+                                   (читає зі stdin по рядку на частку або з FILE).
+  verify  [FILE...]                Перевірити відновлюваність із >=T часток БЕЗ друку секрету.
+  version                          Показати версію
+
+Секрет читається зі stdin/--file, НІКОЛИ з argv (argv видно в списку процесів).
+seedsplit ПОКИ НЕ сумісний зі SLIP-39 / апаратними гаманцями — рішення на майбутній пак.
+Частки безпечні рівно настільки, наскільки безпечно ти їх зберігаєш.
+'@
+    }
     if ($script:SS_LOCALE -eq 'ru') {
         return @'
 Usage: seedsplit <command> [args]

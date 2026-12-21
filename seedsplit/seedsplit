@@ -225,91 +225,150 @@ seedsplit ПОКА не совместим со SLIP-39 / аппаратными
 объёму на будущий пак. Доли безопасны ровно настолько, насколько безопасно ты их хранишь.
 EOF
       ;;
+    uk:usage)
+      cat <<'EOF'
+Usage: seedsplit <command> [args]
+
+Commands:
+  split [-n N] [-t T] [-p] [--file F]
+                                   Розбити секрет (зі stdin або --file) на N часток;
+                                   будь-які T відновлюють його. Типово: -n 3 -t 2.
+                                   -p/--passphrase: спершу зашифрувати секрет — навіть
+                                   із T частками для відновлення потрібен passphrase.
+  combine [FILE...]                Відновити секрет із >=T часток (stdin, по одній на
+                                   рядок, або FILE). Спитає passphrase, якщо частки створено з -p.
+  verify  [FILE...]                Перевірити відновлюваність із >=T часток БЕЗ друку секрету.
+  version                          Показати версію
+
+Секрет читається зі stdin/--file, НІКОЛИ з argv (argv видно в `ps`).
+-p використовує openssl (AES-256-CBC + PBKDF2), він є за замовчуванням на macOS/Linux — ядро
+split/combine лишається zero-dependency; openssl потрібен лише для -p.
+seedsplit ПОКИ НЕ сумісний зі SLIP-39 / апаратними гаманцями — це рішення щодо
+обсягу на майбутній пак. Частки безпечні рівно настільки, наскільки безпечно ти їх зберігаєш.
+EOF
+      ;;
     en:unknown_cmd) printf 'Unknown command: %s' "$1" ;;
     ru:unknown_cmd) printf 'Неизвестная команда: %s' "$1" ;;
+    uk:unknown_cmd) printf 'Невідома команда: %s' "$1" ;;
 
     # --- split errors ---
     en:split_bad_arg)       printf 'split: unknown argument: %s' "$1" ;;
     ru:split_bad_arg)       printf 'split: неизвестный аргумент: %s' "$1" ;;
+    uk:split_bad_arg)       printf 'split: невідомий аргумент: %s' "$1" ;;
     en:split_file_unreadable) printf 'split: file not readable: %s' "$1" ;;
     ru:split_file_unreadable) printf 'split: файл недоступен: %s' "$1" ;;
+    uk:split_file_unreadable) printf 'split: файл недоступний: %s' "$1" ;;
     en:split_empty_secret)  printf 'split: empty secret (feed it via stdin or --file)' ;;
     ru:split_empty_secret)  printf 'split: пустой секрет (подай через stdin или --file)' ;;
+    uk:split_empty_secret)  printf 'split: порожній секрет (подай через stdin або --file)' ;;
     en:split_prompt)        printf 'Secret to split (not echoed; Enter when done): ' ;;
     ru:split_prompt)        printf 'Секрет для разбиения (ввод не отображается; Enter — готово): ' ;;
+    uk:split_prompt)        printf 'Секрет для розбиття (введення не відображається; Enter — готово): ' ;;
     en:split_nt_not_num)    printf 'split: -n/-t must be numbers' ;;
     ru:split_nt_not_num)    printf 'split: -n/-t должны быть числами' ;;
+    uk:split_nt_not_num)    printf 'split: -n/-t мають бути числами' ;;
     en:split_t_min)         printf 'split: threshold -t must be >=2 (else a share equals the whole secret)' ;;
     ru:split_t_min)         printf 'split: порог -t должен быть >=2 (иначе доля = весь секрет)' ;;
+    uk:split_t_min)         printf 'split: поріг -t має бути >=2 (інакше частка = увесь секрет)' ;;
     en:split_n_lt_t)        printf 'split: number of shares -n (%s) must be >= threshold -t (%s)' "$1" "$2" ;;
     ru:split_n_lt_t)        printf 'split: число долей -n (%s) должно быть >= порога -t (%s)' "$1" "$2" ;;
+    uk:split_n_lt_t)        printf 'split: кількість часток -n (%s) має бути >= порога -t (%s)' "$1" "$2" ;;
     en:split_n_max)         printf 'split: -n cannot exceed 255 (GF(256) evaluation points)' ;;
     ru:split_n_max)         printf 'split: -n не может превышать 255 (точки оценки GF(256))' ;;
+    uk:split_n_max)         printf 'split: -n не може перевищувати 255 (точки оцінки GF(256))' ;;
     en:split_secret_big)    printf 'split: secret too large (>65535 bytes)' ;;
     ru:split_secret_big)    printf 'split: секрет слишком большой (>65535 байт)' ;;
+    uk:split_secret_big)    printf 'split: секрет завеликий (>65535 байт)' ;;
     en:split_low_entropy)   printf 'split: not enough entropy from /dev/urandom' ;;
     ru:split_low_entropy)   printf 'split: мало энтропии из /dev/urandom' ;;
+    uk:split_low_entropy)   printf 'split: замало ентропії з /dev/urandom' ;;
     en:split_selfcheck_fail) printf 'split: internal self-check FAILED — the generated shares do not reconstruct the secret. Nothing was printed; do NOT rely on any partial output. Please re-run and report this.' ;;
     ru:split_selfcheck_fail) printf 'split: внутренняя self-проверка НЕ ПРОШЛА — сгенерированные доли не собирают секрет. Ничего не напечатано; НЕ полагайся на частичный вывод. Перезапусти и сообщи об этом.' ;;
+    uk:split_selfcheck_fail) printf 'split: внутрішня самоперевірка НЕ ПРОЙДЕНА — згенеровані частки не збирають секрет. Нічого не надруковано; НЕ покладайся на частковий вивід. Перезапусти й повідом про це.' ;;
 
     # --- combine errors (taxonomy) ---
     en:combine_not_sss2)    printf 'combine: line does not look like an SSS2/SSS3 share: %s' "$1" ;;
     ru:combine_not_sss2)    printf 'combine: строка не похожа на долю формата SSS2/SSS3: %s' "$1" ;;
+    uk:combine_not_sss2)    printf 'combine: рядок не схожий на частку формату SSS2/SSS3: %s' "$1" ;;
     en:combine_bad_parity)  printf 'combine: share x=%s has a parity field of the wrong length — the share is readable but cannot be repaired. Re-copy it from the paper.' "$1" ;;
     ru:combine_bad_parity)  printf 'combine: у доли x=%s поле parity неверной длины — доля читается, но чинить её нечем. Перепиши её с бумаги заново.' "$1" ;;
+    uk:combine_bad_parity)  printf 'combine: у частки x=%s поле parity має неправильну довжину — частка читається, але виправити її нічим. Перепиши її з паперу наново.' "$1" ;;
     en:combine_repaired)    printf 'share x=%s: %s mistyped byte(s) corrected from the parity field.' "$1" "$2" ;;
     ru:combine_repaired)    printf 'доля x=%s: по parity исправлено байт с опечаткой: %s.' "$1" "$2" ;;
+    uk:combine_repaired)    printf 'частка x=%s: за parity виправлено байтів з одруківкою: %s.' "$1" "$2" ;;
     en:combine_unrepairable) printf 'combine: share x=%s is damaged beyond what the parity field can fix (SSS3 corrects up to 2 mistyped bytes per share). Re-copy it from the paper.' "$1" ;;
     ru:combine_unrepairable) printf 'combine: доля x=%s повреждена сильнее, чем чинит parity (SSS3 исправляет до 2 байт с опечаткой на долю). Перепиши её с бумаги заново.' "$1" ;;
+    uk:combine_unrepairable) printf 'combine: частка x=%s пошкоджена сильніше, ніж виправляє parity (SSS3 виправляє до 2 байтів з одруківкою на частку). Перепиши її з паперу наново.' "$1" ;;
     en:combine_corrupt)     printf 'combine: share corrupted (checksum mismatch): x=%s' "$1" ;;
     ru:combine_corrupt)     printf 'combine: доля повреждена (контрольная сумма не сошлась): x=%s' "$1" ;;
+    uk:combine_corrupt)     printf 'combine: частка пошкоджена (контрольна сума не збіглася): x=%s' "$1" ;;
     en:combine_bad_x)       printf 'combine: invalid share index x=%s' "$1" ;;
     ru:combine_bad_x)       printf 'combine: недопустимый номер доли x=%s' "$1" ;;
+    uk:combine_bad_x)       printf 'combine: неприпустимий номер частки x=%s' "$1" ;;
     en:combine_diff_splits) printf 'combine: shares from DIFFERENT splits (set-id mismatch: %s != %s)' "$1" "$2" ;;
     ru:combine_diff_splits) printf 'combine: доли от РАЗНЫХ сплитов (set-id не совпал: %s != %s)' "$1" "$2" ;;
+    uk:combine_diff_splits) printf 'combine: частки з РІЗНИХ розбиттів (set-id не збігся: %s != %s)' "$1" "$2" ;;
     en:combine_diff_t)      printf 'combine: shares declare a different threshold T (%s != %s) — incompatible set' "$1" "$2" ;;
     ru:combine_diff_t)      printf 'combine: доли заявляют разный порог T (%s != %s) — несовместимый набор' "$1" "$2" ;;
+    uk:combine_diff_t)      printf 'combine: частки заявляють різний поріг T (%s != %s) — несумісний набір' "$1" "$2" ;;
     en:combine_dup)         printf 'combine: duplicate share x=%s' "$1" ;;
     ru:combine_dup)         printf 'combine: повторяющаяся доля x=%s' "$1" ;;
+    uk:combine_dup)         printf 'combine: частка x=%s повторюється' "$1" ;;
     en:combine_diff_len)    printf 'combine: shares of different length — incompatible set' ;;
     ru:combine_diff_len)    printf 'combine: доли разной длины — несовместимый набор' ;;
+    uk:combine_diff_len)    printf 'combine: частки різної довжини — несумісний набір' ;;
     en:combine_no_shares)   printf 'combine: no shares provided' ;;
     ru:combine_no_shares)   printf 'combine: не подано ни одной доли' ;;
+    uk:combine_no_shares)   printf 'combine: не подано жодної частки' ;;
     en:combine_below)       printf 'combine: below threshold — need at least %s shares, got %s' "$1" "$2" ;;
     ru:combine_below)       printf 'combine: ниже порога — нужно минимум %s долей, подано %s' "$1" "$2" ;;
+    uk:combine_below)       printf 'combine: нижче порога — потрібно щонайменше %s часток, подано %s' "$1" "$2" ;;
     en:combine_coincident)  printf 'combine: coincident share points' ;;
     ru:combine_coincident)  printf 'combine: совпадающие точки долей' ;;
+    uk:combine_coincident)  printf 'combine: збігаються точки часток' ;;
     en:combine_integrity)   printf 'combine: reconstruction failed the integrity check (corrupted shares or incompatible set)' ;;
     ru:combine_integrity)   printf 'combine: восстановление не прошло проверку целостности (повреждение долей или несовместимый набор)' ;;
+    uk:combine_integrity)   printf 'combine: відновлення не пройшло перевірку цілісності (пошкоджені частки або несумісний набір)' ;;
 
     # --- verify ---
     en:verify_ok)           printf 'verify: shares are consistent, the secret is recoverable (%s bytes). The secret is NOT shown.' "$1" ;;
     ru:verify_ok)           printf 'verify: доли согласованы, секрет восстановим (%s байт). Секрет НЕ показан.' "$1" ;;
+    uk:verify_ok)           printf 'verify: частки узгоджені, секрет відновлюваний (%s байт). Секрет НЕ показано.' "$1" ;;
 
     # --- passphrase layer (opt-in: encrypts the secret with openssl AES-256/PBKDF2 BEFORE
     #     splitting, so a reconstructed threshold still needs the passphrase) ---
     en:pp_no_openssl)       printf 'passphrase mode needs openssl (not found on PATH). Core split/combine stay zero-dep; only --passphrase uses it.' ;;
     ru:pp_no_openssl)       printf 'режим passphrase требует openssl (нет в PATH). Ядро split/combine остаётся zero-dep; openssl нужен только для --passphrase.' ;;
+    uk:pp_no_openssl)       printf 'режим passphrase потребує openssl (його немає в PATH). Ядро split/combine лишається zero-dep; openssl потрібен лише для --passphrase.' ;;
     en:pp_set)              printf 'Passphrase (encrypts the secret before splitting): ' ;;
     ru:pp_set)              printf 'Passphrase (шифрует секрет перед разбиением): ' ;;
+    uk:pp_set)              printf 'Passphrase (шифрує секрет перед розбиттям): ' ;;
     en:pp_confirm)          printf 'Confirm passphrase: ' ;;
     ru:pp_confirm)          printf 'Повтори passphrase: ' ;;
+    uk:pp_confirm)          printf 'Повтори passphrase: ' ;;
     en:pp_mismatch)         printf 'split: passphrases do not match.' ;;
     ru:pp_mismatch)         printf 'split: passphrase не совпадают.' ;;
+    uk:pp_mismatch)         printf 'split: введені passphrase не збігаються.' ;;
     en:pp_empty)            printf 'split: empty passphrase (omit --passphrase if you do not want one).' ;;
     ru:pp_empty)            printf 'split: пустой passphrase (убери --passphrase, если он не нужен).' ;;
+    uk:pp_empty)            printf 'split: порожній passphrase (прибери --passphrase, якщо він не потрібен).' ;;
     en:pp_enc_fail)         printf 'split: openssl encryption failed.' ;;
     ru:pp_enc_fail)         printf 'split: ошибка шифрования openssl.' ;;
+    uk:pp_enc_fail)         printf 'split: помилка шифрування openssl.' ;;
     en:pp_locked)           printf 'These shares are passphrase-protected — enter the passphrase to reveal the secret: ' ;;
     ru:pp_locked)           printf 'Доли защищены passphrase — введи его, чтобы раскрыть секрет: ' ;;
+    uk:pp_locked)           printf 'Частки захищені passphrase — введи його, щоб розкрити секрет: ' ;;
     en:pp_dec_fail)         printf 'combine: wrong passphrase, or the encrypted secret is corrupt.' ;;
     ru:pp_dec_fail)         printf 'combine: неверный passphrase или зашифрованный секрет повреждён.' ;;
+    uk:pp_dec_fail)         printf 'combine: неправильний passphrase або зашифрований секрет пошкоджено.' ;;
     en:pp_legacy_unauth)    printf 'combine: these shares use the LEGACY passphrase format (no authentication). openssl cannot tell a wrong passphrase from the right one here — a wrong one can return plausible garbage. Check the secret, then re-split with -p to move it to the authenticated format.' ;;
     ru:pp_legacy_unauth)    printf 'combine: доли в СТАРОМ формате passphrase (без аутентификации). openssl здесь не отличает неверный passphrase от верного — при неверном может вернуться правдоподобный мусор. Проверь секрет и пересобери его через split -p, чтобы перейти на аутентифицированный формат.' ;;
+    uk:pp_legacy_unauth)    printf 'combine: частки у СТАРОМУ форматі passphrase (без автентифікації). openssl тут не відрізняє неправильний passphrase від правильного — за неправильного може повернутися правдоподібне сміття. Перевір секрет і розбий його наново через split -p, щоб перейти на автентифікований формат.' ;;
     en:pp_locked_noss)      printf 'combine: these shares are passphrase-encrypted but openssl is not on PATH. Decrypt elsewhere: the reconstructed bytes are a standard openssl enc -aes-256-cbc -pbkdf2 container. The authenticated format prefixes it with 5 ASCII bytes and appends a 16-byte sha256 tag to the plaintext: SSPP2 was written with -iter 600000 -md sha256, SSPP1 with -iter 200000. Strip the 5 magic bytes before decrypting.' ;;
     ru:pp_locked_noss)      printf 'combine: доли зашифрованы passphrase, но openssl нет в PATH. Расшифруй в другом месте: восстановленные байты — стандартный контейнер openssl enc -aes-256-cbc -pbkdf2. В аутентифицированном формате перед ним стоят 5 ASCII-байт, а к открытому тексту добавлен 16-байтовый sha256-тег: SSPP2 записан с -iter 600000 -md sha256, SSPP1 — с -iter 200000. Пять байт магии убери перед расшифровкой.' ;;
+    uk:pp_locked_noss)      printf 'combine: частки зашифровано passphrase, але openssl немає в PATH. Розшифруй деінде: відновлені байти — стандартний контейнер openssl enc -aes-256-cbc -pbkdf2. В автентифікованому форматі перед ним стоять 5 ASCII-байтів, а до відкритого тексту додано 16-байтовий sha256-тег: SSPP2 записано з -iter 600000 -md sha256, SSPP1 — з -iter 200000. Пʼять байтів магії прибери перед розшифруванням.' ;;
 
-    # A key not yet written in this locale (uk while the tool has only en/ru) falls back to en,
+    # A key not yet written in this locale falls back to en,
     # never to the bare key name.
     *) if [[ "$ST_LOCALE" != en ]]; then ST_LOCALE=en t "$key" "$@"; else echo "$key"; fi ;;
   esac

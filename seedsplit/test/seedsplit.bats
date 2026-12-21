@@ -131,3 +131,22 @@ _pty() {
   [[ "$output" == *"Usage"* ]]
   [[ "$output" != "usage" ]]
 }
+
+@test "every en string has a ru and a uk twin" {
+  local body en lang missing=""
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#' | sed 's/;;[[:space:]]*#.*$/;;/')"
+  en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  [ -n "$en" ]
+  for lang in ru uk; do
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
+@test "speaks Ukrainian under ST_LANG=uk and LANG=uk_UA" {
+  run env -u ST_LOCALE ST_LANG=uk bash "$SCRIPT" --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Розбити секрет"* ]] || false
+  run env -u ST_LOCALE -u ST_LANG -u LC_ALL LANG=uk_UA.UTF-8 bash "$SCRIPT" bogus
+  [[ "$output" == *"Невідома команда"* ]] || false
+}

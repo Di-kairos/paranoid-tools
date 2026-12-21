@@ -182,6 +182,30 @@ Describe 'i18n messages' {
         (T 'combine_below' '3' '2') | Should -Match 'ниже порога'
         $script:SS_LOCALE = 'en'
     }
+    It 'returns Ukrainian strings and usage under uk locale (ST_LANG=uk-UA)' {
+        $prev = $env:ST_LANG
+        try {
+            $env:ST_LANG = 'uk-UA'
+            $script:SS_LOCALE = Get-SsLocale
+            $script:SS_LOCALE | Should -Be 'uk'
+            (T 'combine_below' '3' '2') | Should -Match 'нижче порога'
+            Get-SsUsage | Should -Match 'Розбити секрет'
+        } finally {
+            if ($null -eq $prev) { Remove-Item Env:\ST_LANG -ErrorAction SilentlyContinue } else { $env:ST_LANG = $prev }
+            $script:SS_LOCALE = 'en'
+        }
+    }
+    It 'every en string has a ru and a uk twin' {
+        # T is a switch, not a table, so parity is read off the source: a missing key
+        # prints its own name to the user. Commented-out branches do not count.
+        $src = (Get-Content -LiteralPath $script:ScriptPath | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+        $keys = [regex]::Matches($src, "'en:(\w+)'") | ForEach-Object { $_.Groups[1].Value }
+        $keys.Count | Should -BeGreaterThan 0
+        $missing = foreach ($lang in 'ru', 'uk') {
+            $keys | Where-Object { $src -notmatch "'${lang}:$_'" } | ForEach-Object { "${lang}:$_" }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'CLI dispatch (fresh pwsh)' {
