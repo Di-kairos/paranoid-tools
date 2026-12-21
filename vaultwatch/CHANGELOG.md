@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+## [0.1.23] — 2026-12-21
+
+### Added
+- **Украинский язык (macOS и Windows).** Все сообщения и справка написаны по-украински, а не
+  переведены с русского. Язык берётся из `ST_LANG=uk` или из локали системы (`uk_UA` / `uk-UA`).
+
 ## [0.1.22] — 2026-12-05
 
 ### Fixed
@@ -395,7 +401,8 @@
 - Real-device smoke на macOS: start/stop/`--ttl` на живом sparsebundle, launchd
   bootstrap/bootout-цикл, plist валиден (`plutil -lint`).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.22...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.23...HEAD
+[0.1.23]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.22...vaultwatch-v0.1.23
 [0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.21...vaultwatch-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.20...vaultwatch-v0.1.21
 [0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.19...vaultwatch-v0.1.20

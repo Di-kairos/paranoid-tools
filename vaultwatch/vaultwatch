@@ -10,7 +10,7 @@
 # limits (see README "Scope & limitations"). The full core lands in later packs.
 set -euo pipefail
 
-VERSION="0.1.22"
+VERSION="0.1.23"
 
 # === BEGIN vendored common (pin: 5ffaf6f) ===
 # shellcheck shell=bash

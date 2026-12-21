@@ -15,7 +15,7 @@
 # The split/combine core over GF(256) is implemented (pack 2). See README "Scope & limitations".
 set -euo pipefail
 
-VERSION="0.5.11"
+VERSION="0.5.12"
 
 # === BEGIN vendored common (pin: 5ffaf6f) ===
 # shellcheck shell=bash

@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+## [0.1.21] — 2026-12-21
+
+### Added
+- **Украинский язык (macOS и Windows).** Все сообщения и справка написаны по-украински, а не
+  переведены с русского. Язык берётся из `ST_LANG=uk` или из локали системы (`uk_UA` / `uk-UA`).
+
 ## [0.1.20] — 2026-12-01
 
 ### Fixed
@@ -380,7 +386,8 @@
   `PANIC_SFL_DIR` overrides.
 - Real-device smoke на macOS: `now` распарсил живой `hdiutil info` и размонтировал тест-образ.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.20...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.21...HEAD
+[0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.20...panic-v0.1.21
 [0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.19...panic-v0.1.20
 [0.1.19]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.18...panic-v0.1.19
 [0.1.18]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.17...panic-v0.1.18

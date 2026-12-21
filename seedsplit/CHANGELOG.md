@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+## [0.5.12] — 2026-12-21
+
+### Added
+- **Украинский язык (macOS и Windows).** Все сообщения и справка написаны по-украински, а не
+  переведены с русского. Язык берётся из `ST_LANG=uk` или из локали системы (`uk_UA` / `uk-UA`).
+
 ## [0.5.11] — 2026-12-01
 
 ### Fixed
@@ -342,7 +348,8 @@
   порога, отказ при <T долях без утечки, детект порчи/чужого набора, бинарные секреты,
   границы N/T). shellcheck clean. Тесты идут на Linux-CI через PATH-стаб `uname`.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.11...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.12...HEAD
+[0.5.12]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.11...seedsplit-v0.5.12
 [0.5.11]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.10...seedsplit-v0.5.11
 [0.5.10]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.9...seedsplit-v0.5.10
 [0.5.9]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.8...seedsplit-v0.5.9
