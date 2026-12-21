@@ -319,6 +319,30 @@ Describe 'i18n' {
         $script:PN_LOCALE = 'ru'
         (T 'status_header') | Should -Match 'только чтение'
     }
+    It 'returns Ukrainian strings and usage under uk locale (ST_LANG=uk-UA)' {
+        $prev = $env:ST_LANG
+        try {
+            $env:ST_LANG = 'uk-UA'
+            $script:PN_LOCALE = Get-PnLocale
+            $script:PN_LOCALE | Should -Be 'uk'
+            (T 'unknown_cmd' 'X') | Should -Match 'Невідома команда: X'
+            Get-PnUsage | Should -Match 'Сховати й заблокувати'
+        } finally {
+            if ($null -eq $prev) { Remove-Item Env:\ST_LANG -ErrorAction SilentlyContinue } else { $env:ST_LANG = $prev }
+            $script:PN_LOCALE = 'en'
+        }
+    }
+    It 'every en string has a ru and a uk twin' {
+        # T is a switch, not a table, so parity is read off the source: a missing key
+        # prints its own name to the user. Commented-out branches do not count.
+        $src = (Get-Content -LiteralPath $script:ScriptPath | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+        $keys = [regex]::Matches($src, "'en:(\w+)'") | ForEach-Object { $_.Groups[1].Value }
+        $keys.Count | Should -BeGreaterThan 0
+        $missing = foreach ($lang in 'ru', 'uk') {
+            $keys | Where-Object { $src -notmatch "'${lang}:$_'" } | ForEach-Object { "${lang}:$_" }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
     It 'falls back to the key for an unknown id' {
         (T 'no_such_key') | Should -Be 'no_such_key'
     }

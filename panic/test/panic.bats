@@ -93,3 +93,22 @@ setup() {
   [[ "$output" == *"Usage"* ]]
   [[ "$output" != "usage" ]]
 }
+
+@test "every en string has a ru and a uk twin" {
+  local body en lang missing=""
+  body="$(awk '/^t\(\) \{/{on=1;next} on&&/^}/{exit} on' "$SCRIPT" | grep -vE '^[[:space:]]*#' | sed 's/;;[[:space:]]*#.*$/;;/')"
+  en="$(grep -oE '\ben:[a-z0-9_]+\)' <<<"$body" | sed 's/^en://' | sort -u)"
+  [ -n "$en" ]
+  for lang in ru uk; do
+    missing+="$(comm -23 <(echo "$en") <(grep -oE "\\b$lang:[a-z0-9_]+\\)" <<<"$body" | sed "s/^$lang://" | sort -u) | sed "s/^/$lang:/")"
+  done
+  [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
+@test "usage and messages in Ukrainian: ST_LANG=uk and system LANG=uk_UA" {
+  run env -u ST_LOCALE ST_LANG=uk bash "$SCRIPT" --help
+  [[ "$output" == *"Сховати й заблокувати"* ]] || false
+  run env -u ST_LANG -u ST_LOCALE -u LC_ALL LANG=uk_UA.UTF-8 bash "$SCRIPT" bogus
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Невідома команда: bogus"* ]] || false
+}

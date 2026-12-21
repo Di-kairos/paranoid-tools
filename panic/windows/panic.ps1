@@ -28,13 +28,11 @@ $script:PN_RECENT_DIR = if ($env:PANIC_RECENT_DIR) { $env:PANIC_RECENT_DIR } els
     Join-Path $env:APPDATA 'Microsoft\Windows\Recent'
 }
 
-# --- locale: en by default; ru — if ST_LANG or the system UI locale starts with 'ru' ---
+# --- locale: en by default; ru / uk — if ST_LANG or the system UI locale starts with it ---
 function Get-PnLocale {
-    $want = $env:ST_LANG
-    if ($want) {
-        if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' }
-    }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:PN_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-PnLocale }
@@ -64,71 +62,119 @@ function T {
     switch ("${loc}:${Key}") {
         'en:unknown_cmd'      { return "Unknown command: $A" }
         'ru:unknown_cmd'      { return "Неизвестная команда: $A" }
+        'uk:unknown_cmd'      { return "Невідома команда: $A" }
         'en:hotkey_no_win'    { return "hotkey is macOS-only: it is bound through skhd, which has no Windows counterpart, and panic will not leave a background process resident just to watch the keyboard. Windows binds hotkeys on the shortcut itself: create a shortcut to panic.cmd (Start menu or Desktop), open Properties, put the cursor in 'Shortcut key' and press Ctrl+Alt+P. Windows then runs it from anywhere. Nothing here is installed or removed on your behalf." }
         'ru:hotkey_no_win'    { return "hotkey — только для macOS: там он вешается через skhd, аналога которому в Windows нет, а держать фоновый процесс ради слежения за клавиатурой panic не станет. В Windows горячая клавиша живёт на самом ярлыке: сделай ярлык на panic.cmd (меню «Пуск» или рабочий стол), открой «Свойства», поставь курсор в поле «Быстрый вызов» и нажми Ctrl+Alt+P. Дальше Windows запускает его откуда угодно. Ничего за тебя тут не ставится и не удаляется." }
+        'uk:hotkey_no_win'    { return "hotkey — лише для macOS: там він налаштовується через skhd, аналога якому у Windows немає, а тримати фоновий процес заради стеження за клавіатурою panic не стане. У Windows гаряча клавіша живе на самому ярлику: зроби ярлик на panic.cmd (меню «Пуск» або робочий стіл), відкрий «Властивості», постав курсор у поле «Сполучення клавіш» і натисни Ctrl+Alt+P. Далі Windows запускає його звідусіль. Нічого за тебе тут не встановлюється і не видаляється." }
         'en:clip_history'     { return 'clipboard history cleared (Win+V). NOT covered: items you pinned there, and anything Cloud Clipboard already synced to your Microsoft account or another device - those are gone from this machine only.' }
         'ru:clip_history'     { return 'история буфера очищена (Win+V). НЕ покрыто: закреплённые в ней элементы и то, что Cloud Clipboard уже синхронизировал в аккаунт Microsoft или на другое устройство — это ушло только с ЭТОЙ машины.' }
+        'uk:clip_history'     { return 'історію буфера очищено (Win+V). НЕ охоплено: закріплені в ній елементи — вони лишаються на цій машині; і все, що Cloud Clipboard уже синхронізував в обліковий запис Microsoft або на інший пристрій, — там копії лишаються.' }
         'en:clip_history_fail'{ return 'could NOT clear the clipboard history (Win+V) - previous copies of your secret may still be there. Clear it by hand: Win+V -> the three dots -> Clear all.' }
         'ru:clip_history_fail'{ return 'НЕ удалось очистить историю буфера (Win+V) — прежние копии секрета могут остаться там. Очисти вручную: Win+V → три точки → «Очистить всё».' }
+        'uk:clip_history_fail'{ return 'НЕ вдалося очистити історію буфера (Win+V) — попередні копії секрету можуть лишитися там. Очисти вручну: Win+V → три крапки → «Очистити все».' }
         'en:hard_jumplists'   { return 'jump lists cleared (the per-app "recent files" shown on taskbar icons).' }
         'ru:hard_jumplists'   { return 'jump-списки очищены («последние файлы» на значках панели задач).' }
+        'uk:hard_jumplists'   { return 'jump-списки очищено («останні файли» на значках панелі завдань).' }
         'en:status_tabstate'  { return "  Notepad: $A unsaved tab(s) held ON DISK (TabState) - panic does NOT delete them. They are your notes, not traces, and panic hides rather than destroys. Close them in Notepad, or turn off Settings -> 'Opening files' -> 'Open content from the previous session'." }
         'ru:status_tabstate'  { return "  «Блокнот»: несохранённых вкладок НА ДИСКЕ (TabState): $A — panic их НЕ удаляет. Это твои заметки, а не следы, а panic прячет, но не уничтожает. Закрой их в «Блокноте» или выключи «Параметры» → «Открытие файлов» → «Открывать содержимое предыдущего сеанса»." }
+        'uk:status_tabstate'  { return "  «Блокнот»: незбережених вкладок НА ДИСКУ (TabState): $A — panic їх НЕ видаляє. Це твої нотатки, а не сліди, а panic ховає, але не знищує. Закрий їх у «Блокноті» або в «Параметрах» → «Відкриття файлів» вимкни «Відкривати вміст попереднього сеансу»." }
         'en:no_admin_lock'    { return 'NOT an administrator console: encrypted volumes canNOT be locked from here (BitLocker is administrator-only), so an open vault stays OPEN. The clipboard and the screen lock still work. For the full kill-switch run panic from an administrator PowerShell.' }
         'ru:no_admin_lock'    { return 'Консоль БЕЗ прав администратора: запереть шифр-тома отсюда НЕЛЬЗЯ (BitLocker доступен только администратору) — открытый сейф останется ОТКРЫТ. Буфер и блокировка экрана работают. Для полного kill-switch запусти panic из PowerShell от имени администратора.' }
+        'uk:no_admin_lock'    { return 'Консоль БЕЗ прав адміністратора: замкнути шифр-томи звідси НЕ можна (BitLocker доступний лише адміністраторові) — відкритий сейф лишиться ВІДКРИТИМ. Буфер і блокування екрана працюють. Для повного kill-switch запусти panic з PowerShell від імені адміністратора.' }
         'en:status_admin_no'  { return '  administrator: NO — `panic now` will not be able to lock encrypted volumes' }
         'ru:status_admin_no'  { return '  администратор: НЕТ — `panic now` не сможет запереть шифр-тома' }
+        'uk:status_admin_no'  { return '  адміністратор: НІ — `panic now` не зможе замкнути шифр-томи' }
         'en:status_admin_yes' { return '  administrator: yes — volume locking is available' }
         'ru:status_admin_yes' { return '  администратор: да — запирание томов доступно' }
+        'uk:status_admin_yes' { return '  адміністратор: так — замикання томів доступне' }
         'en:status_header'    { return 'panic status — read-only preflight (no changes made)' }
         'ru:status_header'    { return 'panic status — только чтение, предпросмотр (изменений нет)' }
+        'uk:status_header'    { return 'panic status — лише читання, попередній перегляд (нічого не змінюю)' }
         'en:status_vols'      { return "  encrypted volumes unlocked: $A — would be locked/dismounted by ``panic now``" }
         'ru:status_vols'      { return "  разблокированных шифр-томов: $A — будут заперты/размонтированы ``panic now``" }
+        'uk:status_vols'      { return "  розблокованих шифр-томів: $A — ``panic now`` їх замкне/розмонтує" }
         'en:status_no_vols'   { return '  encrypted volumes: none unlocked (or no BitLocker/VeraCrypt access)' }
         'ru:status_no_vols'   { return '  шифр-томов: ни одного разблокированного (или нет доступа к BitLocker/VeraCrypt)' }
+        'uk:status_no_vols'   { return '  шифр-томів: жодного розблокованого (або немає доступу до BitLocker/VeraCrypt)' }
         'en:status_clip_has'  { return '  clipboard: non-empty — would be cleared' }
         'ru:status_clip_has'  { return '  буфер обмена: не пуст — будет очищен' }
+        'uk:status_clip_has'  { return '  буфер обміну: не порожній — буде очищено' }
         'en:status_clip_empty'{ return '  clipboard: empty' }
         'ru:status_clip_empty'{ return '  буфер обмена: пуст' }
+        'uk:status_clip_empty'{ return '  буфер обміну: порожній' }
         'en:status_bl_on'     { return '  BitLocker (system drive): ON — data at rest is encrypted' }
         'ru:status_bl_on'     { return '  BitLocker (системный диск): ВКЛ — данные на диске зашифрованы' }
+        'uk:status_bl_on'     { return '  BitLocker (системний диск): УВІМК — дані на диску зашифровано' }
         'en:status_bl_off'    { return '  BitLocker (system drive): OFF — disk not encrypted (data at risk if drive seized)' }
         'ru:status_bl_off'    { return '  BitLocker (системный диск): ВЫКЛ — диск не зашифрован (данные под угрозой при изъятии)' }
+        'uk:status_bl_off'    { return '  BitLocker (системний диск): ВИМК — диск не зашифровано (дані під загрозою, якщо диск вилучать)' }
         'en:status_cloud'     { return "  cloud daemon running: $A — would be killed by ``panic now --hard``" }
         'ru:status_cloud'     { return "  cloud-демон запущен: $A — будет убит ``panic now --hard``" }
+        'uk:status_cloud'     { return "  cloud-демон запущено: $A — ``panic now --hard`` його вбʼє" }
         'en:dismount_fail'    { return "could not lock/dismount $A (may have open files, or needs admin)." }
         'ru:dismount_fail'    { return "не удалось запереть/размонтировать $A (открыты файлы или нужен admin)." }
+        'uk:dismount_fail'    { return "не вдалося замкнути/розмонтувати $A (можливо, відкриті файли або потрібен admin)." }
         'en:detach_fail'      { return "could not detach $A (may have open files, or needs admin)." }
         'ru:detach_fail'      { return "не удалось отсоединить $A (открыты файлы или нужен admin)." }
+        'uk:detach_fail'      { return "не вдалося відʼєднати $A (можливо, відкриті файли або потрібен admin)." }
         'en:now_detached'     { return "panic: detached $A disk image(s) (VHD/VHDX)." }
         'ru:now_detached'     { return "panic: отсоединено образов дисков (VHD/VHDX): $A." }
+        'uk:now_detached'     { return "panic: відʼєднано образів дисків (VHD/VHDX): $A." }
         'en:status_images'    { return "  disk images attached (VHD/VHDX): $A — would be detached by ``panic now``" }
         'ru:status_images'    { return "  присоединённых образов дисков (VHD/VHDX): $A — будут отсоединены ``panic now``" }
+        'uk:status_images'    { return "  приєднаних образів дисків (VHD/VHDX): $A — ``panic now`` їх відʼєднає" }
         'en:status_no_images' { return '  disk images (VHD/VHDX): none attached (or no administrator rights to look)' }
         'ru:status_no_images' { return '  образов дисков (VHD/VHDX): не присоединено (или нет прав администратора, чтобы посмотреть)' }
+        'uk:status_no_images' { return '  образів дисків (VHD/VHDX): жодного не приєднано (або немає прав адміністратора, щоб подивитись)' }
         'en:now_hard'         { return 'panic --hard: cloud daemons killed, recent items cleared.' }
         'ru:now_hard'         { return 'panic --hard: cloud-демоны убиты, recent items очищены.' }
+        'uk:now_hard'         { return 'panic --hard: cloud-демони вбито, recent items очищено.' }
         'en:now_report'       { return "panic: locked/dismounted $A encrypted volume(s), cleared clipboard." }
         'ru:now_report'       { return "panic: заперто/размонтировано шифр-томов: $A, буфер очищен." }
+        'uk:now_report'       { return "panic: замкнено/розмонтовано шифр-томів: $A, буфер очищено." }
         'en:now_report_noclip' { return "panic: locked/dismounted $A encrypted volume(s). The clipboard could NOT be cleared - what you copied can still be pasted." }
         'ru:now_report_noclip' { return "panic: заперто/размонтировано шифр-томов: $A. Буфер обмена НЕ очищен - скопированное всё ещё можно вставить." }
+        'uk:now_report_noclip' { return "panic: замкнено/розмонтовано шифр-томів: $A. Буфер обміну НЕ очищено - скопійоване досі можна вставити." }
         'en:now_timing'       { return "timing (inside this run): volumes closed after $A s, lock requested after $B s. Getting here is NOT in these numbers - see the lines below." }
         'ru:now_timing'       { return "время (внутри этого запуска): тома закрыты за $A с, блокировка запрошена через $B с. Путь ДО этого сюда не входит — см. строки ниже." }
+        'uk:now_timing'       { return "час (всередині цього запуску): томи закрито за $A с, запит на блокування надіслано через $B с. Шлях ДО цього сюди не входить — дивись рядки нижче." }
         'en:now_startup'      { return "process start to first action: $A s - PowerShell loading and parsing this script, before anything could be closed." }
         'ru:now_startup'      { return "от старта процесса до первого действия: $A с — PowerShell грузился и разбирал этот скрипт, до того как что-то можно было закрыть." }
+        'uk:now_startup'      { return "від старту процесу до першої дії: $A с — PowerShell завантажувався і розбирав цей скрипт, перш ніж щось можна було закрити." }
         'en:now_trigger'      { return "from the trigger to the lock request: $A s - the whole path the person waited through, including the launcher and any rights prompt they had to confirm." }
         'ru:now_trigger'      { return "от нажатия до запроса блокировки: $A с — весь путь, который ждал человек, включая лаунчер и запрос прав, который пришлось подтвердить." }
+        'uk:now_trigger'      { return "від натискання до запиту блокування: $A с — увесь час, який людина чекала, разом із лаунчером і запитом прав, який довелося підтвердити." }
         'en:now_before'       { return "of which BEFORE this process existed: $A s - the rights prompt, the wait for someone to confirm it, and the relaunch through it. Only the last part is ours." }
         'ru:now_before'       { return "из них ДО появления этого процесса: $A с — запрос прав, ожидание подтверждения и перезапуск через него. Наша здесь только последняя часть." }
+        'uk:now_before'       { return "з них ДО появи цього процесу: $A с — запит прав, очікування підтвердження і перезапуск через нього. Наша тут лише остання частина." }
         'en:lock_ok'          { return 'screen lock REQUESTED and accepted by Windows. LockWorkStation returns as soon as the request is taken - Windows draws the lock screen a moment later, so this is not a measurement of the screen going dark. Glance at it.' }
         'ru:lock_ok'          { return 'блокировка экрана ЗАПРОШЕНА и принята Windows. LockWorkStation возвращается сразу, как запрос принят, — сам экран Windows рисует чуть позже, так что это не замер момента, когда экран погас. Взгляни на него.' }
+        'uk:lock_ok'          { return 'запит на блокування екрана НАДІСЛАНО, і Windows його прийняла. LockWorkStation повертається, щойно запит прийнято, — сам екран Windows малює трохи згодом, тож це не замір миті, коли екран згас. Глянь на нього.' }
         'en:lock_fail'        { return 'could NOT lock the screen — lock it now (Win+L).' }
         'ru:lock_fail'        { return 'НЕ удалось заблокировать экран — заблокируйте вручную (Win+L).' }
+        'uk:lock_fail'        { return 'НЕ вдалося заблокувати екран — заблокуй сам (Win+L).' }
         default               { return $Key }
     }
 }
 
 function Get-PnUsage {
+    if ($script:PN_LOCALE -eq 'uk') {
+        return @'
+Usage: panic <command> [args]
+
+Commands:
+  status              Лише читання: що зачепить `panic now` (безпечно, попередній перегляд).
+  now [--hard]        Сховати й заблокувати зараз: замкнути BitLocker-томи, відʼєднати
+                      образи VHD/VHDX, розмонтувати томи VeraCrypt, очистити буфер І його
+                      історію (Win+V), заблокувати екран. --hard також убиває
+                      cloud-демони й чистить Recent items та jump-списки.
+  hotkey              Немає в Windows-порту — друкує, як повісити Ctrl+Alt+P засобами ОС.
+  version             Показати версію
+
+panic ХОВАЄ і БЛОКУЄ — НЕ знищує і НЕ чистить pagefile (для знищення —
+securetrash). Примусове замикання може пошкодити відкриті файли — свідомий trade-off.
+'@
+    }
     if ($script:PN_LOCALE -eq 'ru') {
         return @'
 Usage: panic <command> [args]
