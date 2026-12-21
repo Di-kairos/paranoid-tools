@@ -1,8 +1,8 @@
 class Seedsplit < Formula
   desc "Split a secret into Shamir shares (pure Bash, GF(256))"
   homepage "https://github.com/Di-kairos/paranoid-tools"
-  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/seedsplit-v0.5.11.tar.gz"
-  sha256 "13f474fed50e3622d66169956b9ca0bee5059acf29956628dcd66f932d4b15e1"
+  url "https://github.com/Di-kairos/paranoid-tools/archive/refs/tags/seedsplit-v0.5.12.tar.gz"
+  sha256 "44d59f53d8a3526f9ee1795e76a74c1c783f51c5de219a14e10e16fc2b92f0f2"
   license "MIT"
 
   def install
