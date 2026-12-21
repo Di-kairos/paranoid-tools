@@ -33,9 +33,9 @@ $script:VAULT_VOLUME = Get-PnVaultMount
 
 # --- locale ---
 function Get-PnLocale {
-    $want = $env:ST_LANG
-    if ($want) { if ($want -match '^(?i)ru') { return 'ru' } else { return 'en' } }
-    if ($PSUICulture -and ($PSUICulture -match '^(?i)ru')) { return 'ru' }
+    $want = if ($env:ST_LANG) { $env:ST_LANG } else { $PSUICulture }
+    if ($want -match '^(?i)ru') { return 'ru' }
+    if ($want -match '^(?i)uk') { return 'uk' }
     return 'en'
 }
 $script:PN_LOCALE = if ($env:ST_LOCALE) { $env:ST_LOCALE } else { Get-PnLocale }
@@ -46,166 +46,252 @@ function T {
     switch ("$($script:PN_LOCALE):$Key") {
         'en:title'        { return 'PARANOID TOOLS' }
         'ru:title'        { return 'PARANOID TOOLS' }
+        'uk:title' { return 'PARANOID TOOLS' }
         'en:vault'        { return 'Vault:' }       'ru:vault'        { return 'Сейф:' }
+        'uk:vault' { return 'Сейф:' }
         'en:vault_open'   { return 'OPEN' }         'ru:vault_open'   { return 'ОТКРЫТ' }
+        'uk:vault_open' { return 'ВІДКРИТИЙ' }
         'en:vault_closed' { return 'closed' }       'ru:vault_closed' { return 'закрыт' }
+        'uk:vault_closed' { return 'закритий' }
         'en:vault_none'   { return 'not set up' }    'ru:vault_none'   { return 'не создан' }
+        'uk:vault_none' { return 'не створений' }
         'en:vault_unknown' { return 'state could not be determined (volume table unreadable)' }
         'ru:vault_unknown' { return 'состояние определить не удалось (таблица томов недоступна)' }
+        'uk:vault_unknown' { return 'стан визначити не вдалося (таблиця томів недоступна)' }
         'en:vault_state_na' { return 'vault state unknown' }
         'ru:vault_state_na' { return 'состояние сейфа неизвестно' }
+        'uk:vault_state_na' { return 'стан сейфа невідомий' }
         'en:vault_unknown_act' { return 'Refusing to guess: the volume table could not be read, so the vault could be open or closed. Run "securetrash vault status" directly.' }
         'ru:vault_unknown_act' { return 'Не гадаю: таблицу томов прочитать не удалось, сейф может быть и открыт, и закрыт. Спроси напрямую: "securetrash vault status".' }
+        'uk:vault_unknown_act' { return 'Не вгадую: таблицю томів прочитати не вдалося, тож сейф може бути і відкритим, і закритим. Запитай безпосередньо: "securetrash vault status".' }
         'en:vault_setup_hint' { return 'No vault yet — creating one (securetrash will ask for size & password).' }
         'ru:vault_setup_hint' { return 'Сейфа ещё нет — создаём (securetrash спросит размер и пароль).' }
+        'uk:vault_setup_hint' { return 'Сейфа ще немає — створюємо (securetrash спитає розмір і пароль).' }
         'en:vault_risk'   { return 'at risk while open' } 'ru:vault_risk' { return 'под угрозой, пока открыт' }
+        'uk:vault_risk' { return 'під загрозою, поки відкритий' }
         'en:bl'           { return 'BitLocker:' }   'ru:bl'           { return 'BitLocker:' }
+        'uk:bl' { return 'BitLocker:' }
         'en:on'           { return 'ON' }           'ru:on'           { return 'ВКЛ' }
+        'uk:on' { return 'УВІМК' }
         'en:off'          { return 'OFF' }          'ru:off'          { return 'ВЫКЛ' }
+        'uk:off' { return 'ВИМК' }
         'en:unknown'      { return 'unknown' }      'ru:unknown'      { return 'неизвестно' }
+        'uk:unknown' { return 'невідомо' }
         'en:vw'           { return 'vaultwatch:' }  'ru:vw'           { return 'vaultwatch:' }
+        'uk:vw' { return 'vaultwatch:' }
         'en:admin'        { return 'Admin:' }        'ru:admin'        { return 'Админ:' }
+        'uk:admin' { return 'Адмін:' }
         'en:admin_yes'    { return 'yes' }           'ru:admin_yes'    { return 'да' }
+        'uk:admin_yes' { return 'так' }
         'en:admin_no'     { return 'no - vault actions ask Windows for rights when you pick them (one prompt, one click)' }
         'ru:admin_no'     { return 'нет - действия с сейфом сами запросят права у Windows (один запрос, один клик)' }
+        'uk:admin_no' { return 'ні - дії із сейфом самі попросять права в Windows (один запит, один клік)' }
         'en:elev_ask'     { return 'This needs administrator rights - Windows will ask now. Confirm, and the action runs in its own window.' }
         'ru:elev_ask'     { return 'Для этого нужны права администратора — Windows сейчас спросит. Подтверди, и действие выполнится в отдельном окне.' }
+        'uk:elev_ask' { return 'Для цього потрібні права адміністратора — Windows зараз запитає. Підтверди, і дія виконається в окремому вікні.' }
         'en:elev_declined' { return 'The rights prompt was declined - nothing was done. On Windows the vault runs on diskpart and BitLocker, and those need administrator rights.' }
         'ru:elev_declined' { return 'Запрос прав отклонён — ничего не сделано. На Windows сейф работает через diskpart и BitLocker, а им нужны права администратора.' }
+        'uk:elev_declined' { return 'Запит прав відхилено — нічого не зроблено. На Windows сейф працює через diskpart і BitLocker, а їм потрібні права адміністратора.' }
         'en:elev_back'    { return 'The elevated window has closed - the state below is re-read now.' }
         'ru:elev_back'    { return 'Окно с правами закрыто — состояние ниже перечитано.' }
+        'uk:elev_back' { return 'Вікно з правами закрито — стан нижче перечитано.' }
         'en:elev_close'   { return 'Press Enter to close this window' }
         'ru:elev_close'   { return 'Нажми Enter, чтобы закрыть это окно' }
+        'uk:elev_close' { return 'Натисни Enter, щоб закрити це вікно' }
         'en:vw_active'    { return 'active' }       'ru:vw_active'    { return 'активен' }
+        'uk:vw_active' { return 'активний' }
         'en:vw_idle'      { return 'idle' }         'ru:vw_idle'      { return 'нет сессий' }
+        'uk:vw_idle' { return 'немає сесій' }
         # Prefix of the TTL suffix on the vaultwatch line. Read straight from the session file
         # now, so the wording is ours rather than a line scraped out of `vaultwatch status`.
         'en:vw_ttl_left'  { return 'auto-close in' }  'ru:vw_ttl_left'  { return 'авто-закрытие через' }
+        'uk:vw_ttl_left' { return 'автозакриття через' }
         'en:panic_declined_partial' { return 'Rights declined - running what needs none: clipboard and screen lock. Encrypted volumes stay as they are; run panic from an administrator console to close them.' }
         'ru:panic_declined_partial' { return 'В правах отказано — делаю то, для чего они не нужны: буфер и блокировка экрана. Шифр-тома остаются как есть; чтобы закрыть их, запусти panic из консоли администратора.' }
+        'uk:panic_declined_partial' { return 'У правах відмовлено — роблю те, для чого вони не потрібні: буфер і блокування екрана. Шифр-томи лишаються як є; щоб закрити їх, запусти panic із консолі адміністратора.' }
         'en:update_avail' { return 'update available:' } 'ru:update_avail' { return 'доступно обновление:' }
+        'uk:update_avail' { return 'є оновлення:' }
         # Shown under the "update available" banner. The Update menu item does the same thing;
         # this line is for someone who wants to run it themselves. (Homebrew is macOS-only, and
         # this used to advertise `brew upgrade` on Windows.)
         'en:update_how'   { return 'to update: pick 6) Update' }
         'ru:update_how'   { return 'обновить: пункт 6) Обновить' }
+        'uk:update_how' { return 'оновити: пункт 6) Оновити' }
         # --- consent to the update check (asked once, toggled with item 7) ---
         'en:consent_q'    { return 'Check for updates once a day? That is one request to github.com for the list of releases. GitHub sees your IP address, as with any visit; nothing else is sent. You can change this later with item 7 of the menu.' }
         'ru:consent_q'    { return 'Проверять обновления раз в сутки? Это один запрос к github.com за списком релизов. GitHub видит твой IP-адрес, как при любом заходе на сайт; больше ничего не отправляется. Поменять можно потом — пункт 7 меню.' }
+        'uk:consent_q' { return 'Перевіряти оновлення раз на добу? Це один запит до github.com за списком релізів. GitHub бачить твою IP-адресу, як і під час будь-якого відвідування сайту; більше нічого не надсилається. Змінити можна потім — пункт 7 меню.' }
         'en:consent_ask'  { return 'Check for updates? [y/N]' }
         'ru:consent_ask'  { return 'Проверять обновления? [y/N]' }
+        'uk:consent_ask' { return 'Перевіряти оновлення? [y/N]' }
         'en:m_updchk_on'  { return 'Update check   on: once a day, one request to github.com' }
         'ru:m_updchk_on'  { return 'Автопроверка   вкл: раз в сутки, один запрос к github.com' }
+        'uk:m_updchk_on' { return 'Автоперевірка  увімк: раз на добу, один запит до github.com' }
         'en:m_updchk_off' { return 'Update check   off' }
         'ru:m_updchk_off' { return 'Автопроверка   выкл' }
+        'uk:m_updchk_off' { return 'Автоперевірка  вимк' }
         'en:updchk_env'   { return "PARANOID_UPDATE_CHECK=$A is set in the environment and overrides this switch - change or remove it there." }
         'ru:updchk_env'   { return "В окружении задано PARANOID_UPDATE_CHECK=$A, и оно сильнее этого переключателя — поменяй или убери его там." }
+        'uk:updchk_env' { return "У середовищі задано PARANOID_UPDATE_CHECK=$A, і ця змінна сильніша за цей перемикач — зміни чи прибери її там." }
         'en:m_status'     { return 'Status — full read-only check' }
         'ru:m_status'     { return 'Статус — полная проверка (только чтение)' }
+        'uk:m_status' { return 'Стан — повна перевірка (лише читання)' }
         'en:m_panic'      { return 'PANIC NOW — hide & lock everything, hard mode (instant, no confirm)' }
         'ru:m_panic'      { return 'ПАНИКА — спрятать и запереть всё, жёсткий режим (мгновенно, без подтверждения)' }
+        'uk:m_panic' { return 'ПАНІКА — сховати й замкнути все, жорсткий режим (миттєво, без підтвердження)' }
         'en:m_vault'      { return 'Vault — create / open / close' }
         'ru:m_vault'      { return 'Сейф — создать / открыть / закрыть' }
+        'uk:m_vault' { return 'Сейф — створити / відкрити / закрити' }
         'en:m_split'      { return 'Split a secret (seedsplit)' }
         'ru:m_split'      { return 'Разбить секрет (seedsplit)' }
+        'uk:m_split' { return 'Розділити секрет (seedsplit)' }
         'en:m_combine'    { return 'Combine shares (seedsplit)' }
         'ru:m_combine'    { return 'Собрать из долей (seedsplit)' }
+        'uk:m_combine' { return 'Зібрати з часток (seedsplit)' }
         'en:m_ghost'      { return 'Ghostdraft — ephemeral note / pipe' }
         'ru:m_ghost'      { return 'Ghostdraft — эфемерная заметка / pipe' }
+        'uk:m_ghost' { return 'Ghostdraft — ефемерна нотатка / pipe' }
         'en:m_watch'      { return 'Watch vault — guard + TTL (vaultwatch)' }
         'ru:m_watch'      { return 'Сторожить сейф — guard + TTL (vaultwatch)' }
+        'uk:m_watch' { return 'Стерегти сейф — guard + TTL (vaultwatch)' }
         'en:m_unwatch'    { return 'Stop watching the vault (vaultwatch)' }
         'ru:m_unwatch'    { return 'Снять охрану сейфа (vaultwatch)' }
+        'uk:m_unwatch' { return 'Зняти охорону сейфа (vaultwatch)' }
         'en:m_quit'       { return 'Quit' }         'ru:m_quit'       { return 'Выход' }
+        'uk:m_quit' { return 'Вихід' }
         'en:m_update'     { return 'Update         re-run the installer from your clone' }
         'ru:m_update'     { return 'Обновить       перезапустить установщик из твоего клона' }
+        'uk:m_update' { return 'Оновити        перезапустити інсталятор із твого клону' }
         'en:upd_src_none' { return 'Cannot find your copy of the repository, and updating runs the installer from it. Get one and install from it once - after that this item works by itself:  git clone https://github.com/Di-kairos/paranoid-tools  then  paranoid-tools\windows\install.cmd  (already have a clone elsewhere? run windows\install.cmd from it, or set PARANOID_SRC to its path).' }
         'ru:upd_src_none' { return 'Не нахожу твою копию репозитория, а обновление запускает установщик именно из неё. Скачай её и один раз поставь оттуда — дальше этот пункт будет работать сам:  git clone https://github.com/Di-kairos/paranoid-tools  затем  paranoid-tools\windows\install.cmd  (клон уже лежит в другом месте? запусти windows\install.cmd из него или укажи путь в PARANOID_SRC).' }
+        'uk:upd_src_none' { return 'Не знаходжу твою копію репозиторію, а оновлення запускає інсталятор саме з неї. Завантаж її й один раз встанови звідти — далі цей пункт працюватиме сам:  git clone https://github.com/Di-kairos/paranoid-tools  потім  paranoid-tools\windows\install.cmd  (клон уже лежить деінде? запусти windows\install.cmd із нього або вкажи шлях у PARANOID_SRC).' }
         'en:upd_src'      { return "Installer: $A" }
         'ru:upd_src'      { return "Установщик: $A" }
+        'uk:upd_src' { return "Інсталятор: $A" }
         'en:upd_confirm'  { return 'Pull the latest sources and reinstall all tools?' }
         'ru:upd_confirm'  { return 'Подтянуть свежие исходники и переустановить все тулы?' }
+        'uk:upd_confirm' { return 'Завантажити останні зміни й перевстановити всі інструменти?' }
         'en:upd_cancel'   { return 'Cancelled.' }
         'ru:upd_cancel'   { return 'Отменено.' }
+        'uk:upd_cancel' { return 'Скасовано.' }
         'en:upd_pull'     { return 'Updating the clone...' }
         'ru:upd_pull'     { return 'Обновляю клон…' }
+        'uk:upd_pull' { return 'Оновлюю клон…' }
         'en:upd_pull_fail' { return 'git pull did not succeed - see the message above. Continuing with the clone in its current state.' }
         'ru:upd_pull_fail' { return 'git pull не прошёл — причина выше. Продолжаю с клоном в текущем состоянии.' }
+        'uk:upd_pull_fail' { return 'git pull не вдався — причина вище. Продовжую з клоном у поточному стані.' }
         'en:upd_nogit'    { return 'This copy is not a git clone (or git is not on PATH), so there is nothing to pull - only what is already in it can be installed. For this item to bring new versions, clone the repository and install from it once, or point PARANOID_SRC at a clone you already have.' }
         'ru:upd_nogit'    { return 'Эта копия — не git-клон (или git не в PATH), тянуть неоткуда: поставится только то, что в ней уже лежит. Чтобы пункт приносил новые версии, склонируй репозиторий и один раз поставь из него, или укажи путь к существующему клону в PARANOID_SRC.' }
+        'uk:upd_nogit' { return 'Ця копія — не git-клон (або git не в PATH), тягнути нема звідки: встановиться лише те, що в ній уже є. Щоб пункт приносив нові версії, склонуй репозиторій і один раз встанови з нього або вкажи шлях до наявного клону в PARANOID_SRC.' }
         'en:upd_run'      { return 'Running the installer from that directory. Downloaded releases are signature-verified; anything already present in the clone is installed as-is.' }
         'ru:upd_run'      { return 'Запускаю установщик из этого каталога. Скачанные релизы проверяются по подписи; то, что уже лежит в клоне, ставится как есть.' }
+        'uk:upd_run' { return 'Запускаю інсталятор із цього каталогу. Завантажені релізи перевіряються за підписом; те, що вже лежить у клоні, встановлюється як є.' }
         'en:upd_stale_src' { return 'The installer ran, but nothing new arrived: the source was not updated, so the versions are the same as before.' }
         'ru:upd_stale_src' { return 'Установщик отработал, но нового ничего не приехало: источник не обновился, версии те же, что были.' }
+        'uk:upd_stale_src' { return 'Інсталятор відпрацював, але нічого нового не прийшло: джерело не оновилося, версії ті самі, що й були.' }
         'en:upd_done'     { return 'Update finished. An already-open vault keeps the old script until you close and reopen it.' }
         'ru:upd_done'     { return 'Обновление завершено. Уже открытый сейф держит старый скрипт, пока не закроешь и не откроешь его.' }
+        'uk:upd_done' { return 'Оновлення завершено. Уже відкритий сейф тримає старий скрипт, доки не закриєш і не відкриєш його знову.' }
         'en:upd_restart'  { return 'The launcher itself was updated - restarting it with the new version.' }
         'ru:upd_restart'  { return 'Сам лаунчер обновился — перезапускаю его в новой версии.' }
+        'uk:upd_restart' { return 'Сам лаунчер оновився — перезапускаю його в новій версії.' }
         'en:upd_fail'     { return 'The installer exited with an error - nothing was silently half-done, see the output above.' }
         'ru:upd_fail'     { return 'Установщик завершился с ошибкой — молчаливой полуустановки нет, смотри вывод выше.' }
+        'uk:upd_fail' { return 'Інсталятор завершився з помилкою — тихого напіввстановлення немає, дивись вивід вище.' }
         # --- top-level group items (open submenus) ---
         'en:m_t_vault'   { return 'Vault >        open / delete / watch' }
         'ru:m_t_vault'   { return 'Сейф >         открыть / удалить / сторожить' }
+        'uk:m_t_vault' { return 'Сейф >         відкрити / видалити / стерегти' }
         'en:m_t_notepad' { return 'Notepad >      ghostdraft: ephemeral note / clipboard' }
         'ru:m_t_notepad' { return 'Блокнот >      ghostdraft: эфемерная заметка / буфер' }
+        'uk:m_t_notepad' { return 'Нотатник >     ghostdraft: ефемерна нотатка / буфер' }
         'en:m_t_secrets' { return 'Secrets >      seedsplit: split / combine' }
         'ru:m_t_secrets' { return 'Секреты >      seedsplit: разбить / собрать' }
+        'uk:m_t_secrets' { return 'Секрети >      seedsplit: розділити / зібрати' }
         'en:back'        { return 'Back' }          'ru:back'        { return 'Назад' }
+        'uk:back' { return 'Назад' }
         # --- submenu headers ---
         'en:h_vault'     { return 'Vault — encrypted container' }
         'ru:h_vault'     { return 'Сейф — зашифрованный контейнер' }
+        'uk:h_vault' { return 'Сейф — зашифрований контейнер' }
         'en:h_notepad'   { return 'Notepad — ephemeral text (ghostdraft)' }
         'ru:h_notepad'   { return 'Блокнот — эфемерный текст (ghostdraft)' }
+        'uk:h_notepad' { return 'Нотатник — ефемерний текст (ghostdraft)' }
         'en:h_secrets'   { return 'Secrets — Shamir shares (seedsplit)' }
         'ru:h_secrets'   { return 'Секреты — доли Шамира (seedsplit)' }
+        'uk:h_secrets' { return 'Секрети — частки Шаміра (seedsplit)' }
         # --- vault submenu: item 1 is dynamic, driven by state ---
         'en:m_v_create'  { return 'Create a vault' }  'ru:m_v_create'  { return 'Создать сейф' }
+        'uk:m_v_create' { return 'Створити сейф' }
         'en:m_v_open'    { return 'Open the vault' }   'ru:m_v_open'    { return 'Открыть сейф' }
+        'uk:m_v_open' { return 'Відкрити сейф' }
         'en:m_v_close'   { return 'Close the vault' }  'ru:m_v_close'   { return 'Закрыть сейф' }
+        'uk:m_v_close' { return 'Закрити сейф' }
         'en:m_v_unknown' { return 'Vault state unknown — ask securetrash' }
         'ru:m_v_unknown' { return 'Состояние сейфа неизвестно — спросить securetrash' }
+        'uk:m_v_unknown' { return 'Стан сейфа невідомий — спитати securetrash' }
         # --- empty (= securetrash vault reset) ---
         'en:m_delete'     { return 'Delete the vault' }
         'ru:m_delete'     { return 'Удалить сейф' }
+        'uk:m_delete' { return 'Видалити сейф' }
         'en:delete_na'    { return 'no vault' }       'ru:delete_na'    { return 'нет сейфа' }
+        'uk:delete_na' { return 'сейфа немає' }
         'en:delete_none'  { return 'No vault to delete — create one first.' }
         'ru:delete_none'  { return 'Удалять нечего — сначала создай сейф.' }
+        'uk:delete_none' { return 'Видаляти нічого — спершу створи сейф.' }
         'en:delete_hint'  { return 'Deleting destroys the vault with everything inside. Files are not wiped one by one: on an SSD the old key would still decrypt their leftovers, so the whole container goes, key and all. securetrash will then ask you to type the whole word "yes" — "y" cancels.' }
         'ru:delete_hint'  { return 'Удаление уничтожает сейф со всем содержимым. Файлы не стираются по одному: на SSD старый ключ всё ещё расшифрует их остатки, поэтому уходит весь контейнер вместе с ключом. затем securetrash попросит набрать слово «yes» целиком — «y» отменяет.' }
+        'uk:delete_hint' { return 'Видалення знищує сейф з усім вмістом. Файли не стираються по одному: на SSD старий ключ усе ще розшифрує їхні залишки, тож знищується весь контейнер разом із ключем. Потім securetrash попросить набрати слово «yes» повністю — «y» скасовує.' }
         'en:delete_q'     { return 'What takes its place?' }
         'ru:delete_q'     { return 'Что останется на его месте?' }
+        'uk:delete_q' { return 'Що залишиться на його місці?' }
         'en:delete_new'   { return '1) A new empty vault, with a new password' }
         'ru:delete_new'   { return '1) Новый пустой сейф с новым паролем' }
+        'uk:delete_new' { return '1) Новий порожній сейф із новим паролем' }
         'en:delete_gone'  { return '2) Nothing — delete the vault for good' }
         'ru:delete_gone'  { return '2) Ничего — удалить сейф насовсем' }
+        'uk:delete_gone' { return '2) Нічого — видалити сейф назовсім' }
         'en:delete_keep'  { return '0) Cancel — keep the vault' }
         'ru:delete_keep'  { return '0) Отмена — сейф остаётся' }
+        'uk:delete_keep' { return '0) Скасувати — сейф лишається' }
         # --- size choice (Windows: MB for diskpart; a cap, not a reserve) ---
         'en:size_prompt' { return 'Vault size cap in MB (e.g. 1024 = 1 GB; empty = default 1024 MB). A ceiling, not reserved space — the VHDX grows as you add files:' }
         'ru:size_prompt' { return 'Потолок размера сейфа в МБ (напр. 1024 = 1 ГБ; пусто = по умолчанию 1024 МБ). Это лимит, не резерв — VHDX растёт по мере добавления файлов:' }
+        'uk:size_prompt' { return 'Верхня межа розміру сейфа в МБ (напр. 1024 = 1 ГБ; порожньо = типово 1024 МБ). Це ліміт, а не резерв — VHDX росте, коли додаєш файли:' }
         'en:size_bad'    { return 'Invalid size — use a whole number of megabytes (e.g. 1024, 5120). Cancelled.' }
         'ru:size_bad'    { return 'Неверный размер — целое число мегабайт (напр. 1024, 5120). Отменено.' }
+        'uk:size_bad' { return 'Неправильний розмір — ціле число мегабайтів (напр. 1024, 5120). Скасовано.' }
         'en:not_installed'{ return 'not installed' } 'ru:not_installed'{ return 'не установлен' }
+        'uk:not_installed' { return 'не встановлено' }
         'en:install_hint' { return "Install ${A}: $B" }   'ru:install_hint' { return "Установить ${A}: $B" }
+        'uk:install_hint' { return "Встановити ${A}: $B" }
         'en:choose'       { return 'Choose' }       'ru:choose'       { return 'Выбор' }
+        'uk:choose' { return 'Вибір' }
         'en:press_enter'  { return 'Press Enter to continue' }
         'ru:press_enter'  { return 'Нажми Enter, чтобы продолжить' }
+        'uk:press_enter' { return 'Натисни Enter, щоб продовжити' }
         'en:ask_ttl'      { return 'Auto-exit after (e.g. 30m, 2h; empty = no timer):' }
         'ru:ask_ttl'      { return 'Авто-выход через (напр. 30m, 2h; пусто = без таймера):' }
+        'uk:ask_ttl' { return 'Автовихід через (напр. 30m, 2h; порожньо = без таймера):' }
         'en:ghost_note'   { return 'note — write, edit, copy; vanishes on exit (clipboard: no auto-clear on Windows)' }
         'ru:ghost_note'   { return 'заметка — написать, править, скопировать; на выходе исчезает (буфер: на Windows без авто-очистки)' }
+        'uk:ghost_note' { return 'нотатка — написати, правити, скопіювати; на виході зникає (буфер: у Windows без автоочищення)' }
         'en:ghost_pipe'   { return 'show clipboard — paste & view, write nothing to disk' }
         'ru:ghost_pipe'   { return 'показать буфер — вставь и посмотри, на диск ничего' }
+        'uk:ghost_pipe' { return 'показати буфер — вставити й переглянути, на диск нічого' }
         # The Windows clipboard is NOT auto-cleared (Win+V history + Cloud Clipboard) — the label
         # honestly differs from the macOS variant "auto-wipes after ~20s". The ghostdraft Win port
         # itself additionally shows DANGER and asks for confirm before writing to the clipboard.
         'en:ghost_clip_hint' { return 'On exit the draft is copied to the clipboard (after a confirmation). Windows has NO auto-clear — Win+V history and Cloud Clipboard keep it — so clear it yourself.' }
         'ru:ghost_clip_hint' { return 'По выходу черновик копируется в буфер (после подтверждения). На Windows авто-очистки НЕТ — история Win+V и Cloud Clipboard его хранят — чисти сам.' }
+        'uk:ghost_clip_hint' { return 'На виході чернетка копіюється в буфер (після підтвердження). У Windows автоочищення НЕМАЄ — історія Win+V і Cloud Clipboard її зберігають — очисти сам.' }
         # Input hints (parity with bash). On Windows end-of-input is Ctrl-Z then Enter (NOT Ctrl-D).
         'en:combine_prompt'  { return 'Paste the shares — one per line — then press Ctrl-Z and Enter:' }
         'ru:combine_prompt'  { return 'Вставь доли — по одной на строку — затем нажми Ctrl-Z и Enter:' }
+        'uk:combine_prompt' { return 'Встав частки — по одній на рядок — потім натисни Ctrl-Z і Enter:' }
         'en:ghost_pipe_hint' { return 'Paste text, then Ctrl-Z and Enter — nothing is written to disk:' }
         'ru:ghost_pipe_hint' { return 'Вставь текст, затем Ctrl-Z и Enter — на диск ничего не пишется:' }
+        'uk:ghost_pipe_hint' { return 'Встав текст, потім Ctrl-Z і Enter — на диск нічого не пишеться:' }
         default           { return $Key }
     }
 }
@@ -525,7 +611,7 @@ function Request-PnUpdateConsent {
     Write-PnScreen "  $(T 'consent_q')"
     $a = Read-PnLine "  $(T 'consent_ask')"
     if ($null -eq $a) { return }
-    $on = ([string]$a).Trim().ToLower() -in 'y', 'yes', 'д', 'да'
+    $on = ([string]$a).Trim().ToLower() -in 'y', 'yes', 'д', 'да', 'так'
     Set-PnUpdateConsent $(if ($on) { 'on' } else { 'off' })
 }
 
@@ -1209,97 +1295,145 @@ function Get-PnExpText {
     switch ("$($script:PN_LOCALE):$Key") {
         'en:title'   { return 'PARANOID EXPOSURE — where a copy of a secret may already be on this PC' }
         'ru:title'   { return 'PARANOID EXPOSURE — где на этом компьютере уже может лежать копия секрета' }
+        'uk:title' { return 'PARANOID EXPOSURE — де на цьому компʼютері вже може лежати копія секрету' }
         'en:sub'     { return 'Read-only: this report changes nothing. It only says what is already there.' }
         'ru:sub'     { return 'Только чтение: отчёт ничего не меняет. Он лишь называет то, что уже лежит.' }
+        'uk:sub' { return 'Лише читання: звіт нічого не змінює. Він тільки називає те, що вже лежить.' }
         'en:sum'     { return ('{0} clear · {1} you can still fix · {2} cannot be taken back' -f $A, $B, $C) }
         'ru:sum'     { return ('чисто: {0} · можно убрать: {1} · уже не вернуть: {2}' -f $A, $B, $C) }
+        'uk:sum' { return ('чисто: {0} · ще можна виправити: {1} · уже не повернути: {2}' -f $A, $B, $C) }
         'en:closing' { return 'The answer to most lines above is the same: a secret that was never outside the vault.' }
         'ru:closing' { return 'Ответ почти на все строки выше один: секрет, который никогда не выходил из сейфа.' }
+        'uk:closing' { return 'Відповідь майже на всі рядки вище одна: секрет, який ніколи не виходив із сейфа.' }
 
         'en:bl'      { return 'BitLocker (system drive)' }   'ru:bl' { return 'BitLocker (системный диск)' }
+        'uk:bl' { return 'BitLocker (системний диск)' }
         'en:bl_on'   { return 'on — with the PC powered off the system drive is ciphertext.' }
         'ru:bl_on'   { return 'включён — у выключенного компьютера системный диск лежит шифротекстом.' }
+        'uk:bl_on' { return 'увімкнено — у вимкненого компʼютера системний диск лежить шифротекстом.' }
         'en:bl_off'  { return 'off — the whole system drive is plaintext to anyone holding this PC, and every line below is moot until it is on: Settings → Privacy & security → Device encryption (or BitLocker on Pro). Windows Home without device encryption has no switch for this at all.' }
         'ru:bl_off'  { return 'выключен — весь системный диск открыт любому, кто держит этот компьютер, и до включения остальные строки не имеют смысла: «Параметры» → «Конфиденциальность и защита» → «Шифрование устройства» (или BitLocker на Pro). У Windows Home без шифрования устройства такого переключателя нет вовсе.' }
+        'uk:bl_off' { return 'вимкнено — весь системний диск лежить відкритим текстом для кожного, хто тримає цей компʼютер, і доки його не ввімкнено, решта рядків не має сенсу: «Параметри» → «Конфіденційність і безпека» → «Шифрування пристрою» (або BitLocker на Pro). У Windows Home без шифрування пристрою такого перемикача немає взагалі.' }
         'en:bl_na'   { return 'could not read the BitLocker state (it is in between — encrypting, decrypting, suspended — or this console has no rights to ask) — treat the drive as plaintext until you have checked: manage-bde -status C: from an administrator console.' }
         'ru:bl_na'   { return 'состояние BitLocker прочитать не удалось (оно промежуточное — шифруется, расшифровывается, приостановлено — или у этой консоли нет прав спросить) — считай диск открытым, пока не проверишь: manage-bde -status C: из консоли администратора.' }
+        'uk:bl_na' { return 'стан BitLocker прочитати не вдалося (він проміжний — шифрується, розшифровується, призупинений — або в цієї консолі немає прав запитати) — вважай диск незашифрованим, доки не перевіриш: manage-bde -status C: із консолі адміністратора.' }
 
         'en:pf'      { return 'Pagefile' }                    'ru:pf' { return 'Файл подкачки' }
+        'uk:pf' { return 'Файл підкачки' }
         'en:pf_enc'  { return 'encrypted (EncryptPagingFile) — plaintext paged out of RAM lands there as ciphertext.' }
         'ru:pf_enc'  { return 'зашифрован (EncryptPagingFile) — то, что выгрузили из памяти, попадает туда шифротекстом.' }
+        'uk:pf_enc' { return 'зашифрований (EncryptPagingFile) — те, що вивантажено з памʼяті, потрапляє туди шифротекстом.' }
         'en:pf_bl'   { return 'sits on the BitLocker-protected system drive — whatever was paged out of RAM is ciphertext while the PC is off. While it runs, anything with administrator rights can read it.' }
         'ru:pf_bl'   { return 'лежит на системном диске под BitLocker — всё, что выгрузили из памяти, у выключенного компьютера шифротекст. Пока он работает, файл может прочитать любой процесс с правами администратора.' }
+        'uk:pf_bl' { return 'лежить на системному диску під BitLocker — усе, що вивантажено з памʼяті, у вимкненого компʼютера шифротекст. Поки він працює, файл може прочитати будь-який процес із правами адміністратора.' }
         'en:pf_pt'   { return 'not encrypted — anything that was in RAM while you worked, a typed secret included, can sit in pagefile.sys in the clear. No userland tool reaches in there; the lever is BitLocker, a system setting none of these tools flips for you.' }
         'ru:pf_pt'   { return 'не зашифрован — всё, что было в памяти во время работы, включая набранный секрет, может лежать в pagefile.sys открытым текстом. Из пользовательского режима туда не дотянуться; рычаг — BitLocker, системная настройка, которую ни один из инструментов за тебя не переключает.' }
+        'uk:pf_pt' { return 'не зашифрований — усе, що було в памʼяті під час роботи, зокрема набраний секрет, може лежати в pagefile.sys відкритим текстом. Із режиму користувача туди не дістатися; важіль — BitLocker, системне налаштування, яке жоден з інструментів за тебе не перемикає.' }
         'en:pf_na'   { return 'could not tell whether the pagefile is protected (the BitLocker state is unknown) — assume it is not.' }
         'ru:pf_na'   { return 'понять, защищён ли файл подкачки, не удалось (состояние BitLocker неизвестно) — считай, что нет.' }
+        'uk:pf_na' { return 'зʼясувати, чи захищений файл підкачки, не вдалося (стан BitLocker невідомий) — вважай, що ні.' }
 
         'en:vss'      { return 'Volume Shadow Copies' }       'ru:vss' { return 'Теневые копии (VSS)' }
+        'uk:vss' { return 'Тіньові копії (VSS)' }
         'en:vss_none' { return 'none on this machine right now.' }
         'ru:vss_none' { return 'сейчас их нет.' }
+        'uk:vss_none' { return 'зараз їх немає.' }
         'en:vss_some' { return ('{0} on this machine. A file that sat outside the vault when one was taken is still inside it in full — and a single file cannot be taken out of a shadow copy, only whole copies go (vssadmin delete shadows, from an administrator console), together with the restore point they are for.' -f $A) }
         'ru:vss_some' { return ('их {0}. Файл, лежавший вне сейфа в момент снимка, всё ещё внутри целиком — и вынуть из теневой копии один файл нельзя, удаляются только копии целиком (vssadmin delete shadows, из консоли администратора), вместе с точкой восстановления.' -f $A) }
+        'uk:vss_some' { return ('їх {0}. Файл, що лежав поза сейфом у момент знімка, досі всередині нього повністю — і видалити з тіньової копії окремий файл не можна, видаляються лише копії цілком (vssadmin delete shadows, із консолі адміністратора), разом із точкою відновлення.' -f $A) }
         'en:vss_na'   { return 'could not count them: Windows lists shadow copies to administrators only, and without rights it answers with an empty list. Do not read that as "none" — run this report from an administrator console to know.' }
         'ru:vss_na'   { return 'посчитать не удалось: Windows показывает теневые копии только администраторам, а без прав отвечает пустым списком. Это не то же самое, что «их нет» — запусти отчёт из консоли администратора, чтобы знать.' }
+        'uk:vss_na' { return 'порахувати не вдалося: Windows показує тіньові копії лише адміністраторам, а без прав відповідає порожнім списком. Це не те саме, що «їх немає» — запусти звіт із консолі адміністратора, щоб знати.' }
 
         'en:srch'     { return 'Windows Search index' }       'ru:srch' { return 'Индекс Windows Search' }
+        'uk:srch' { return 'Індекс Windows Search' }
         'en:srch_off' { return 'the indexing service is not running.' }
         'ru:srch_off' { return 'служба индексации не запущена.' }
+        'uk:srch_off' { return 'службу індексації не запущено.' }
         'en:srch_on'  { return 'running — names and content of files indexed while they were outside the vault are in the index, and stopping the service now does not remove what is already in it. vaultwatch keeps an open vault out of future indexing; the past is past.' }
         'ru:srch_on'  { return 'работает — имена и содержимое файлов, попавших в индекс, пока они лежали вне сейфа, уже там, и остановка службы сейчас их оттуда не убирает. vaultwatch держит открытый сейф вне будущей индексации; прошлое остаётся прошлым.' }
+        'uk:srch_on' { return 'працює — імена й вміст файлів, що потрапили в індекс, поки лежали поза сейфом, уже там, і зупинка служби зараз їх звідти не прибирає. vaultwatch тримає відкритий сейф поза майбутньою індексацією; минуле лишається минулим.' }
         'en:srch_na'  { return 'could not read the state of the indexing service (WSearch).' }
         'ru:srch_na'  { return 'состояние службы индексации (WSearch) прочитать не удалось.' }
+        'uk:srch_na' { return 'стан служби індексації (WSearch) прочитати не вдалося.' }
 
         'en:od'       { return 'OneDrive' }                   'ru:od' { return 'OneDrive' }
+        'uk:od' { return 'OneDrive' }
         'en:od_none'  { return 'not set up on this account.' }
         'ru:od_none'  { return 'на этой учётной записи не настроен.' }
+        'uk:od_none' { return 'на цьому обліковому записі не налаштований.' }
         'en:od_on'    { return 'in use — anything you put in the OneDrive folder has left this PC, and no command here reaches the copy on the server or on your other devices.' }
         'ru:od_on'    { return 'используется — всё, что попало в папку OneDrive, уже ушло с этого компьютера, и ни одна здешняя команда не дотянется до копии на сервере и на других устройствах.' }
+        'uk:od_on' { return 'використовується — усе, що потрапило в папку OneDrive, уже пішло з цього компʼютера, і жодна тутешня команда не дістанеться до копії на сервері й на інших пристроях.' }
         'en:od_kfm'   { return ('in use, and {0} live inside it — a file dropped there for a minute was uploaded within that minute. No command here reaches the copy on the server or on your other devices.' -f $A) }
         'ru:od_kfm'   { return ('используется, причём {0} лежат внутри него — файл, брошенный туда на минуту, за эту минуту уехал наверх. Ни одна здешняя команда до копии на сервере и на других устройствах не дотянется.' -f $A) }
+        'uk:od_kfm' { return ('використовується, причому {0} лежать усередині нього — файл, покладений туди на хвилину, за цю хвилину вже пішов у хмару. Жодна тутешня команда не дістанеться до копії на сервері й на інших пристроях.' -f $A) }
         'en:od_desk'  { return 'the Desktop' }                'ru:od_desk' { return 'Рабочий стол' }
+        'uk:od_desk' { return 'Робочий стіл' }
         'en:od_docs'  { return 'Documents' }                  'ru:od_docs' { return 'Документы' }
+        'uk:od_docs' { return 'Документи' }
         'en:od_and'   { return ' and ' }                      'ru:od_and'  { return ' и ' }
+        'uk:od_and' { return ' і ' }
 
         'en:hist'      { return 'PowerShell history' }        'ru:hist' { return 'История PowerShell' }
+        'uk:hist' { return 'Історія PowerShell' }
         'en:hist_none' { return 'no PSReadLine history file found.' }
         'ru:hist_none' { return 'файла истории PSReadLine не нашёл.' }
+        'uk:hist_none' { return 'файлу історії PSReadLine не знайшов.' }
         'en:hist_some' { return ('{0} commands kept in plaintext ({1}). A secret ever pasted into a command line is in there verbatim; the file is readable by anything running as you. Clearing it is yours to do — the launcher will not wipe your history for you.' -f $A, $B) }
         'ru:hist_some' { return ('команд в открытом виде: {0} ({1}). Секрет, однажды вставленный в командную строку, лежит там дословно, и файл читает всё, что запущено от твоего имени. Чистить — твоё решение: лаунчер историю за тебя не стирает.' -f $A, $B) }
+        'uk:hist_some' { return ('команд у відкритому вигляді: {0} ({1}). Секрет, колись вставлений у командний рядок, лежить там дослівно, і файл читає все, що запущено від твого імені. Чистити — твоє рішення: лаунчер історію за тебе не стирає.' -f $A, $B) }
 
         'en:clip'       { return 'Clipboard' }                'ru:clip' { return 'Буфер обмена' }
+        'uk:clip' { return 'Буфер обміну' }
         'en:clip_off'   { return 'clipboard history (Win+V) is off — Windows keeps only the last copy.' }
         'ru:clip_off'   { return 'журнал буфера (Win+V) выключен — Windows держит только последнюю копию.' }
+        'uk:clip_off' { return 'історію буфера (Win+V) вимкнено — Windows тримає лише останню копію.' }
         'en:clip_hist'  { return 'clipboard history (Win+V) is on — every copy you made, not just the last one, including anything copied out of the vault. Clear it: Win+V → Clear all (pinned items stay; unpin them first), or turn it off in Settings → System → Clipboard. panic now clears it too.' }
         'ru:clip_hist'  { return 'журнал буфера (Win+V) включён — там всё, что ты копировал, а не только последнее, включая скопированное из сейфа. Очистить: Win+V → «Очистить всё» (закреплённые остаются — сначала открепи), или выключить в «Параметры» → «Система» → «Буфер обмена». panic now тоже его чистит.' }
+        'uk:clip_hist' { return 'історію буфера (Win+V) увімкнено — там усе, що ти копіював, а не лише останнє, зокрема скопійоване із сейфа. Очистити: Win+V → «Очистити все» (закріплені лишаються — спершу відкріпи), або вимкнути в «Параметри» → «Система» → «Буфер обміну». panic now теж її очищає.' }
         'en:clip_cloud' { return 'clipboard history syncs across devices (Cloud Clipboard) — what you copied has gone to your Microsoft account and your other devices, and no command here reaches those copies. Turn it off in Settings → System → Clipboard so the next copy stays here.' }
         'ru:clip_cloud' { return 'журнал буфера синхронизируется между устройствами (облачный буфер) — скопированное ушло в учётную запись Microsoft и на другие устройства, и ни одна здешняя команда до тех копий не дотянется. Выключи в «Параметры» → «Система» → «Буфер обмена», чтобы следующая копия осталась здесь.' }
+        'uk:clip_cloud' { return 'історія буфера синхронізується між пристроями (хмарний буфер) — скопійоване пішло в обліковий запис Microsoft і на інші пристрої, і жодна тутешня команда до тих копій не дістанеться. Вимкни в «Параметри» → «Система» → «Буфер обміну», щоб наступна копія лишилася тут.' }
 
         'en:np'      { return 'Notepad unsaved tabs' }        'ru:np' { return 'Несохранённые вкладки «Блокнота»' }
+        'uk:np' { return 'Незбережені вкладки «Блокнота»' }
         'en:np_none' { return 'none held on disk.' }
         'ru:np_none' { return 'на диске их нет.' }
+        'uk:np_none' { return 'на диску їх немає.' }
         'en:np_some' { return ('{0} held on disk (TabState) with their full text, surviving reboots — a standard forensic artifact. Close them in Notepad, or turn off Settings → Opening files → Open content from the previous session. Nothing here deletes them: they hold your other notes too.' -f $A) }
         'ru:np_some' { return ('на диске их {0} (TabState), с полным текстом, и они переживают перезагрузку — стандартный форензик-артефакт. Закрой их в «Блокноте» или выключи «Параметры» → «Открытие файлов» → «Открывать содержимое предыдущего сеанса». Отсюда их никто не удаляет: там же лежат твои другие заметки.' -f $A) }
+        'uk:np_some' { return ('на диску їх {0} (TabState), із повним текстом, і вони переживають перезавантаження — стандартний форензик-артефакт. Закрий їх у «Блокноті» або в «Параметрах» → «Відкриття файлів» вимкни «Відкривати вміст попереднього сеансу». Звідси їх ніхто не видаляє: там же лежать твої інші нотатки.' -f $A) }
         'en:np_na'   { return 'could not read the Notepad package folder.' }
         'ru:np_na'   { return 'папку пакета «Блокнота» прочитать не удалось.' }
+        'uk:np_na' { return 'папку пакета «Блокнота» прочитати не вдалося.' }
 
         'en:disk'     { return 'Overwriting on this disk' }   'ru:disk' { return 'Перезапись на этом диске' }
+        'uk:disk' { return 'Перезапис на цьому диску' }
         'en:disk_ssd' { return 'SSD — overwriting a file in place does not reliably destroy the old copy: wear levelling has already moved blocks the controller will not let anyone address. And on NTFS a file under roughly 700 bytes — a seed phrase, a key — lives inside its MFT record, which cipher /w never touches. The real answer is to create the secret inside the vault, never outside it.' }
         'ru:disk_ssd' { return 'SSD — перезапись файла на месте не уничтожает старую копию надёжно: выравнивание износа уже увело блоки, к которым контроллер никого не пустит. А на NTFS файл меньше ~700 байт — seed-фраза, ключ — живёт прямо в своей записи MFT, куда cipher /w не заходит. Настоящий ответ — создавать секрет внутри сейфа, а не снаружи.' }
+        'uk:disk_ssd' { return 'SSD — перезапис файлу на місці не знищує стару копію надійно: вирівнювання зношування вже перемістило блоки туди, куди контролер нікого не пустить. А на NTFS файл менший за ~700 байт — seed-фраза, ключ — живе прямо у своєму записі MFT, куди cipher /w не заходить. Справжня відповідь — створювати секрет усередині сейфа, а не ззовні.' }
         'en:disk_hdd' { return 'not an SSD — overwriting in place does what it says, except for one case: on NTFS a file under roughly 700 bytes — a seed phrase, a key — lives inside its MFT record, and cipher /w never touches the MFT. The answer for those is to create them inside the vault.' }
         'ru:disk_hdd' { return 'не SSD — перезапись на месте делает то, что обещает, кроме одного случая: на NTFS файл меньше ~700 байт — seed-фраза, ключ — живёт прямо в записи MFT, а cipher /w MFT не трогает. Для таких файлов ответ — создавать их внутри сейфа.' }
+        'uk:disk_hdd' { return 'не SSD — перезапис на місці робить те, що обіцяє, окрім одного випадку: на NTFS файл менший за ~700 байт — seed-фраза, ключ — живе прямо в записі MFT, а cipher /w MFT не чіпає. Для таких файлів відповідь — створювати їх усередині сейфа.' }
         'en:disk_na'  { return 'could not read the disk type — assume SSD, it is the common case.' }
         'ru:disk_na'  { return 'тип диска прочитать не удалось — считай, что SSD: так чаще всего и есть.' }
+        'uk:disk_na' { return 'тип диска прочитати не вдалося — вважай, що SSD: так найчастіше й є.' }
 
         'en:vlt'        { return 'Vault' }                    'ru:vlt' { return 'Сейф' }
+        'uk:vlt' { return 'Сейф' }
         'en:vlt_none'   { return 'not created yet. Everything above describes a machine where secrets live as ordinary files; the vault is the part that ends that. Create it: paranoid → Vault.' }
         'ru:vlt_none'   { return 'ещё не создан. Всё выше описывает машину, где секреты лежат обычными файлами; сейф — это то, что прекращает такое. Создать: paranoid → Сейф.' }
+        'uk:vlt_none' { return 'ще не створений. Усе вище описує машину, де секрети лежать звичайними файлами; сейф — це те, що таке припиняє. Створити: paranoid → Сейф.' }
         'en:vlt_closed' { return 'created and closed — its contents are ciphertext right now.' }
         'ru:vlt_closed' { return 'создан и закрыт — его содержимое сейчас шифротекст.' }
+        'uk:vlt_closed' { return 'створений і закритий — його вміст зараз шифротекст.' }
         'en:vlt_open'   { return 'open right now. While it is open its files are ordinary files: indexable, shadow-copied, copyable. Close it when you are done: paranoid → Vault.' }
         'ru:vlt_open'   { return 'сейчас открыт. Пока он открыт, его файлы — обычные файлы: их индексируют, захватывают теневые копии, копируют. Закрой, когда закончишь: paranoid → Сейф.' }
+        'uk:vlt_open' { return 'зараз відкритий. Поки він відкритий, його файли — звичайні файли: їх можна індексувати й копіювати, вони можуть потрапити в тіньові копії. Закрий, коли закінчиш: paranoid → Сейф.' }
         'en:vlt_na'     { return 'state could not be determined (the volume table could not be read).' }
         'ru:vlt_na'     { return 'состояние определить не удалось (таблица томов недоступна).' }
+        'uk:vlt_na' { return 'стан визначити не вдалося (таблиця томів недоступна).' }
         default { return $Key }
     }
 }
