@@ -1069,32 +1069,32 @@ function Show-PtSettingsForm {
     $form = New-Object System.Windows.Forms.Form
     $form.Text = (Get-PtL set_title -Lang $lang)
     $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.MinimizeBox = $false
-    $form.StartPosition = 'CenterScreen'; $form.ClientSize = New-Object System.Drawing.Size(380, 230)
+    $form.StartPosition = 'CenterScreen'; $form.ClientSize = New-Object System.Drawing.Size(440, 230)
 
     $lblVol = New-Object System.Windows.Forms.Label
-    $lblVol.Text = (Get-PtL set_vol -Lang $lang); $lblVol.SetBounds(12, 18, 110, 20)
+    $lblVol.Text = (Get-PtL set_vol -Lang $lang); $lblVol.SetBounds(12, 18, 170, 20)
     $tbVol = New-Object System.Windows.Forms.TextBox
-    $tbVol.SetBounds(130, 15, 235, 22); $tbVol.Text = $cur.VaultVolume
+    $tbVol.SetBounds(190, 15, 235, 22); $tbVol.Text = $cur.VaultVolume
     # Empty is the normal value (the vault's own sidecar says where it is mounted); an empty box
     # with no word on it read as a field someone forgot to fill in (live Windows run, s48).
     $tbVol.PlaceholderText = (Get-PtL set_vol_auto -Lang $lang)
 
     $lblPoll = New-Object System.Windows.Forms.Label
-    $lblPoll.Text = (Get-PtL set_poll -Lang $lang); $lblPoll.SetBounds(12, 52, 110, 20)
+    $lblPoll.Text = (Get-PtL set_poll -Lang $lang); $lblPoll.SetBounds(12, 52, 170, 20)
     $nudPoll = New-Object System.Windows.Forms.NumericUpDown
-    $nudPoll.SetBounds(130, 49, 70, 22); $nudPoll.Minimum = 5; $nudPoll.Maximum = 3600; $nudPoll.Value = $cur.PollSeconds
+    $nudPoll.SetBounds(190, 49, 70, 22); $nudPoll.Minimum = 5; $nudPoll.Maximum = 3600; $nudPoll.Value = $cur.PollSeconds
 
     $lblLang = New-Object System.Windows.Forms.Label
-    $lblLang.Text = (Get-PtL set_lang -Lang $lang); $lblLang.SetBounds(12, 86, 110, 20)
+    $lblLang.Text = (Get-PtL set_lang -Lang $lang); $lblLang.SetBounds(12, 86, 170, 20)
     $cbLang = New-Object System.Windows.Forms.ComboBox
-    $cbLang.DropDownStyle = 'DropDownList'; $cbLang.SetBounds(130, 83, 150, 22)
+    $cbLang.DropDownStyle = 'DropDownList'; $cbLang.SetBounds(190, 83, 150, 22)
     [void]$cbLang.Items.AddRange(@((Get-PtL lang_system -Lang $lang), 'English', 'Русский', 'Українська'))
     $cbLang.SelectedIndex = [math]::Max(0, $script:PtLangValues.IndexOf($cur.Language))
 
     $lblHk = New-Object System.Windows.Forms.Label
-    $lblHk.Text = (Get-PtL set_hotkey -Lang $lang); $lblHk.SetBounds(12, 120, 110, 20)
+    $lblHk.Text = (Get-PtL set_hotkey -Lang $lang); $lblHk.SetBounds(12, 120, 170, 20)
     $cbHk = New-Object System.Windows.Forms.ComboBox
-    $cbHk.DropDownStyle = 'DropDownList'; $cbHk.SetBounds(130, 117, 150, 22)
+    $cbHk.DropDownStyle = 'DropDownList'; $cbHk.SetBounds(190, 117, 150, 22)
     [void]$cbHk.Items.AddRange(@($script:PtHotkeyLabels + (Get-PtL hk_off -Lang $lang)))
     $cbHk.SelectedIndex = [math]::Max(0, $script:PtHotkeyValues.IndexOf($cur.PanicHotkey))
 
@@ -1104,9 +1104,9 @@ function Show-PtSettingsForm {
     $setup.Add_Click({ Show-PtWelcomeForm })
 
     $ok = New-Object System.Windows.Forms.Button
-    $ok.Text = (Get-PtL set_save -Lang $lang); $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK; $ok.SetBounds(190, 190, 80, 28)
+    $ok.Text = (Get-PtL set_save -Lang $lang); $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK; $ok.SetBounds(250, 190, 80, 28)
     $cancel = New-Object System.Windows.Forms.Button
-    $cancel.Text = (Get-PtL set_cancel -Lang $lang); $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel; $cancel.SetBounds(280, 190, 80, 28)
+    $cancel.Text = (Get-PtL set_cancel -Lang $lang); $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel; $cancel.SetBounds(340, 190, 80, 28)
 
     $form.Controls.AddRange(@($lblVol, $tbVol, $lblPoll, $nudPoll, $lblLang, $cbLang, $lblHk, $cbHk, $setup, $ok, $cancel))
     $form.AcceptButton = $ok; $form.CancelButton = $cancel
@@ -1134,13 +1134,14 @@ function Show-PtWelcomeForm {
     $form = New-Object System.Windows.Forms.Form
     $form.Text = (Get-PtL ob_title -Lang $lang)
     $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.MinimizeBox = $false
-    $form.StartPosition = 'CenterScreen'; $form.ClientSize = New-Object System.Drawing.Size(480, 364)
+    $form.StartPosition = 'CenterScreen'; $form.ClientSize = New-Object System.Drawing.Size(620, 364)
 
     $y = 14
     function Add-PtObLabel {
-        # -Width 448 (instead of the default 330) — for lines WITHOUT a button on the right
-        # (ob_sub/ob_risk): long EN/RU captions (~74-78 chars) got clipped at 330px.
-        param($Form, [string]$Text, [ref]$Y, [single]$Size = 9, [object]$Color = $null, [int]$Width = 330)
+        # -Width 588 (instead of the default 470) — for lines WITHOUT a button on the right
+        # (ob_sub/ob_risk). The default stops short of the button column at x=492; at 330 the
+        # icon and update lines wrapped and lost their tail in all three languages (s76).
+        param($Form, [string]$Text, [ref]$Y, [single]$Size = 9, [object]$Color = $null, [int]$Width = 470)
         $l = New-Object System.Windows.Forms.Label
         $l.Text = $Text; $l.AutoSize = $false
         $l.SetBounds(16, $Y.Value, $Width, 22)
@@ -1151,7 +1152,7 @@ function Show-PtWelcomeForm {
     function Add-PtObButton {
         param($Form, [string]$Text, [int]$AtY, [scriptblock]$OnClick)
         $b = New-Object System.Windows.Forms.Button
-        $b.Text = $Text; $b.SetBounds(352, $AtY - 2, 112, 24)
+        $b.Text = $Text; $b.SetBounds(492, $AtY - 2, 112, 24)
         $b.Add_Click($OnClick)
         $Form.Controls.Add($b)
     }
@@ -1159,7 +1160,7 @@ function Show-PtWelcomeForm {
     # No emoji here: WinForms draws text through GDI, which has no emoji fallback - the padlock
     # came out as an empty box in front of the name (live Windows run, s48).
     Add-PtObLabel $form 'Paranoid Bar' ([ref]$y) 11
-    Add-PtObLabel $form (Get-PtL ob_sub -Lang $lang) ([ref]$y) 8 ([System.Drawing.Color]::Gray) -Width 448
+    Add-PtObLabel $form (Get-PtL ob_sub -Lang $lang) ([ref]$y) 8 ([System.Drawing.Color]::Gray) -Width 588
     Add-PtObLabel $form (Get-PtChecklistLine -Ok (Test-PtClisInstalled) -OkKey 'ob_cli_ok' -MissKey 'ob_cli_missing' -Lang $lang) ([ref]$y)
     $hasVault = ((Get-PtVaultState) -ne 'none')
     $vaultY = $y
@@ -1232,12 +1233,12 @@ function Show-PtWelcomeForm {
     if (-not $updOn) {
         Add-PtObButton $form (Get-PtL ob_enable_btn -Lang $lang) $updY { Set-PtUpdateConsent 'on'; $form.Close(); Show-PtWelcomeForm }
     }
-    Add-PtObLabel $form (Get-PtL ob_howto -Lang $lang) ([ref]$y) -Width 448
-    Add-PtObLabel $form ([char]0x26A0 + ' ' + (Get-PtL ob_risk -Lang $lang)) ([ref]$y) 8 ([System.Drawing.Color]::DarkOrange) -Width 448
+    Add-PtObLabel $form (Get-PtL ob_howto -Lang $lang) ([ref]$y) -Width 588
+    Add-PtObLabel $form ([char]0x26A0 + ' ' + (Get-PtL ob_risk -Lang $lang)) ([ref]$y) 8 ([System.Drawing.Color]::DarkOrange) -Width 588
 
     $done = New-Object System.Windows.Forms.Button
     $done.Text = (Get-PtL ob_done -Lang $lang); $done.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $done.SetBounds(384, 322, 80, 28)
+    $done.SetBounds(524, 322, 80, 28)
     $form.Controls.Add($done); $form.AcceptButton = $done
     [void]$form.ShowDialog()
 }
