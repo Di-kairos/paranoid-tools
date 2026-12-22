@@ -1728,5 +1728,19 @@ function Restart-PnLauncher {
 
 # Dot-source guard: under `. paranoid.ps1` (Pester) main does NOT run; ST_NO_MAIN=1 also mutes it.
 if ($MyInvocation.InvocationName -ne '.' -and -not $env:ST_NO_MAIN) {
-    Invoke-PnMain -Argv $args
+    # A console prints in its OEM codepage, and none of them holds the whole Ukrainian alphabet:
+    # on cp866 (what a Ukrainian or Russian Windows gives a console) every "і" came out as "?",
+    # and on cp437 all of the Cyrillic did (live Windows run, s76). So UTF-8 while we talk to
+    # the screen. Not when stdout or stderr is redirected: whoever reads the pipe decodes it in
+    # the codepage the console had, and switching under them would garble what used to arrive
+    # intact. Put back on the way out - the console outlives us and belongs to the user.
+    $enc0 = $null
+    try {
+        if (-not [Console]::IsOutputRedirected -and -not [Console]::IsErrorRedirected) {
+            $enc0 = [Console]::OutputEncoding
+            [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+        }
+    } catch { $enc0 = $null }
+    try { Invoke-PnMain -Argv $args }
+    finally { if ($enc0) { try { [Console]::OutputEncoding = $enc0 } catch { } } }
 }

@@ -28,3 +28,29 @@ Describe 'ps1 encoding' {
         ($bad -join "`n") | Should -BeExactly ''
     }
 }
+
+# A console prints in its OEM codepage, and cp866 - a Ukrainian console - has no "і": the whole
+# Ukrainian interface lost that letter to "?" (live Windows run, s76). Each entry script
+# switches the console to UTF-8 while it writes to the screen and leaves a redirected stdout
+# or stderr alone. A real console cannot be had in CI, so this only keeps the switch from being dropped;
+# what it does on screen was checked by eye in a cp866 and a cp437 console.
+Describe 'console encoding' {
+    It 'every entry script switches an interactive console to UTF-8 and restores it' {
+        $root = Resolve-Path (Join-Path (Join-Path $PSScriptRoot '..') '..')
+        $bad = @()
+        foreach ($rel in 'windows/paranoid.ps1', 'panic/windows/panic.ps1', 'seedsplit/windows/seedsplit.ps1',
+                         'vaultwatch/windows/vaultwatch.ps1', 'securetrash/windows/securetrash.ps1',
+                         'ghostdraft/windows/ghostdraft.ps1') {
+            $text = [System.IO.File]::ReadAllText((Join-Path $root $rel))
+            # Everything after the dot-source guard: the switch belongs to the run, not to Pester.
+            $at = $text.LastIndexOf('$MyInvocation.InvocationName -ne')
+            $tail = if ($at -ge 0) { $text.Substring($at) } else { '' }
+            # (?m)^\s+ : the statement itself, not a commented-out copy of it.
+            $ok = $tail -match '(?m)^\s+if \(-not \[Console\]::IsOutputRedirected -and -not \[Console\]::IsErrorRedirected\) \{\r?$' -and
+                  $tail -match '(?m)^\s+\[Console\]::OutputEncoding = \[System\.Text\.UTF8Encoding\]::new\(\$false\)\r?$' -and
+                  $tail -match '(?m)^\s+try \{ Invoke-\w+ -Argv \$args \}\r?\n\s+finally \{ if \(\$enc0\) \{ try \{ \[Console\]::OutputEncoding = \$enc0 \}'
+            if (-not $ok) { $bad += $rel }
+        }
+        ($bad -join "`n") | Should -BeExactly ''
+    }
+}
