@@ -94,7 +94,7 @@ leaked keeps verifying until users update. The plan, in order:
 4. Keep the old key's fingerprint published as revoked, so an artifact signed with it
    can be recognized as untrusted after the fact rather than merely failing quietly.
 
-### Rubis Music update key — DRAFT, awaiting the owner's approval
+### Rubis Music update key — DRAFT, decisions taken, not rehearsed
 
 > Not an adopted procedure and not a promise. Nothing below has been agreed or rehearsed.
 > The Sparkle behaviour it relies on was read in the Sparkle 2.9.6 source that Rubis
@@ -158,7 +158,7 @@ interception of HTTPS), can ship an update every installed copy accepts as genui
 1. Stop publishing. State at the top of this file, of the Rubis README and of the
    `rubis-releases` README the date from which the key is not trusted and the last build
    believed honest, with the SHA-256 of its disk image; repeat it on the channel that does
-   not depend on GitHub (see open decision i). *Does not give:* a warning to anyone who does
+   not depend on GitHub (see decision i). *Does not give:* a warning to anyone who does
    not read those pages. Installed copies with automatic checks on keep checking on their own
    (at launch and hourly since 0.8.9, daily before), and trust anything signed with the old key.
 2. Treat everything in the MacBook keychain as exposed until shown otherwise: Developer ID,
@@ -230,21 +230,25 @@ Before any of this can be relied on: Sparkle's documentation
 built with a newer Sparkle must not set it to NO, or its copies cannot take the lost-key
 route. A newer Sparkle's source has not been read.
 
-#### Open decisions (owner)
+#### Decisions (owner, 2026-12-22)
 
-i. **Where the fingerprint is published outside GitHub.** Recommendation: a DNS TXT
+The owner accepted the three recommendations below as written. The section stays a draft
+until the rehearsal in iii has been done: none of them is in effect yet (no DNS record is
+published, the rotation mode is not implemented).
+
+i. **Where the fingerprint is published outside GitHub.** Decided: a DNS TXT
    record on the owner's own domain, in a registrar/DNS account with its own credentials and
    second factor, DNSSEC-signed if the registrar offers it. It is the only option that needs
    a second, unrelated account to be broken; a website deployed from the same GitHub
    account, or a mirror pushed from it, adds nothing, and a printed copy protects only the
    owner, not users.
-ii. **How many copies of the secret key, and where.** Recommendation: keep one, as D-022
+ii. **How many copies of the secret key, and where.** Decided: keep one, as D-022
    decided, until the lost-key route has been rehearsed. Loss has a route through Developer
    ID (step 3 above); theft has none, and every extra copy adds a way to be stolen. If the
    rehearsal shows the route does not work, the answer becomes one offline copy — on paper
    or an encrypted drive kept away from both Macs and from the X10 — decided as a new
    decision, not by quietly reversing D-022.
-iii. **Rehearsal.** Recommendation: on the release MacBook, before this section is adopted
+iii. **Rehearsal.** Decided: on the release MacBook, before this section is adopted
    and again after every Sparkle upgrade — a throwaway app (its own bundle ID), throwaway
    keys under a separate keychain account, a local feed, and a shortened
    `SUSignedFeedFailureExpirationInterval` in the test build only. Both routes: transition
