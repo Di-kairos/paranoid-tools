@@ -55,10 +55,10 @@ let dmgPrefix = "https://github.com/Di-kairos/rubis-releases/releases/download/"
 let pinnedFeedHosts: Set<String> = ["raw.githubusercontent.com"]
 // GitHub answers a release download with a redirect to its asset storage.
 let pinnedDMGHosts: Set<String> = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
-// Set to true once the first signed feed is published. Then an unsigned feed is a signature
-// MISMATCH (exit 1); why the signature is missing (removed on the way, or a publishing
-// mistake) is not known and is not claimed.
-let feedSigningRequired = false
+// True since the first signed feed (Rubis 0.11.11, checked live on 2026-12-22): an unsigned
+// feed is a signature MISMATCH (exit 1); why the signature is missing (removed on the way,
+// or a publishing mistake) is not known and is not claimed.
+let feedSigningRequired = true
 let sparkleNS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 let maxFeedBytes = 2 << 20      // the live feed with 41 releases is ~44 KB
 let maxDMGBytes = 512 << 20     // the 0.11.10 image is ~13 MB
@@ -623,9 +623,10 @@ guard let feed = feedData else {
 let (content, feedSig): (Data, Data)
 switch extractSignedFeed(feed) {
 case .unsigned:
-    // Today's state (until Rubis 0.11.11): nothing in the feed is authenticated, so none
-    // of it is used — not even to pick the image to download. An attacker on the way can
-    // also strip the block from a signed feed: the reason says both.
+    // Nothing in the feed is authenticated, so none of it is used — not even to pick the
+    // image to download. Feeds are signed since Rubis 0.11.11, so this is a mismatch; the
+    // softer "could not verify" below is the state before that and is reachable only when
+    // the requirement is explicitly switched off, which only the test build allows.
     if cfg.requireSignedFeed {
         signatureMismatch(Msg(
             en: "the update feed carries no signature, but Rubis feeds must be signed; why it is missing is not known (removed on the way, or a publishing mistake); nothing in it can be trusted; the disk image was not downloaded",

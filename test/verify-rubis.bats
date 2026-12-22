@@ -136,6 +136,9 @@ mkdmg() { # name version build [symlink]
 
 setup() {
   T="$BATS_TEST_TMPDIR"
+  # The shipped default must be what is tested: an override inherited from the caller's
+  # environment would hide a flip of feedSigningRequired.
+  unset RV_TEST_FEED_SIGNING_REQUIRED
   mkdir -p "$T/dl/v0.11.11"
   cp "$B/good.dmg" "$T/dl/v0.11.11/RubisMusic-0.11.11.dmg"
   export RV_TEST_PUBKEY; RV_TEST_PUBKEY="$(cat "$B/key.pub")"
@@ -217,22 +220,29 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [[ "${lines[0]}" == *"TEST BUILD"*"proves NOTHING"* ]] || false
 }
 
-@test "unsigned feed (today's live state): could not verify, image not downloaded, exit 2" {
-  write_feed; rv
+@test "unsigned feed with the requirement off (the state before Rubis 0.11.11): could not verify, image not downloaded, exit 2" {
+  write_feed; RV_TEST_FEED_SIGNING_REQUIRED=0 rv
   [ "$status" -eq 2 ]
   # A stripped signature looks exactly like this: the reason must not reassure.
   [[ "$output" == *"? signature: could not verify"*"carries no signature"*"not signed yet"*"removed on the way"*"not downloaded"* ]] || false
   [[ "$output" == *"? version: could not verify"*"carries no signature"*"not signed yet"*"removed on the way"*"not downloaded"* ]] || false
   [[ "$output" != *"✓"* ]] || false
   image_untouched
-  PT_LANG=ru rv
-  [[ "$output" == *"нет подписи"*"удалили по дороге"* ]] || false
+  PT_LANG=ru RV_TEST_FEED_SIGNING_REQUIRED=0 rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? подпись: не удалось проверить"*"нет подписи"*"удалили по дороге"* ]] || false
+  [[ "$output" != *"НЕ СОВПАЛО"* ]] || false
 }
 
-@test "feedSigningRequired: when true, an unsigned (stripped) feed is a signature mismatch, exit 1" {
+@test "feedSigningRequired (true as shipped): an unsigned (stripped) feed is a signature mismatch, exit 1" {
   write_feed; sign_feed
   sed -i '' '/^<!-- sparkle-signatures:$/,$d' "$T/appcast.xml"   # strip the signature block
   ! grep -q sparkle-signatures "$T/appcast.xml" || false
+  rv                                                             # no override: the shipped default
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"*"carries no signature"*"must be signed"* ]] || false
+  [[ "$output" != *"✓"* ]] || false
+  image_untouched
   RV_TEST_FEED_SIGNING_REQUIRED=1 rv
   [ "$status" -eq 1 ]
   [[ "$output" == *"✗ signature: MISMATCH"*"carries no signature"*"must be signed"*"why it is missing is not known"* ]] || false
