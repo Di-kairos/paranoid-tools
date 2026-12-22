@@ -96,7 +96,8 @@ leaked keeps verifying until users update. The plan, in order:
 
 ### Rubis Music update key — DRAFT, decisions taken, not rehearsed
 
-> Not an adopted procedure and not a promise. Nothing below has been agreed or rehearsed.
+> Not an adopted procedure and not a promise. Nothing below has been rehearsed; the owner's
+> three decisions at the end are taken but not yet in effect.
 > The Sparkle behaviour it relies on was read in the Sparkle 2.9.6 source that Rubis
 > builds with; it has not been exercised end to end.
 
