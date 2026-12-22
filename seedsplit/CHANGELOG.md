@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.5.13] — 2026-12-22
+
+### Fixed
+- **Windows: украинский и русский текст в консоли больше не теряет буквы.** Консоль печатала в
+  OEM-кодировке: в cp866 (украинская и русская Windows) каждая «і» выходила знаком «?», а в
+  cp437 так выходила вся кириллица. Теперь на время работы консоль переводится в UTF-8, а на
+  выходе возвращается прежняя кодировка. Если вывод перенаправлен в файл или конвейер, он
+  остаётся в кодировке консоли, как раньше. Найдено живым прогоном украинского в Windows (s76).
+
 ## [0.5.12] — 2026-12-21
 
 ### Added
@@ -348,7 +357,8 @@
   порога, отказ при <T долях без утечки, детект порчи/чужого набора, бинарные секреты,
   границы N/T). shellcheck clean. Тесты идут на Linux-CI через PATH-стаб `uname`.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.12...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.13...HEAD
+[0.5.13]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.12...seedsplit-v0.5.13
 [0.5.12]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.11...seedsplit-v0.5.12
 [0.5.11]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.10...seedsplit-v0.5.11
 [0.5.10]: https://github.com/Di-kairos/paranoid-tools/compare/seedsplit-v0.5.9...seedsplit-v0.5.10

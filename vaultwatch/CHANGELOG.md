@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.1.24] — 2026-12-22
+
+### Fixed
+- **Windows: украинский и русский текст в консоли больше не теряет буквы.** Консоль печатала в
+  OEM-кодировке: в cp866 (украинская и русская Windows) каждая «і» выходила знаком «?», а в
+  cp437 так выходила вся кириллица. Теперь на время работы консоль переводится в UTF-8, а на
+  выходе возвращается прежняя кодировка. Если вывод перенаправлен в файл или конвейер, он
+  остаётся в кодировке консоли, как раньше. Найдено живым прогоном украинского в Windows (s76).
+
 ## [0.1.23] — 2026-12-21
 
 ### Added
@@ -401,7 +410,8 @@
 - Real-device smoke на macOS: start/stop/`--ttl` на живом sparsebundle, launchd
   bootstrap/bootout-цикл, plist валиден (`plutil -lint`).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.23...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.24...HEAD
+[0.1.24]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.23...vaultwatch-v0.1.24
 [0.1.23]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.22...vaultwatch-v0.1.23
 [0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.21...vaultwatch-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/vaultwatch-v0.1.20...vaultwatch-v0.1.21

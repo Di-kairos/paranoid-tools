@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.1.22] — 2026-12-22
+
+### Fixed
+- **Windows: украинский и русский текст в консоли больше не теряет буквы.** Консоль печатала в
+  OEM-кодировке: в cp866 (украинская и русская Windows) каждая «і» выходила знаком «?», а в
+  cp437 так выходила вся кириллица. Теперь на время работы консоль переводится в UTF-8, а на
+  выходе возвращается прежняя кодировка. Если вывод перенаправлен в файл или конвейер, он
+  остаётся в кодировке консоли, как раньше. Найдено живым прогоном украинского в Windows (s76).
+
 ## [0.1.21] — 2026-12-21
 
 ### Added
@@ -386,7 +395,8 @@
   `PANIC_SFL_DIR` overrides.
 - Real-device smoke на macOS: `now` распарсил живой `hdiutil info` и размонтировал тест-образ.
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.21...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.22...HEAD
+[0.1.22]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.21...panic-v0.1.22
 [0.1.21]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.20...panic-v0.1.21
 [0.1.20]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.19...panic-v0.1.20
 [0.1.19]: https://github.com/Di-kairos/paranoid-tools/compare/panic-v0.1.18...panic-v0.1.19

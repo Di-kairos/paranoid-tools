@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.1.27] — 2026-12-22
+
+### Fixed
+- **Windows: украинский и русский текст в консоли больше не теряет буквы.** Консоль печатала в
+  OEM-кодировке: в cp866 (украинская и русская Windows) каждая «і» выходила знаком «?», а в
+  cp437 так выходила вся кириллица. Теперь на время работы консоль переводится в UTF-8, а на
+  выходе возвращается прежняя кодировка. Если вывод перенаправлен в файл или конвейер, он
+  остаётся в кодировке консоли, как раньше. Найдено живым прогоном украинского в Windows (s76).
+
 ## [0.1.26] — 2026-12-19
 
 ### Added
@@ -407,7 +416,8 @@
 - Real-device smoke на macOS: `new` создал RAM-диск, открыл редактор, по выходу сделал
   shred и detach (регрессия subshell-leak покрыта).
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.26...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.27...HEAD
+[0.1.27]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.26...ghostdraft-v0.1.27
 [0.1.26]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.25...ghostdraft-v0.1.26
 [0.1.25]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.24...ghostdraft-v0.1.25
 [0.1.24]: https://github.com/Di-kairos/paranoid-tools/compare/ghostdraft-v0.1.23...ghostdraft-v0.1.24

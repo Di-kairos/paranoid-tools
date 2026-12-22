@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.5.19] — 2026-12-22
+
+### Fixed
+- **Windows: украинский и русский текст в консоли больше не теряет буквы.** Консоль печатала в
+  OEM-кодировке: в cp866 (украинская и русская Windows) каждая «і» выходила знаком «?», а в
+  cp437 так выходила вся кириллица. Теперь на время работы консоль переводится в UTF-8, а на
+  выходе возвращается прежняя кодировка. Если вывод перенаправлен в файл или конвейер, он
+  остаётся в кодировке консоли, как раньше. Найдено живым прогоном украинского в Windows (s76).
+
 ## [0.5.18] — 2026-12-19
 
 ### Added
@@ -640,7 +649,8 @@
 - На SSD перезапись (`rm -P`) гарантий НЕ даёт (wear leveling, COW, TRIM) — для секретов
   использовать `vault` превентивно. Подробности — `README.md` «Scope & limitations».
 
-[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.18...HEAD
+[Unreleased]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.19...HEAD
+[0.5.19]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.18...securetrash-v0.5.19
 [0.5.18]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.17...securetrash-v0.5.18
 [0.5.17]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.16...securetrash-v0.5.17
 [0.5.16]: https://github.com/Di-kairos/paranoid-tools/compare/securetrash-v0.5.15...securetrash-v0.5.16
