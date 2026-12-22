@@ -107,8 +107,9 @@ leaked keeps verifying until users update. The plan, in order:
 in one place: the keychain of the release MacBook, which also holds the Developer ID
 identity of team `TA24A89R8H` (Rubis D-022). Rubis source requires a signed feed and checks
 the update before extracting it (`SURequireSignedFeed`, `SUVerifyUpdateBeforeExtraction`,
-`SUSignedFeedFailureExpirationInterval` = 20 days; Rubis D-033), but no release has this yet:
-every copy installed today is 0.11.10 or older, built without these keys.
+`SUSignedFeedFailureExpirationInterval` = 20 days; Rubis D-033). The first release with
+these keys is 0.11.11 (build 42, published 2026-12-21); copies of 0.11.10 and older were
+built without them.
 
 **What Sparkle 2.9.6 does when the key changes.** An installed copy knows only the key it
 shipped with.
