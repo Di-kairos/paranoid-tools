@@ -119,16 +119,18 @@ EOF
   mkdmg good 0.11.11 42
   mkdmg wrongbuild 0.11.11 43
   mkdmg trap 0.11.11 42 symlink
+  mkdmg garbled 0.11.11 42 garbage
 }
 
 plist() {
   printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>%s</string><key>CFBundleVersion</key><string>%s</string></dict></plist>\n' "$1" "$2"
 }
 
-mkdmg() { # name version build [symlink]
+mkdmg() { # name version build [symlink|garbage]
   local st="$B/stage-$1"
   mkdir -p "$st/Rubis Music.app/Contents"
   if [[ "${4:-}" == symlink ]]; then ln -s "$B/bait-Info.plist" "$st/Rubis Music.app/Contents/Info.plist"
+  elif [[ "${4:-}" == garbage ]]; then printf 'not a property list <<<\n' > "$st/Rubis Music.app/Contents/Info.plist"
   else plist "$2" "$3" > "$st/Rubis Music.app/Contents/Info.plist"; fi
   ln -s /Applications "$st/Applications"
   hdiutil create -quiet -volname "Rubis Music $2" -srcfolder "$st" -fs HFS+ -format UDZO "$B/$1.dmg"
@@ -554,6 +556,70 @@ no_mounts() { ! mount | grep -q 'rubis-verify\.[^/]*/mnt'; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"✗ signature: MISMATCH"*"a symlink"* ]] || false
   [[ "$output" != *"✓ version"* ]] || false
+  grep -q '^hdiutil detach ' "$T/log"
+  no_mounts
+}
+
+# stapler(1) DIAGNOSTICS: 65 (ticket data invalid) and 77 (ticket revoked) are verdicts; 68
+# (EX_NOHOST, the ticketing service) and the rest are not. Same rule as verify-releases.sh --gui.
+fake_stapler() { # exit code
+  mkdir -p "$T/tools"; cp "$B/tools/"* "$T/tools/"
+  printf '#!/bin/bash\nprintf "stapler %%s\\n" "$*" >> "$RV_TEST_LOG"\necho "stapler: validate failed"\nexit %s\n' "$1" > "$T/tools/stapler"
+}
+
+@test "stapler 65 (ticket invalid) or 77 (ticket revoked) is a signature MISMATCH; never mounted" {
+  write_feed; sign_feed
+  fake_stapler 65
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 1 ]
+  grep -q '^stapler validate ' "$T/log"
+  [[ "$output" == *"✗ signature: MISMATCH"*"the stapled notarization ticket is invalid (stapler exit 65): stapler: validate failed"* ]] || false
+  never_mounted
+  fake_stapler 77
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"*"the notarization ticket has been revoked by Apple (stapler exit 77)"* ]] || false
+  never_mounted
+}
+
+@test "stapler 68 (ticketing service) is could not verify (no verdict), not a MISMATCH; never mounted" {
+  write_feed; sign_feed
+  fake_stapler 68
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 2 ]
+  grep -q '^stapler validate ' "$T/log"
+  [[ "$output" == *"? signature: could not verify"*"stapled ticket could not be validated: exit 68: stapler: validate failed"* ]] || false
+  [[ "$output" != *"MISMATCH"* && "$output" != *"✓ signature"* ]] || false
+  never_mounted
+}
+
+@test "codesign exit 2 (bad arguments) or another non-verdict status is could not verify, not a MISMATCH" {
+  # codesign(1): only 1 (failed) and 3 (requirement not satisfied) are verdicts. Image, then app.
+  write_feed; sign_feed
+  mkdir "$T/tools"; cp "$B/tools/"* "$T/tools/"
+  printf '#!/bin/bash\nprintf "codesign %%s\\n" "$*" >> "$RV_TEST_LOG"\necho "codesign: bad option"\nexit 2\n' > "$T/tools/codesign"
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"codesign could not check, exit 2: codesign: bad option"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
+  never_mounted
+  : > "$T/log"
+  printf '#!/bin/bash\nprintf "codesign %%s\\n" "$*" >> "$RV_TEST_LOG"\n[[ "${!#}" == *.app ]] && { echo "internal error"; exit 4; }\nexit 0\n' > "$T/tools/codesign"
+  RV_TEST_TOOLS_DIR="$T/tools" rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"? signature: could not verify"*"codesign could not check, exit 4: internal error"* ]] || false
+  [[ "$output" != *"MISMATCH"* && "$output" != *"✓"* ]] || false
+  grep -q '^hdiutil detach ' "$T/log"
+  no_mounts
+}
+
+@test "an Info.plist that cannot be parsed: signature verified, version could not verify (not a MISMATCH)" {
+  cp "$B/garbled.dmg" "$T/dl/v0.11.11/RubisMusic-0.11.11.dmg"
+  write_feed "$B/garbled.dmg"; sign_feed; rv
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"✓ signature: verified"* ]] || false
+  [[ "$output" == *"? version: could not verify"*"could not read the Info.plist"* ]] || false
+  [[ "$output" != *"MISMATCH"* && "$output" != *"✓ version"* ]] || false
   grep -q '^hdiutil detach ' "$T/log"
   no_mounts
 }

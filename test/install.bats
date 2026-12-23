@@ -219,3 +219,74 @@ teardown() { rm -rf "$TMP"; }
   [ "$(grep -c "$TMP/binp" "$TMP/.zshrc")" -eq 1 ]
   [[ "$output" == *".zshrc"* ]] || false
 }
+
+# A release served from disk by a curl stub; the copied installer trusts a throwaway key.
+# $1 = signed|unsigned (unsigned: no SHA256SUMS.sig, the ALLOW_UNSIGNED_LEGACY=1 path).
+_release_repo() {
+  root="$TMP/rel-$1"; rel="$TMP/assets-$1"; mkdir -p "$root" "$rel"
+  printf '#!/usr/bin/env bash\necho launcher\n' > "$root/paranoid"
+  printf '#!/usr/bin/env bash\ntouch "%s"\nexit 0\n' "$TMP/nested-ran-$1" > "$rel/install.sh"
+  rm -f "$TMP/nested-ran-$1"
+  ( cd "$rel" && shasum -a 256 install.sh > SHA256SUMS )
+  ssh-keygen -q -t ed25519 -N '' -C releases@paranoid-tools -f "$TMP/k-$1" </dev/null
+  [[ "$1" == signed ]] && ssh-keygen -Y sign -f "$TMP/k-$1" -n file "$rel/SHA256SUMS" >/dev/null 2>&1 </dev/null
+  sed "s|^RELEASE_SIGNING_PUBKEY=.*|RELEASE_SIGNING_PUBKEY=\"$(cut -d' ' -f1,2 "$TMP/k-$1.pub")\"|" "$SCRIPT" > "$root/install.sh"
+  rm -f "$BINS/curl"
+  cat > "$BINS/curl" <<STUB
+#!/usr/bin/env bash
+out=""; url=""; prev=""
+for a in "\$@"; do [[ "\$prev" == -o ]] && out="\$a"; [[ "\$a" == https://* ]] && url="\$a"; prev="\$a"; done
+f="$rel/\${url##*/}"; [[ -f "\$f" ]] || exit 22
+cp "\$f" "\$out"
+STUB
+  chmod +x "$BINS/curl"
+}
+
+@test "without ALLOW_UNSIGNED_LEGACY a signed release says 'from the signed release'" {
+  _release_repo signed
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bins" bash "$root/install.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"securetrash → $TMP/bins/securetrash (from the signed release)"* ]] || false
+  [[ "$output" != *"ALLOW_UNSIGNED_LEGACY=1:"* ]] || false
+  [ -e "$TMP/nested-ran-signed" ]
+}
+
+# Under the override the nested tool installer may skip the signature on its own (its warning
+# goes to an error log), so the umbrella never says "signed" then — even when it checked the
+# manifest itself (external audit and its review, 2026-12-23).
+@test "ALLOW_UNSIGNED_LEGACY=1 never claims 'from the signed release', signed release or not" {
+  _release_repo signed
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/bins" ALLOW_UNSIGNED_LEGACY=1 \
+    bash "$root/install.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"securetrash → $TMP/bins/securetrash (ALLOW_UNSIGNED_LEGACY=1: signature not enforced — only the checksum is guaranteed)"* ]] || false
+  [[ "$output" != *"signed release"* ]] || false
+  _release_repo unsigned
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/binu" ALLOW_UNSIGNED_LEGACY=1 \
+    bash "$root/install.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"securetrash → $TMP/binu/securetrash (ALLOW_UNSIGNED_LEGACY=1: signature not enforced — only the checksum is guaranteed)"* ]] || false
+  [[ "$output" != *"signed release"* ]] || false
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/binu" ALLOW_UNSIGNED_LEGACY=1 \
+    PT_LANG=ru bash "$root/install.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(ALLOW_UNSIGNED_LEGACY=1: подпись не обязательна — гарантирована только контрольная сумма)"* ]] || false
+  [[ "$output" != *"подписанного релиза"* ]] || false
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/binu" ALLOW_UNSIGNED_LEGACY=1 \
+    PT_LANG=uk bash "$root/install.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(ALLOW_UNSIGNED_LEGACY=1: підпис не обов'язковий — гарантовано лише контрольну суму)"* ]] || false
+  [[ "$output" != *"підписаного релізу"* ]] || false
+}
+
+@test "without ALLOW_UNSIGNED_LEGACY an unsigned release is refused, as before" {
+  _release_repo unsigned
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/binr" PT_ALLOW_PARTIAL=1 \
+    bash "$root/install.sh"
+  [[ "$output" == *"no release signature available"* ]] || false
+  [[ "$output" != *"ALLOW_UNSIGNED_LEGACY=1:"* && "$output" != *"from the signed release"* ]] || false
+  [ ! -e "$TMP/nested-ran-unsigned" ]   # refused before the tool's own installer ran
+  run env -i PATH="$BINS:/usr/bin:/bin" HOME="$TMP" PT_DEST="$TMP/binr" bash "$root/install.sh"
+  [ "$status" -ne 0 ]
+  [ ! -e "$TMP/nested-ran-unsigned" ]
+}
