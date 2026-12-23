@@ -131,7 +131,8 @@ EOF
   cat > "$T/tools/stapler" <<'EOF'
 #!/usr/bin/env bash
 printf 'stapler %s\n' "$*" >> "$LOG"
-[[ "${FAKE_STAPLER:-}" == refuse ]] && { echo "does not have a ticket stapled to it"; exit 65; }
+# FAKE_STAPLER=<exit code>: fail validation with that code.
+[[ -n "${FAKE_STAPLER:-}" ]] && { echo "stapler: validate failed"; exit "$FAKE_STAPLER"; }
 exit 0
 EOF
   # FAKE_DETACH=fail: detach does nothing and fails; hold: the first detach waits for $T/release2.
@@ -366,22 +367,26 @@ minpath() {
   done
 }
 
-# Default mode and --rubis: their own output, never a line of --gui.
-@test "default mode: its usual lines and exit codes, no GUI line, no banner" {
+# Default mode and --rubis: their own output, never a line of --gui. The default mode prints the
+# TEST RUN banner too (its PT_VERIFY_* overrides are in effect), once, first.
+@test "default mode: its usual lines and exit codes, no GUI line, the banner once" {
   local d="$T/cli/demo-v1.0.0"; mkdir -p "$d"
   ( cd "$d" && printf 'a\n' > demo && printf 'b\n' > install.sh && printf 'c\n' > demo.ps1 \
       && printf 'd\n' > install.ps1 && sum256 demo install.sh demo.ps1 install.ps1 > SHA256SUMS )
   ssh-keygen -Y sign -f "$B/k" -n file "$d/SHA256SUMS" >/dev/null 2>&1 </dev/null
   PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0" run bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [[ "${lines[0]}" == "demo         demo-v1.0.0          "*"✓ signature + 4/4 files match"* ]] || false
+  [[ "${lines[0]}" == "!!! TEST RUN: overrides are set ("* ]] || false
+  [ "$(grep -c 'TEST RUN' <<<"$output")" -eq 1 ]
+  [[ "${lines[1]}" == "demo         demo-v1.0.0          "*"✓ signature + 4/4 files match"* ]] || false
   [[ "$output" == *"Every release is correctly signed and every file matches its manifest."* ]] || false
-  [[ "$output" != *"TEST RUN"* && "$output" != *"Paranoid Tools"* && "$output" != *"signature:"* ]] || false
+  [[ "$output" != *"Paranoid Tools"* && "$output" != *"signature:"* ]] || false
   PT_VERIFY_BASE="file://$T/cli" PT_VERIFY_SPECS="demo:1.0.0 gone:9.9.9" run bash "$SCRIPT"
   [ "$status" -eq 1 ]
+  [[ "${lines[0]}" == "!!! TEST RUN"* ]] || false
   [[ "$output" == *"✗ download failed: SHA256SUMS — curl "* ]] || false
   [[ "$output" == *"There are problems — see ✗."* ]] || false
-  [[ "$output" != *"TEST RUN"* && "$output" != *"signature:"* ]] || false
+  [[ "$output" != *"signature:"* ]] || false
 }
 
 @test "--rubis: still its own branch (no helper next to the script: its own message, exit 2)" {
@@ -446,13 +451,39 @@ order() { grep -oE '^(curl .*|codesign --verify --strict |codesign --verify --de
   ! mounted_ever || false
 }
 
-@test "macOS: the stapled ticket not validated: could not verify (no verdict), never mounted" {
+# stapler(1) DIAGNOSTICS: 65 (ticket data invalid) and 77 (ticket revoked) are verdicts; 68
+# (EX_NOHOST, the ticketing service) and the rest are not.
+@test "macOS: stapler 65 (ticket invalid): MISMATCH, never mounted" {
   need_mac
-  FAKE_STAPLER=refuse run bash "$SCRIPT" --gui
+  FAKE_STAPLER=65 run bash "$SCRIPT" --gui
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"* ]] || false
+  [[ "$output" == *"the stapled notarization ticket is invalid (stapler exit 65)"* ]] || false
+  ! mounted_ever || false
+}
+
+@test "macOS: stapler 77 (ticket revoked): MISMATCH, never mounted" {
+  need_mac
+  FAKE_STAPLER=77 run bash "$SCRIPT" --gui
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"✗ signature: MISMATCH"* ]] || false
+  [[ "$output" == *"the notarization ticket has been revoked by Apple (stapler exit 77)"* ]] || false
+  ! mounted_ever || false
+}
+
+@test "macOS: stapler 68 (ticketing service): could not verify (no verdict), never mounted" {
+  need_mac
+  FAKE_STAPLER=68 run bash "$SCRIPT" --gui
   [ "$status" -eq 2 ]
   [[ "$output" == *"? signature: could not verify"* ]] || false
-  [[ "$output" == *"the stapled ticket could not be validated: exit 65"* ]] || false
+  [[ "$output" == *"the stapled ticket could not be validated: exit 68"* ]] || false
+  [[ "$output" != *"MISMATCH"* ]] || false
   ! mounted_ever || false
+  # "bash -e" must not cut the verdict short and leak stapler's own exit code (the script sets +e).
+  FAKE_STAPLER=68 run bash -e "$SCRIPT" --gui
+  [ "$status" -eq 2 ]
+  FAKE_STAPLER=65 run bash -e "$SCRIPT" --gui
+  [ "$status" -eq 1 ]
 }
 
 @test "macOS: codesign exit 2 (bad arguments) is could not verify, not a MISMATCH" {

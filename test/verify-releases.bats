@@ -80,3 +80,46 @@ setup() {
   [[ "$output" == *"Total"* ]] || false
   [[ "$output" == *"files match"* ]] || false
 }
+
+@test "any PT_VERIFY_* override: the TEST RUN banner comes first, once (external audit 2026-12-23)" {
+  # The overridden key and source above are exactly what an attacker who controls the
+  # environment would set; until this banner the default mode then printed a plain "all good".
+  PT_LANG=en run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "!!! TEST RUN: overrides are set ("*"PT_VERIFY_PUBKEY"*"proves NOTHING"* ]] || false
+  [ "$(grep -c 'TEST RUN' <<<"$output")" -eq 1 ]
+  [[ "$output" == *"files match"* ]] || false
+  PT_LANG=ru run bash "$SCRIPT"
+  [[ "${lines[0]}" == "!!! ТЕСТОВЫЙ ЗАПУСК"* ]] || false
+}
+
+# A stub curl that fails: no network, every download fails. $1 = the directory for it.
+_offline_curl() {
+  mkdir -p "$1"
+  printf '#!/bin/sh\necho "curl: (6) offline stub" >&2\nexit 6\n' > "$1/curl"
+  chmod +x "$1/curl"
+}
+
+@test "no PT_VERIFY_* at all: no banner (clean environment, offline)" {
+  _offline_curl "${BATS_TEST_TMPDIR}/bin"
+  run env -i PATH="${BATS_TEST_TMPDIR}/bin:/usr/bin:/bin" HOME="$BATS_TEST_TMPDIR" PT_LANG=en bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"TEST RUN"* ]] || false
+  [[ "${lines[0]}" == "securetrash "* ]] || false
+  [[ "$output" == *"download failed"* ]] || false
+}
+
+@test "no PT_VERIFY_* under bash -e: compgen finding nothing does not stop the script" {
+  _offline_curl "${BATS_TEST_TMPDIR}/bin"
+  run env -i PATH="${BATS_TEST_TMPDIR}/bin:/usr/bin:/bin" HOME="$BATS_TEST_TMPDIR" PT_LANG=en bash -e "$SCRIPT"
+  [[ "$output" != *"TEST RUN"* ]] || false
+  [[ "${lines[0]}" == "securetrash "*"download failed"* ]] || false
+}
+
+@test "one empty PT_VERIFY_X= is an override too: the banner is printed" {
+  _offline_curl "${BATS_TEST_TMPDIR}/bin"
+  run env -i PATH="${BATS_TEST_TMPDIR}/bin:/usr/bin:/bin" HOME="$BATS_TEST_TMPDIR" PT_LANG=en PT_VERIFY_X= \
+    bash "$SCRIPT"
+  [[ "${lines[0]}" == "!!! TEST RUN: overrides are set (PT_VERIFY_X)"* ]] || false
+  [ "$(grep -c 'TEST RUN' <<<"$output")" -eq 1 ]
+}

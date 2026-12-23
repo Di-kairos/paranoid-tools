@@ -94,6 +94,9 @@ t() {
     en:from_release)   printf '  ✓ %s → %s (from the signed release)\n' "$2" "$3" ;;
     ru:from_release)   printf '  ✓ %s → %s (из подписанного релиза)\n' "$2" "$3" ;;
     uk:from_release)   printf '  ✓ %s → %s (з підписаного релізу)\n' "$2" "$3" ;;
+    en:from_release_unsigned) printf '  ! %s → %s (ALLOW_UNSIGNED_LEGACY=1: signature not enforced — only the checksum is guaranteed)\n' "$2" "$3" ;;
+    ru:from_release_unsigned) printf '  ! %s → %s (ALLOW_UNSIGNED_LEGACY=1: подпись не обязательна — гарантирована только контрольная сумма)\n' "$2" "$3" ;;
+    uk:from_release_unsigned) printf '  ! %s → %s (ALLOW_UNSIGNED_LEGACY=1: підпис не обов'"'"'язковий — гарантовано лише контрольну суму)\n' "$2" "$3" ;;
     en:installed_n)    printf 'Tools installed: %s/%s (+ the paranoid launcher).\n' "$2" "$3" ;;
     ru:installed_n)    printf 'Установлено инструментов: %s/%s (+ лаунчер paranoid).\n' "$2" "$3" ;;
     uk:installed_n)    printf 'Встановлено інструментів: %s/%s (+ лаунчер paranoid).\n' "$2" "$3" ;;
@@ -282,8 +285,11 @@ for t in "${TOOLS[@]}"; do
     t from_worktree "$t" "${DEST}/${t}"
     installed=$((installed + 1))
   elif install_from_release "$t"; then
-    # PUBLIC: the signed release was fetched and verified.
-    t from_release "$t" "${DEST}/${t}"
+    # PUBLIC: without ALLOW_UNSIGNED_LEGACY=1 this installer and the tool's own refuse an unsigned
+    # release, so success means signed. Under the override either may have skipped the signature
+    # (the nested one's warning goes to its error log), so never claim "signed" then.
+    if [[ "${ALLOW_UNSIGNED_LEGACY:-0}" != "1" ]]; then t from_release "$t" "${DEST}/${t}"
+    else t from_release_unsigned "$t" "${DEST}/${t}" >&2; fi
     installed=$((installed + 1))
   fi
 done

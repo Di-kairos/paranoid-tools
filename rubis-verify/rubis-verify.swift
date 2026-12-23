@@ -298,6 +298,16 @@ func gatekeeper(_ args: [String]) -> (status: Int32, output: String) {
     }
     return r
 }
+/// codesign(1): exit 0 valid, 1 verification failed, 3 requirement not satisfied; 2 (bad
+/// arguments) and anything else gave no verdict — an incomplete check, as in verify-releases.sh --gui.
+func codesign(_ args: [String]) -> (status: Int32, output: String) {
+    let r = check("codesign", args)
+    if r.status != 0 && r.status != 1 && r.status != 3 {
+        stopIncomplete(Msg(en: "codesign could not check, exit \(r.status): \(lastLine(r.output))",
+                           ru: "codesign не смог проверить, код \(r.status): \(lastLine(r.output))"))
+    }
+    return r
+}
 func lastLine(_ s: String) -> String {
     s.split(whereSeparator: \.isNewline).last.map(String.init) ?? ""
 }
@@ -592,14 +602,27 @@ func parseFeed(_ content: Data) -> (short: String, build: String, length: Int, s
 
 // MARK: - Step 3. The app inside the image: no symlinks on the way to Info.plist
 
-/// Reads Contents/Info.plist of the app at the mount point; nil if any path component is a
-/// symlink or not the expected file type (a symlink could point outside the image).
-func readInfoPlist(_ mount: String) -> [String: Any]? {
+/// false if any path component of the app's Contents/Info.plist at the mount point is missing,
+/// a symlink or not the expected file type (a symlink could point outside the image). Any other
+/// lstat failure (EIO, EACCES, …) says nothing about the image: stops with "could not verify".
+func plainInfoPlist(_ mount: String) -> Bool {
     let app = mount + "/" + appName
     for (path, kind) in [(app, S_IFDIR), (app + "/Contents", S_IFDIR), (app + "/Contents/Info.plist", S_IFREG)] {
         var st = stat()
-        guard lstat(path, &st) == 0, st.st_mode & S_IFMT == kind else { return nil }
+        if lstat(path, &st) != 0 {
+            let e = errno
+            if e == ENOENT || e == ENOTDIR { return false }
+            stopIncomplete(Msg(en: "could not examine \(path): \(String(cString: strerror(e))) (errno \(e))",
+                               ru: "не удалось проверить \(path): \(String(cString: strerror(e))) (errno \(e))"))
+        }
+        guard st.st_mode & S_IFMT == kind else { return false }
     }
+    return true
+}
+/// Reads Contents/Info.plist of the app at the mount point, after plainInfoPlist() accepted the
+/// path (O_NOFOLLOW still refuses a symlink); nil if it could not be opened, read (1 MiB cap) or parsed.
+func readInfoPlist(_ mount: String) -> [String: Any]? {
+    let app = mount + "/" + appName
     let fd = open(app + "/Contents/Info.plist", O_RDONLY | O_NOFOLLOW)
     guard fd >= 0 else { return nil }
     let h = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -713,7 +736,7 @@ guard FileManager.default.createFile(atPath: imagePath, contents: dmg, attribute
 
 // 6. Apple's checks of the image itself: Developer ID of the team, notarization, staple.
 // "-R =<text>": the leading "=" makes codesign read the requirement as text, not as a file path.
-let dmgSign = check("codesign", ["--verify", "--strict", "-R", "=" + developerIDRequirement, imagePath])
+let dmgSign = codesign(["--verify", "--strict", "-R", "=" + developerIDRequirement, imagePath])
 guard dmgSign.status == 0 else {
     signatureMismatch(Msg(en: "the disk image is not signed with team \(teamID)'s Developer ID: \(lastLine(dmgSign.output))",
                           ru: "образ не подписан Developer ID команды \(teamID): \(lastLine(dmgSign.output))"))
@@ -730,10 +753,21 @@ if (cfg.tools["stapler"] ?? nil) == nil {
     stapleNote = Msg(en: "; the stapled ticket was not checked (stapler is part of the Xcode command line tools)",
                      ru: "; приложенный билет нотаризации не проверялся (stapler входит в Xcode command line tools)")
 } else {
+    // stapler(1) DIAGNOSTICS: 65 EX_DATAERR "the ticket data is invalid" and 77 EX_NOPERM "the ticket
+    // has been revoked" are verdicts; anything else (66 EX_NOINPUT is ambiguous, 68 EX_NOHOST is the
+    // ticketing service) gave none — "could not verify". Same rule as verify-releases.sh --gui.
     let staple = check("stapler", ["validate", imagePath])
+    if staple.status == 65 {
+        signatureMismatch(Msg(en: "the stapled notarization ticket is invalid (stapler exit 65): \(lastLine(staple.output))",
+                              ru: "приложенный билет нотаризации недействителен (stapler, код 65): \(lastLine(staple.output))"))
+    }
+    if staple.status == 77 {
+        signatureMismatch(Msg(en: "the notarization ticket has been revoked by Apple (stapler exit 77): \(lastLine(staple.output))",
+                              ru: "билет нотаризации отозван Apple (stapler, код 77): \(lastLine(staple.output))"))
+    }
     guard staple.status == 0 else {
-        signatureMismatch(Msg(en: "the disk image has no valid stapled notarization ticket: \(lastLine(staple.output))",
-                              ru: "у образа нет действительного приложенного билета нотаризации: \(lastLine(staple.output))"))
+        stopIncomplete(Msg(en: "the stapled ticket could not be validated: exit \(staple.status): \(lastLine(staple.output))",
+                           ru: "приложенный билет нотаризации не удалось подтвердить: код \(staple.status): \(lastLine(staple.output))"))
     }
 }
 
@@ -748,12 +782,12 @@ guard attach.status == 0 else {
 }
 
 // 8. The app: no symlink tricks, signed by the team, and it is com.dikairos.escapement.
-guard let plist = readInfoPlist(mnt) else {
+guard plainInfoPlist(mnt) else {
     signatureMismatch(Msg(en: "the image has no plain \(appName)/Contents/Info.plist (missing, or a symlink)",
                           ru: "в образе нет обычного файла \(appName)/Contents/Info.plist (нет его, или это ссылка)"))
 }
 let app = mnt + "/" + appName
-let appSign = check("codesign", ["--verify", "--deep", "--strict", "-R",
+let appSign = codesign(["--verify", "--deep", "--strict", "-R",
                                "=" + developerIDRequirement + " and identifier \"\(bundleID)\"", app])
 guard appSign.status == 0 else {
     signatureMismatch(Msg(en: "the app in the image is not \(bundleID) signed by team \(teamID): \(lastLine(appSign.output))",
@@ -769,6 +803,13 @@ signature = Outcome(state: .verified, reason: Msg(
     ru: "образ байт в байт подписан закреплённым ключом Rubis; Apple принимает образ и приложение как нотаризованный код Developer ID команды \(teamID); приложение — \(bundleID)" + stapleNote.ru))
 
 // 9. The version inside, string for string (both must be strings, as Sparkle reads them).
+//    A plist that could not be read or parsed is no verdict on the version (as plutil in --gui).
+guard let plist = readInfoPlist(mnt) else {
+    version = Outcome(state: .couldNotVerify, reason: Msg(
+        en: "could not read the Info.plist of the app inside the image (open, read or parse failed)",
+        ru: "не удалось прочитать Info.plist приложения в образе (не открылся, не прочитался или не разобрался)"))
+    finish()
+}
 let innerBuild = plist["CFBundleVersion"] as? String
 let innerShort = plist["CFBundleShortVersionString"] as? String
 if innerBuild == top.build && innerShort == top.short {

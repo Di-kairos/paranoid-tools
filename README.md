@@ -184,7 +184,7 @@ open it, drag the app onto `/Applications`:
 ```bash
 curl -LO https://github.com/Di-kairos/paranoid-tools/releases/download/gui-v0.2.2/ParanoidTools-0.2.2.dmg
 shasum -a 256 ParanoidTools-0.2.2.dmg
-# a9a7ddbc68b1f4492b57fb711bc4a0a2383d13db069359588bc629e6353c4d39
+# 9f000683d5bc7ea09769dbbd9c87aedcdcf348a46bec2ac21be8fd72aa7fa0b4
 ```
 
 It is signed with a Developer ID certificate and notarized by Apple, ticket stapled — so

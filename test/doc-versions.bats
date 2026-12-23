@@ -94,3 +94,37 @@ _docs_of() {
              "$ROOT"/seedsplit/README.md "$ROOT"/seedsplit/README.ru.md 2>/dev/null || true)
   [ -z "$bad" ] || { echo "superseded share format in docs (current is $current):"; echo "$bad"; false; }
 }
+
+# The window app's image checksum is copied by hand into three pages, and it drifted: after
+# gui-v0.2.2 both top-level READMEs still printed the 0.2.1 image's SHA-256 under the 0.2.2
+# download command (external audit, 2026-12-23) — a reader who compares gets a false alarm, or
+# learns to ignore one. The pair "image version + checksum" in the READMEs must be one, and must be
+# the one docs/RELEASE-STATE.md records for that release (written there from the built image).
+@test "the window app image version and checksum in the READMEs match the release record" {
+  local f n vers="" sums="" bad="" nosum="" v sum rec
+  for f in README.md README.ru.md gui/README.md; do
+    n="$(grep -oE 'ParanoidTools-[0-9]+\.[0-9]+\.[0-9]+\.dmg' "$ROOT/$f" | sort -u)"
+    [ -n "$n" ] || bad="${bad}$f: no ParanoidTools-X.Y.Z.dmg"$'\n'
+    vers="${vers}${n}"$'\n'
+    n="$(grep -A2 -E 'ParanoidTools-[0-9]+\.[0-9]+\.[0-9]+\.dmg' "$ROOT/$f" | grep -oE '\b[0-9a-f]{64}\b' | sort -u)"
+    [ -n "$n" ] || nosum="${nosum}$f "
+    sums="${sums}${n}"$'\n'
+  done
+  vers="$(printf '%s' "$vers" | grep -v '^$' | sort -u)"
+  sums="$(printf '%s' "$sums" | grep -v '^$' | sort -u)"
+  [ "$(printf '%s\n' "$vers" | wc -l | tr -d ' ')" -eq 1 ] || bad="${bad}different image versions: $(printf '%s' "$vers" | tr '\n' ' ')"$'\n'
+  # The release commit bumps the version before the image exists: then NO page may show a
+  # checksum (an old one next to the new version is the defect above). All or none.
+  if [ -z "$sums" ]; then
+    [ -z "$bad" ] || { printf '%s' "$bad"; false; }
+    return 0
+  fi
+  [ -z "$nosum" ] || bad="${bad}checksum missing in: $nosum(the others show one)"$'\n'
+  [ "$(printf '%s\n' "$sums" | wc -l | tr -d ' ')" -eq 1 ] || bad="${bad}different checksums: $(printf '%s' "$sums" | tr '\n' ' ')"$'\n'
+  [ -z "$bad" ] || { printf '%s' "$bad"; false; }
+  v="${vers#ParanoidTools-}"; v="${v%.dmg}"; sum="$sums"
+  # The record: `ParanoidTools-X.Y.Z.dmg`, sha256 `<hex>` — on the same line or the next.
+  rec="$(grep -A1 -F "\`ParanoidTools-$v.dmg\`" "$ROOT/docs/RELEASE-STATE.md" | grep -oE '\b[0-9a-f]{64}\b' | head -1)"
+  [ -n "$rec" ] || { echo "docs/RELEASE-STATE.md: no record of ParanoidTools-$v.dmg with its sha256"; false; }
+  [ "$rec" = "$sum" ] || { echo "READMEs show $sum for $v, the release record says $rec"; false; }
+}

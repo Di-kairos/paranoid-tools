@@ -119,5 +119,5 @@ xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$DMG"
 xcrun stapler validate "$DMG"
 # for a dmg it is the image's own signature that is checked, not its contents' executability
-spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG" || true
+spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG"
 echo "Нотаризован и застейплен: $DMG — готово к раздаче."

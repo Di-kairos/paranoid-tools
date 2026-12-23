@@ -354,9 +354,14 @@ sha256 `9f000683d5bc7ea09769dbbd9c87aedcdcf348a46bec2ac21be8fd72aa7fa0b4`. `--gu
 
 **Порядок выпуска окна с 0.2.2 (ark-hub D-011): черновик → `gui-sign.yml` → публикация.** 0.2.1 и старше не
 подписаны и задним числом не подписываются.
-1. Одним коммитом поднять версию в четырёх местах: `MARKETING_VERSION` в `gui/macos-app/project.yml`,
+1. Одним коммитом поднять версию в пяти местах: `MARKETING_VERSION` в `gui/macos-app/project.yml`,
    `GUI_VERSION` в `verify-releases.sh`, команды скачивания в `README.md` и `README.ru.md` (`gui-vX.Y.Z`,
-   `ParanoidTools-X.Y.Z.dmg`; контрольной суммы образа в README нет — только команда её посчитать). Тег `gui-vX.Y.Z` на этот коммит, push тега.
+   `ParanoidTools-X.Y.Z.dmg`), ссылка на образ в `gui/README.md`. В этом же коммите убрать из трёх README
+   контрольную сумму прежнего образа (строка под командой `shasum`; `sha256 …` в `gui/README.md`): новой суммы
+   ещё нет, а старая рядом с новой версией — ложная тревога для читателя. Тег `gui-vX.Y.Z` на этот коммит, push тега.
+   После шага 2 отдельным коммитом вписать сумму собранного образа в три README и в запись релиза здесь
+   (`` `ParanoidTools-X.Y.Z.dmg`, sha256 `<сумма>` ``). `test/doc-versions.bats` сверяет: версия образа во всех
+   README одна; суммы либо нет нигде, либо она везде одна и та, что записана здесь для этой версии.
 2. С MacBook Pro M5 Max: `gui/macos-app/build.sh --notarize paranoid-notary`; затем
    `bash verify-releases.sh --gui-image gui/macos-app/build/ParanoidTools-X.Y.Z.dmg` → код 0.
 3. Черновик релиза ровно с одним файлом:

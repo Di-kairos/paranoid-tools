@@ -42,12 +42,14 @@
 # (no symlinks) is com.dikairos.paranoidtools of the same team, Gatekeeper → its
 # CFBundleShortVersionString == the pin. Same three results and exit codes as --rubis. Only the
 # pinned release is checked; without its SHA256SUMS: "could not verify". Off macOS only Ed25519 + SHA-256 run,
-# and the result says so. Any PT_VERIFY_* override prints a TEST RUN banner first.
+# and the result says so. Any PT_VERIFY_* override prints a TEST RUN banner first — here and in the
+# default mode (not in --rubis: they are read before it, but its result does not depend on them).
 # Not defended, as for --rubis: a process that controls this script's environment (PATH decides
 # which curl, ssh-keygen and shasum run; BASH_ENV, exported functions), and any process running
 # as the same user, which can swap the image in the work directory between the checks.
 # --gui-image FILE runs only the Apple and version checks on a local image: the pre-sign gate of
 # .github/workflows/gui-sign.yml, not a user check (it proves nothing about what was published).
+set +e   # every status below is tested by hand; "bash -e verify-releases.sh" must not cut a verdict short
 set -uo pipefail
 
 # The three PT_VERIFY_* overrides exist so the regression test can point the script
@@ -148,6 +150,10 @@ t() {
     ru:g_r_gate_app) printf 'Gatekeeper не принимает приложение как нотаризованное: %s' "$2" ;;
     en:g_r_staple) printf 'the stapled ticket could not be validated: %s' "$2" ;;
     ru:g_r_staple) printf 'приложенный билет нотаризации не удалось подтвердить: %s' "$2" ;;
+    en:g_r_staple_bad) printf 'the stapled notarization ticket is invalid (stapler exit 65): %s' "$2" ;;
+    ru:g_r_staple_bad) printf 'приложенный билет нотаризации недействителен (stapler, код 65): %s' "$2" ;;
+    en:g_r_staple_revoked) printf 'the notarization ticket has been revoked by Apple (stapler exit 77): %s' "$2" ;;
+    ru:g_r_staple_revoked) printf 'билет нотаризации отозван Apple (stapler, код 77): %s' "$2" ;;
     en:g_r_noos) printf 'cannot tell the operating system (uname failed or printed nothing)' ;;
     ru:g_r_noos) printf 'не удалось определить операционную систему (uname не сработал или ничего не вывел)' ;;
     en:g_r_need) printf 'the tool %s is not installed' "$2" ;;
@@ -215,10 +221,15 @@ GUI_VERSION="0.2.2"
 GUI_TEAM="TA24A89R8H"
 GUI_BUNDLE="com.dikairos.paranoidtools"
 GUI_APP="ParanoidTools.app"   # what gui/macos-app/build.sh builds and make-dmg.sh puts in the image
+
+# Any PT_VERIFY_* replaces a trust anchor, the source or the tools — in --gui, --gui-image and the
+# default mode alike: say so before anything else. (--rubis has returned above: PT_VERIFY_PUBKEY and
+# PT_VERIFY_BASE are assigned before it, but its result does not depend on them.)
+# compgen returns 1 when nothing matches: "|| true" so that "bash -e" does not stop here.
+overrides="$(compgen -v PT_VERIFY_ || true)"   # no external tool: the banner must not depend on PATH
+[[ -n "$overrides" ]] && t g_banner "${overrides//$'\n'/ }"
+
 if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
-  # Any PT_VERIFY_* replaces a trust anchor, the source or the tools: say so before anything else.
-  overrides="$(compgen -v PT_VERIFY_)"   # no external tool: the banner must not depend on PATH
-  [[ -n "$overrides" ]] && t g_banner "${overrides//$'\n'/ }"
   GUI_MAX="${PT_VERIFY_GUI_MAX:-536870912}"   # 512 MiB; the 0.2.1 image is a few MB
   IMG_NAME="ParanoidTools-$GUI_VERSION.dmg"
   LOCAL=0; [[ "$1" == "--gui-image" ]] && LOCAL=1
@@ -395,8 +406,12 @@ if [[ "${1:-}" == "--gui" || "${1:-}" == "--gui-image" ]]; then
   ggate g_r_gate_dmg --type open --context context:primary-signature -vv "$IMG"
   note=""
   if [[ -x "$(gtool stapler)" ]]; then
-    # stapler's exit codes are not documented well enough to be a verdict (spctl gave Gatekeeper's).
+    # stapler(1) DIAGNOSTICS: 65 EX_DATAERR "the ticket data is invalid" and 77 EX_NOPERM "the ticket
+    # has been revoked" are verdicts; anything else (66 EX_NOINPUT is ambiguous, 68 EX_NOHOST is the
+    # ticketing service, a signal) gave none.
     gx stapler validate "$IMG"
+    (( RC != 65 )) || gstop bad "$(t g_r_staple_bad "$OUT")"
+    (( RC != 77 )) || gstop bad "$(t g_r_staple_revoked "$OUT")"
     (( RC == 0 )) || gstop cnv "$(t g_r_staple "exit $RC: $OUT")"
   else
     note="$(t g_n_nostapler)"
@@ -432,7 +447,8 @@ if command -v shasum >/dev/null 2>&1; then SHA() { shasum -a 256 "$@"; }
 elif command -v sha256sum >/dev/null 2>&1; then SHA() { sha256sum "$@"; }
 else t need "shasum / sha256sum"; exit 1; fi
 
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+W="$(mktemp -d)" && [[ -n "$W" ]] || { t need "mktemp -d"; exit 1; }   # never write under an empty $W
+trap 'rm -rf "$W"' EXIT
 printf '%s namespaces="file" %s\n' "$PRINCIPAL" "$PUB" > "$W/allowed_signers"
 
 PASS=0; FAIL=0
