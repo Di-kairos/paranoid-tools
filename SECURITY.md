@@ -94,10 +94,13 @@ leaked keeps verifying until users update. The plan, in order:
 4. Keep the old key's fingerprint published as revoked, so an artifact signed with it
    can be recognized as untrusted after the fact rather than merely failing quietly.
 
-### Rubis Music update key — DRAFT, decisions taken, not rehearsed
+### Rubis Music update key — not an adopted procedure, not rehearsed
 
-> Not an adopted procedure and not a promise. Nothing below has been rehearsed; the owner's
-> three decisions at the end are taken but not yet in effect.
+> Not an adopted procedure and not a promise. Nothing below has been rehearsed, and no
+> rehearsal is planned: on 2026-12-23 the owner decided not to build the key-rotation mode
+> that the steps depend on (see Decisions at the end). There is no tested way to change
+> this key. What follows describes what Sparkle allows and what would have to be built
+> and done during an incident.
 > The Sparkle behaviour it relies on was read in the Sparkle 2.9.6 source that Rubis
 > builds with; it has not been exercised end to end.
 
@@ -149,7 +152,10 @@ equals `SUPublicEDKey` in `App/Info.plist` and `project.yml`; it checks the prev
 committed feed with the keychain key, so the first feed under a new key is rejected as
 "changed by someone else"; and it allows no change to already published items beyond the
 text of titles and notes, so their signatures cannot be redone. Every key change below therefore depends on a rotation mode of that script that
-is **not implemented today**.
+is **not implemented today and not planned** (owner's decision, 2026-12-23). A draft of
+it sits on an unmerged branch of Rubis (`wip/key-rotation`); it has never signed a
+release and is not maintained. A key change would begin with finishing and testing that
+mode, during the incident itself.
 
 #### If the key is stolen
 
@@ -232,11 +238,14 @@ Before any of this can be relied on: Sparkle's documentation
 built with a newer Sparkle must not set it to NO, or its copies cannot take the lost-key
 route. A newer Sparkle's source has not been read.
 
-#### Decisions (owner, 2026-12-22)
+#### Decisions (owner, 2026-12-22; iii withdrawn 2026-12-23)
 
-The owner accepted the three recommendations below as written. The section stays a draft
-until the rehearsal in iii has been done: none of them is in effect yet (no DNS record is
-published, the rotation mode is not implemented).
+The owner accepted the three recommendations below on 2026-12-22. On 2026-12-23 he
+withdrew the third: the rotation mode will not be built and the rehearsal will not be
+held. He weighed the work — the tests and the rehearsal read Sparkle keys from the login
+keychain, and macOS asked for its password on every run — against how likely this key is
+to be a target, and decided against it. Of the other two, i is not in effect yet (no DNS
+record is published) and ii is.
 
 i. **Where the fingerprint is published outside GitHub.** Decided: a DNS TXT
    record on the owner's own domain, in a registrar/DNS account with its own credentials and
@@ -245,15 +254,15 @@ i. **Where the fingerprint is published outside GitHub.** Decided: a DNS TXT
    account, or a mirror pushed from it, adds nothing, and a printed copy protects only the
    owner, not users.
 ii. **How many copies of the secret key, and where.** Decided: keep one, as D-022
-   decided, until the lost-key route has been rehearsed. Loss has a route through Developer
-   ID (step 3 above); theft has none, and every extra copy adds a way to be stolen. If the
-   rehearsal shows the route does not work, the answer becomes one offline copy — on paper
-   or an encrypted drive kept away from both Macs and from the X10 — decided as a new
-   decision, not by quietly reversing D-022.
-iii. **Rehearsal.** Decided: on the release MacBook, before this section is adopted
-   and again after every Sparkle upgrade — a throwaway app (its own bundle ID), throwaway
-   keys under a separate keychain account, a local feed, and a shortened
-   `SUSignedFeedFailureExpirationInterval` in the test build only. Both routes: transition
-   release signed with the old key, and loss through Developer ID — from a build with D-033
-   and from one without it, as 0.11.10 is. It needs the MacBook
-   because Developer ID lives only there, and it needs the script's rotation mode first.
+   decided. Loss has a route through Developer ID (step 3 above); theft has none, and
+   every extra copy adds a way to be stolen. On 2026-12-22 this was to be revisited after
+   rehearsing the lost-key route; with the rehearsal withdrawn, that route stays unverified
+   and one copy stays the decision. *Does not give:* a tested way back if that copy is lost.
+iii. **Rehearsal.** Withdrawn on 2026-12-23; not held and not planned. The plan was: on
+   the release MacBook, before this section is adopted and again after every Sparkle
+   upgrade — a throwaway app (its own bundle ID), throwaway keys under a separate keychain
+   account, a local feed, and a shortened `SUSignedFeedFailureExpirationInterval` in the
+   test build only. Both routes: transition release signed with the old key, and loss
+   through Developer ID — from a build with D-033 and from one without it, as 0.11.10 is.
+   *Does not give:* without it, every statement in this section about what installed
+   copies will do rests on reading the Sparkle source, not on a run.
