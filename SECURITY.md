@@ -98,24 +98,25 @@ leaked keeps verifying until users update. The plan, in order:
 
 > Not an adopted procedure and not a promise. Nothing below has been rehearsed, and no
 > rehearsal is planned: on 2026-12-23 the owner decided not to build the key-rotation mode
-> that the steps depend on (see Decisions at the end). There is no tested way to change
-> this key. What follows describes what Sparkle allows and what would have to be built
-> and done during an incident.
-> The Sparkle behaviour it relies on was read in the Sparkle 2.9.6 source that Rubis
-> builds with; it has not been exercised end to end.
+> a key change needs (see Decisions at the end). There is no tested way to change this
+> key, and recovery after its theft or loss is not assured. What follows describes what
+> Sparkle allows, what the release process cannot do, and what users are left with.
+> The Sparkle behaviour was read in the Sparkle 2.9.6 source that Rubis builds with; no
+> key change has been exercised end to end.
 
 `verify-releases.sh --rubis` pins the Rubis Sparkle EdDSA public key in
 `rubis-verify/rubis-verify.swift` — SHA-256 of its 32 bytes:
-`dd37bb3a1d2a5e51c6273f45e54fa8c6e7dd1ec9b995a58b3a826b9e7cc9671b`. There is one such key,
-in one place: the keychain of the release MacBook, which also holds the Developer ID
-identity of team `TA24A89R8H` (Rubis D-022). Rubis source requires a signed feed and checks
+`dd37bb3a1d2a5e51c6273f45e54fa8c6e7dd1ec9b995a58b3a826b9e7cc9671b`. The matching private
+key exists in one copy: in the keychain of the release MacBook, which also holds the
+Developer ID identity of team `TA24A89R8H` (Rubis D-022). Rubis source requires a signed feed and checks
 the update before extracting it (`SURequireSignedFeed`, `SUVerifyUpdateBeforeExtraction`,
 `SUSignedFeedFailureExpirationInterval` = 20 days; Rubis D-033). The first release with
 these keys is 0.11.11 (build 42, published 2026-12-21); copies of 0.11.10 and older were
 built without them.
 
-**What Sparkle 2.9.6 does when the key changes.** An installed copy knows only the key it
-shipped with.
+**What Sparkle does when the key changes (read in the 2.9.6 source).** An installed copy
+knows only the key it shipped with. Older releases may have been built with an earlier
+Sparkle; only 2.9.6 was read.
 
 *Copies of 0.8.5 to 0.11.10* read the feed without checking any signature on it, so there
 is no 20-day wait, and whoever can serve the feed can hide releases or point to any image
@@ -140,8 +141,9 @@ them.
 
 The feed carries one signature, checked with the installed copy's key. A feed signed with a
 different key is refused. Each user account records the date of its first refusal (in the
-app's user defaults); 20 days after it, that copy reads the feed anyway, in a reduced mode:
-an update is shown but downloaded only after the user clicks Install (never on its own, even
+app's user defaults); 20 days after it, the next check reads the feed anyway, in a reduced
+mode: an update, if the feed offers a compatible one, is shown but downloaded only after the
+user clicks Install (never on its own, even
 with automatic install on), with no release notes, links or critical flag, and
 informational and package updates are dropped. The disk-image checks above do not relax.
 The 20 days count per user account from its own first failed check, so a copy that is
@@ -151,118 +153,116 @@ rarely opened waits longer; any feed that verifies resets the count.
 equals `SUPublicEDKey` in `App/Info.plist` and `project.yml`; it checks the previously
 committed feed with the keychain key, so the first feed under a new key is rejected as
 "changed by someone else"; and it allows no change to already published items beyond the
-text of titles and notes, so their signatures cannot be redone. Every key change below therefore depends on a rotation mode of that script that
-is **not implemented today and not planned** (owner's decision, 2026-12-23). A draft of
-it sits on an unmerged branch of Rubis (`wip/key-rotation`); it has never signed a
-release and is not maintained. A key change would begin with finishing and testing that
-mode, during the incident itself.
+text of titles and notes, so their signatures cannot be redone. The release script
+therefore cannot publish a feed under a different key. A rotation mode for it was drafted and then cancelled (owner's
+decision, 2026-12-23): the draft sits on an unmerged branch of Rubis (`wip/key-rotation`),
+has never signed a release, is not maintained, and there is no commitment to finish it,
+during an incident or otherwise. Sparkle's `sign_update` can sign a feed with any key by
+hand, outside every check the script makes; that has not been tried for a release.
 
-#### If the key is stolen
+#### If the key is stolen — what follows
 
-Stolen means someone else has a copy; the owner may still have it too. Whoever holds it,
-together with a way to serve the feed (the `Di-kairos/rubis-releases` repository, or an
-interception of HTTPS), can ship an update every installed copy accepts as genuine.
+Stolen means someone else has a copy; the owner may still have it too. This is not a
+procedure: there is none.
 
-1. Stop publishing. State at the top of this file, of the Rubis README and of the
-   `rubis-releases` README the date from which the key is not trusted and the last build
-   believed honest, with the SHA-256 of its disk image; repeat it on the channel that does
-   not depend on GitHub (see decision i). *Does not give:* a warning to anyone who does
-   not read those pages. Installed copies with automatic checks on keep checking on their own
-   (at launch and hourly since 0.8.9, daily before), and trust anything signed with the old key.
-2. Treat everything in the MacBook keychain as exposed until shown otherwise: Developer ID,
-   notarization credentials, and any GitHub credentials stored there. Revoke what was exposed (Developer ID with
-   Apple) and lock down `rubis-releases`. *Does not give:* if both the EdDSA key and the
-   Developer ID were taken, nothing in Sparkle can tell the thief from the owner — both
-   paths above are open to them. What revoking the Developer ID does to copies already
-   installed has not been checked.
-3. Make a new key on a clean machine. Build a transition release whose app carries the new
-   key, sign its image and the feed with the **old** key, and publish the image's SHA-256
-   through the independent channel. Installed copies take it the normal way, without the
-   20-day wait. *Does not give:* any way for a user to tell this release from one the
-   thief signs with the same key, other than the out-of-band hash. Needs the script's
-   rotation mode (not implemented today). Copies that never install it stay on the old key.
-   If the owner no longer has the old key (the MacBook itself was taken), this step cannot
-   be done: go to steps 2–3 of the lost-key route. *Does not give:* any edge over the thief,
-   who holds the old key and, unless revoked, the Developer ID that route relies on.
-4. From the next release on, sign image and feed with the new key only. Copies of 0.8.5
-   to 0.11.10 take it through the app's Developer ID; copies with D-033 still on the old key
-   fall back to the 20-day route. *Does not give:* protection for those copies — a
-   thief who can serve the feed signs it with the old key, which keeps them out of the
-   fallback and in the thief's hands. Their way out is downloading the disk image by hand
-   and checking its hash.
-5. Copies that already installed a thief's build run the thief's code, with whatever key it
-   carries; no release of the owner's is guaranteed to reach them. Tell users to delete the
-   app and install the honest image by hand after checking its hash. *Does not give:* a way
-   to find or reach those copies; automatic recovery is **not implemented today**.
-6. Release Paranoid Tools with the new key pinned. *Does not give:* anything to copies of the
-   helper built before — they keep reporting releases signed with the old key as verified
-   (the thief's too, if they also pass its Developer ID, notarization and bundle ID checks),
-   and the owner's new releases as a mismatch. The helper's revoked
-   list, as written today, fires only when the pinned key itself is listed; a build pinning
-   the new key rejects old-key releases as a plain mismatch, not as "revoked". Naming the
-   revoked key in that result is **not implemented today**.
-7. Keep the old fingerprint published as revoked, with the date. Older releases are not
-   re-signed: Sparkle installs only the highest compatible version newer than the copy, and
-   the helper downloads only the top release (of the rest it checks structure and build
-   numbers).
+- Whoever holds the key, together with a way to serve the feed (the
+  `Di-kairos/rubis-releases` repository, or an interception of HTTPS), can offer an update
+  that copies trusting this key accept, if it also passes the image checks above. Installed
+  copies with automatic checks on keep checking on their own (at launch and hourly since
+  0.8.9, daily before); an announcement does not stop them.
+- The owner can stop publishing and say so at the top of this file, of the Rubis README and
+  of the `rubis-releases` README, with the date from which the key is not trusted and the
+  SHA-256 of the last image believed honest. *Does not give:* a warning to anyone who does
+  not read those pages, or a channel independent of GitHub — none exists. Decision i covers
+  the key fingerprint only, and its record is not published.
+- Everything in the MacBook keychain has to be treated as exposed until shown otherwise:
+  Developer ID, notarization credentials, and any GitHub credentials stored there. If both
+  the EdDSA key and the Developer ID were taken, nothing in Sparkle can tell the thief from
+  the owner. What revoking the Developer ID with Apple does to copies already installed has
+  not been checked; if macOS then refuses to launch them, they lose in-app updates as well.
+- Moving installed copies to a new key would take a transition release — its app carrying
+  the new key, its image and the feed signed with the old one — and after it a first feed
+  under the new key. Sparkle allows both (see above). The release script can produce
+  neither, and its rotation mode was cancelled. Without the old key (the MacBook itself was
+  taken) the transition is impossible; what remains is the unverified Developer ID route
+  under "If the key is lost", which a thief holding that Developer ID can use too.
+- Even a transition release cannot be told from one the thief signs with the same key: the
+  EdDSA signature proves nothing once the key is shared, and no independently published
+  image hash exists. Copies with D-033 that never take it stay on the old key; a thief who
+  can serve the feed signs it with that key, which keeps those copies out of the 20-day
+  fallback and in the thief's hands.
+- Installing an image by hand helps only if its hash comes from somewhere the thief does
+  not control. A hash read from the same GitHub account does not establish that.
+- Copies that already installed a thief's build run the thief's code. Replacing the app
+  does not undo what that code did, and there is no way to find or reach those copies.
+- Paranoid Tools: copies of the helper already built keep the old key pinned. They go on
+  reporting old-key releases as verified (the thief's too, if those also pass its Developer
+  ID, notarization and bundle ID checks), report freshness as "could not verify" as they
+  always do, and would report a release under a new key as a mismatch. The helper's revoked
+  list fires only when the pinned key itself is listed; a helper rebuilt around a new key
+  rejects old-key releases as a plain mismatch, not as "revoked".
+- Publishing the old fingerprint as revoked changes nothing inside installed copies. Older
+  releases would not be re-signed.
 
-#### If the key is lost
+#### If the key is lost — what follows
 
 Lost means nobody has it — for example the only MacBook is destroyed. Nobody can sign with
 it, the owner included. If the machine is merely missing, it may be in someone's hands:
-follow the stolen-key steps instead.
+treat the key as stolen. This is not a procedure either.
 
-1. Say so at the top of this file and of the Rubis README: updates are paused, this is not
-   a compromise, the last release stays valid; anyone who wants the next release early can
-   download it by hand once it exists. *Does not give:* a message inside the app — a
-   background check shows nothing; a copy with D-033 shows "The update feed is improperly
-   signed…" only when the user chooses Check for Updates.
-2. On the new release machine: a new EdDSA key, and a Developer ID certificate of the same
-   team if the old one went with the machine (the fallback matches the team, not the
-   certificate). Build with the new key; Developer ID–sign, notarize and staple the image;
-   sign image and feed with the new key — the feed step needs the script's rotation mode,
-   **not implemented today**.
-3. Copies of 0.8.5 to 0.11.10 take the release at once through the app's Developer ID;
-   0.8.4 and older may need a download by hand.
-   Copies with D-033 move through the 20-day route: no update for at least 20 days after
-   each copy's first refusal, then an offer the user must click, without release notes.
-   *Does not give:* security fixes to D-033 copies in those 20 days, or anything to a copy
-   that is not opened, has checks off, or whose user declines. Not rehearsed.
-4. Release Paranoid Tools with the new key pinned. *Does not give:* anything to older copies
-   of the helper; they report every new Rubis release as a mismatch.
+- The loss itself compromises nothing, and the last signed release stays valid. Updates
+  through the existing feed stop, possibly for good. The owner can say so at the top of this
+  file and of the Rubis README. The app does not notice: the published feed still verifies,
+  so neither a background check nor Check for Updates shows anything.
+- A release under a new key would need a new EdDSA key, a Developer ID certificate of the
+  same team (the fallback matches the team, not the certificate), an image that is
+  Developer ID–signed, notarized and stapled, and a feed signed with the new key. The
+  release script cannot publish that feed, and its rotation mode was cancelled.
+- If such a feed were published: copies of 0.8.5 to 0.11.10 may take the release through
+  the app's Developer ID without a wait; 0.8.4 and older may need a download by hand. Copies
+  with D-033 refuse the feed, and 20 days after each copy's first refusal may offer the
+  update in the reduced mode — to be clicked by the user, without release notes. None of
+  this has been run. *Does not give:* security fixes to D-033 copies in those 20 days, or
+  anything to a copy that is not opened, has checks off, or whose user declines.
+- Until such a feed exists, the 20 days never start, and installed copies receive no fixes
+  through Sparkle at all. A later release, if there is one, has to be downloaded by hand.
+- Paranoid Tools: copies of the helper already built keep the old pin. They go on verifying
+  the last old-key feed without establishing its freshness, and would report a feed under a
+  new key as a mismatch.
 
-Before any of this can be relied on: Sparkle's documentation
+A limitation for later versions: Sparkle's documentation
 (https://sparkle-project.org/documentation/customization/, read 2026-12-21) lists
 `SUAllowsKeyRotationBeforeExtraction`, available since Sparkle 2.11, default YES unless
 `SUSignedFeedFailureExpirationInterval` is 0; the 2.9.6 source does not have it. A Rubis
-built with a newer Sparkle must not set it to NO, or its copies cannot take the lost-key
-route. A newer Sparkle's source has not been read.
+built with a newer Sparkle must not set it to NO, or its copies cannot take the Developer
+ID route at all. Leaving it on does not make that route a working procedure. A newer
+Sparkle's source has not been read.
 
 #### Decisions (owner, 2026-12-22; iii withdrawn 2026-12-23)
 
 The owner accepted the three recommendations below on 2026-12-22. On 2026-12-23 he
 withdrew the third: the rotation mode will not be built and the rehearsal will not be
-held. He weighed the work — the tests and the rehearsal read Sparkle keys from the login
-keychain, and macOS asked for its password on every run — against how likely this key is
-to be a target, and decided against it. Of the other two, i is not in effect yet (no DNS
+held. The draft's tests brought up the login-keychain password window again and again; the
+rehearsal would have needed the same access. The owner judged that work out of proportion
+to how likely this key is to be a target. Of the other two, i is not in effect yet (no DNS
 record is published) and ii is.
 
-i. **Where the fingerprint is published outside GitHub.** Decided: a DNS TXT
-   record on the owner's own domain, in a registrar/DNS account with its own credentials and
-   second factor, DNSSEC-signed if the registrar offers it. It is the only option that needs
-   a second, unrelated account to be broken; a website deployed from the same GitHub
-   account, or a mirror pushed from it, adds nothing, and a printed copy protects only the
-   owner, not users.
-ii. **How many copies of the secret key, and where.** Decided: keep one, as D-022
-   decided. Loss has a route through Developer ID (step 3 above); theft has none, and
-   every extra copy adds a way to be stolen. On 2026-12-22 this was to be revisited after
-   rehearsing the lost-key route; with the rehearsal withdrawn, that route stays unverified
-   and one copy stays the decision. *Does not give:* a tested way back if that copy is lost.
-iii. **Rehearsal.** Withdrawn on 2026-12-23; not held and not planned. The plan was: on
-   the release MacBook, before this section is adopted and again after every Sparkle
-   upgrade — a throwaway app (its own bundle ID), throwaway keys under a separate keychain
-   account, a local feed, and a shortened `SUSignedFeedFailureExpirationInterval` in the
-   test build only. Both routes: transition release signed with the old key, and loss
-   through Developer ID — from a build with D-033 and from one without it, as 0.11.10 is.
-   *Does not give:* without it, every statement in this section about what installed
-   copies will do rests on reading the Sparkle source, not on a run.
+i. **Where the fingerprint is to be published outside GitHub.** Decided, not done: a DNS
+   TXT record on the owner's own domain, in a registrar/DNS account with its own
+   credentials and second factor, DNSSEC-signed if the registrar offers it. Chosen because
+   it needs a second, unrelated account to be broken; a website deployed from the same
+   GitHub account, or a mirror pushed from it, adds nothing, and a printed copy protects
+   only the owner, not users. *Does not give:* anything until the record exists — users
+   have no fingerprint from outside GitHub today.
+ii. **How many copies of the secret key, and where.** Decided: keep one, with no backup, as
+   D-022 decided; every extra copy adds a way to be stolen. After a loss, Developer ID gives
+   a possible but unverified way to a new key (above); after a theft there is none that the
+   thief cannot also use. On 2026-12-22 this was to be revisited after rehearsing the
+   lost-key route; with the rehearsal withdrawn, one copy stays the decision. *Does not
+   give:* an established way back from either loss or theft — either may end in-app updates.
+iii. **Rehearsal.** Withdrawn on 2026-12-23: not held, and none is planned, Sparkle upgrades
+   included. It would have run both routes — a transition release signed with the old key,
+   and loss through Developer ID — on a throwaway app with throwaway keys, from a build
+   with D-033 and from one without it. *Does not give:* a run of either key-change route.
+   What has been run is the ordinary path: signed, unsigned and altered feeds against the
+   real Sparkle (Rubis D-033), and a same-key update from 0.11.10 to 0.11.11.
