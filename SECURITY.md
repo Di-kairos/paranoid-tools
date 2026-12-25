@@ -98,7 +98,7 @@ leaked keeps verifying until users update. The plan, in order:
 
 > Not an adopted procedure and not a promise. Nothing below has been rehearsed, and no
 > rehearsal is planned: on 2026-12-23 the owner decided not to build the key-rotation mode
-> a key change needs (see Decisions at the end). There is no tested way to change this
+> the release script would need for a key change (see Decisions at the end). There is no tested way to change this
 > key, and recovery after its theft or loss is not assured. What follows describes what
 > Sparkle allows, what the release process cannot do, and what users are left with.
 > The Sparkle behaviour was read in the Sparkle 2.9.6 source that Rubis builds with; no
@@ -142,8 +142,8 @@ them.
 The feed carries one signature, checked with the installed copy's key. A feed signed with a
 different key is refused. Each user account records the date of its first refusal (in the
 app's user defaults); 20 days after it, the next check reads the feed anyway, in a reduced
-mode: an update, if the feed offers a compatible one, is shown but downloaded only after the
-user clicks Install (never on its own, even
+mode: an eligible update may be shown (not one the user has skipped), and is downloaded only
+after the user clicks Install (never on its own, even
 with automatic install on), with no release notes, links or critical flag, and
 informational and package updates are dropped. The disk-image checks above do not relax.
 The 20 days count per user account from its own first failed check, so a copy that is
@@ -157,8 +157,9 @@ text of titles and notes, so their signatures cannot be redone. The release scri
 therefore cannot publish a feed under a different key. A rotation mode for it was drafted and then cancelled (owner's
 decision, 2026-12-23): the draft sits on an unmerged branch of Rubis (`wip/key-rotation`),
 has never signed a release, is not maintained, and there is no commitment to finish it,
-during an incident or otherwise. Sparkle's `sign_update` can sign a feed with any key by
-hand, outside every check the script makes; that has not been tried for a release.
+during an incident or otherwise. Sparkle's `sign_update` can by itself sign a feed with
+a different EdDSA private key, without any of the script's release checks; that has not
+been tried for a Rubis release.
 
 #### If the key is stolen — what follows
 
@@ -180,19 +181,21 @@ procedure: there is none.
   the EdDSA key and the Developer ID were taken, nothing in Sparkle can tell the thief from
   the owner. What revoking the Developer ID with Apple does to copies already installed has
   not been checked; if macOS then refuses to launch them, they lose in-app updates as well.
-- Moving installed copies to a new key would take a transition release — its app carrying
-  the new key, its image and the feed signed with the old one — and after it a first feed
-  under the new key. Sparkle allows both (see above). The release script can produce
+- One possible way to move installed copies to a new key, if the owner still has the old
+  one: a transition release — its app carrying the new key, its image and the feed signed
+  with the old one — and after it a first feed under the new key. Sparkle allows both (see
+  above). The release script can produce
   neither, and its rotation mode was cancelled. Without the old key (the MacBook itself was
   taken) the transition is impossible; what remains is the unverified Developer ID route
   under "If the key is lost", which a thief holding that Developer ID can use too.
-- Even a transition release cannot be told from one the thief signs with the same key: the
-  EdDSA signature proves nothing once the key is shared, and no independently published
-  image hash exists. Copies with D-033 that never take it stay on the old key; a thief who
+- Once the key is shared, the EdDSA signature alone cannot tell a transition release from
+  one the thief signs. The Developer ID, notarization and bundle ID checks still can, as
+  long as that identity was not taken too. No independently published image hash exists. Copies with D-033 that never take it stay on the old key; a thief who
   can serve the feed signs it with that key, which keeps those copies out of the 20-day
   fallback and in the thief's hands.
-- Installing an image by hand helps only if its hash comes from somewhere the thief does
-  not control. A hash read from the same GitHub account does not establish that.
+- For an image installed by hand, a hash read from the same GitHub account establishes
+  nothing if the thief controls that account; the Developer ID checks are what is left, on
+  the same condition as above.
 - Copies that already installed a thief's build run the thief's code. Replacing the app
   does not undo what that code did, and there is no way to find or reach those copies.
 - Paranoid Tools: copies of the helper already built keep the old key pinned. They go on
@@ -211,9 +214,10 @@ it, the owner included. If the machine is merely missing, it may be in someone's
 treat the key as stolen. This is not a procedure either.
 
 - The loss itself compromises nothing, and the last signed release stays valid. Updates
-  through the existing feed stop, possibly for good. The owner can say so at the top of this
-  file and of the Rubis README. The app does not notice: the published feed still verifies,
-  so neither a background check nor Check for Updates shows anything.
+  New releases through the existing release process stop, possibly for good; releases already
+  published stay available to older copies. The owner can say so at the top of this file and
+  of the Rubis README. The app does not notice the loss: the published feed still verifies,
+  so neither a background check nor Check for Updates warns of it.
 - A release under a new key would need a new EdDSA key, a Developer ID certificate of the
   same team (the fallback matches the team, not the certificate), an image that is
   Developer ID–signed, notarized and stapled, and a feed signed with the new key. The
@@ -223,9 +227,10 @@ treat the key as stolen. This is not a procedure either.
   with D-033 refuse the feed, and 20 days after each copy's first refusal may offer the
   update in the reduced mode — to be clicked by the user, without release notes. None of
   this has been run. *Does not give:* security fixes to D-033 copies in those 20 days, or
-  anything to a copy that is not opened, has checks off, or whose user declines.
-- Until such a feed exists, the 20 days never start, and installed copies receive no fixes
-  through Sparkle at all. A later release, if there is one, has to be downloaded by hand.
+  anything to a copy that never checks for updates or whose user declines.
+- While the existing feed goes on verifying, the 20 days do not start, and no new fix can
+  reach installed copies through it. A later release, if there is one, has to be downloaded
+  by hand.
 - Paranoid Tools: copies of the helper already built keep the old pin. They go on verifying
   the last old-key feed without establishing its freshness, and would report a feed under a
   new key as a mismatch.
@@ -256,8 +261,8 @@ i. **Where the fingerprint is to be published outside GitHub.** Decided, not don
    have no fingerprint from outside GitHub today.
 ii. **How many copies of the secret key, and where.** Decided: keep one, with no backup, as
    D-022 decided; every extra copy adds a way to be stolen. After a loss, Developer ID gives
-   a possible but unverified way to a new key (above); after a theft there is none that the
-   thief cannot also use. On 2026-12-22 this was to be revisited after rehearsing the
+   a possible but unverified way to a new key (above); after a theft, that way is the
+   owner's alone only if the Developer ID was not taken with the key. On 2026-12-22 this was to be revisited after rehearsing the
    lost-key route; with the rehearsal withdrawn, one copy stays the decision. *Does not
    give:* an established way back from either loss or theft — either may end in-app updates.
 iii. **Rehearsal.** Withdrawn on 2026-12-23: not held, and none is planned, Sparkle upgrades
